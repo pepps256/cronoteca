@@ -498,8 +498,20 @@ const SEED_FACTS = [
 // assign stable ids
 SEED_FACTS.forEach((f, i) => { f.id = 'f-' + (i + 1); });
 
-const SAVED_KEY = 'saved-ids';
-const HAS_STORAGE = (typeof window.storage !== 'undefined');
+// I preferiti si salvano con il contenuto completo della scheda, non solo con l'id:
+// le schede di Wikipedia arrivano da giorni scelti a caso e alla visita successiva
+// non sarebbero più ricostruibili a partire dal solo id.
+const SAVED_KEY = 'cronoteca-saved-v1';
+const HAS_STORAGE = (() => {
+  try {
+    const k = '__cronoteca_test__';
+    localStorage.setItem(k, '1');
+    localStorage.removeItem(k);
+    return true;
+  } catch (e) {
+    return false; // es. navigazione privata con storage bloccato
+  }
+})();
 const BATCH_SIZE = 15;
 
 function shuffleArray(arr){
@@ -537,7 +549,7 @@ function interleaveByEra(facts){
 // mescolate fin dall'inizio, con vera alternanza tra epoche: niente lunghe sequenze di fila
 let FACTS = interleaveByEra(SEED_FACTS.slice());
 let renderedCount = 0;
-const saved = new Set();
+const saved = new Map(); // id -> scheda completa
 
 // ---------- Wikipedia "accadde oggi" extension ----------
 // Estende l'archivio con eventi storici reali presi dall'API pubblica di Wikipedia
@@ -788,24 +800,31 @@ function endProgressDrag(e){
 progressTrackEl.addEventListener('pointerup', endProgressDrag);
 progressTrackEl.addEventListener('pointercancel', endProgressDrag);
 
-async function loadSaved(){
+function loadSaved(){
   if (!HAS_STORAGE) return;
   try {
-    const result = await window.storage.get(SAVED_KEY, false);
-    if (result && result.value){
-      const ids = JSON.parse(result.value);
-      if (Array.isArray(ids)) ids.forEach(id => saved.add(id));
-    }
+    const raw = localStorage.getItem(SAVED_KEY);
+    if (!raw) return;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return;
+    list.forEach(f => {
+      if (f && typeof f.id === 'string' && f.title && f.text) saved.set(f.id, f);
+    });
   } catch (e) {
-    // nessun preferito salvato in precedenza
+    console.error('Preferiti salvati illeggibili, li ignoro', e);
   }
 }
-async function persistSaved(){
+function persistSaved(){
   if (!HAS_STORAGE) return;
   try {
-    await window.storage.set(SAVED_KEY, JSON.stringify(Array.from(saved)), false);
+    const list = Array.from(saved.values()).map(f => ({
+      id: f.id, era: f.era, year: f.year, title: f.title, text: f.text,
+      ...(f.source ? { source: f.source } : {})
+    }));
+    localStorage.setItem(SAVED_KEY, JSON.stringify(list));
   } catch (e) {
     console.error('Errore nel salvataggio dei preferiti', e);
+    showToast('Impossibile salvare i preferiti su questo dispositivo');
   }
 }
 
@@ -815,12 +834,14 @@ feed.addEventListener('click', (e) => {
 
   if (saveBtn){
     const id = saveBtn.dataset.id;
+    const fact = FACTS.find(f => f.id === id);
     if (saved.has(id)){
       saved.delete(id);
       saveBtn.classList.remove('active');
       saveBtn.innerHTML = heartIcon(false) + '<span>salva</span>';
     } else {
-      saved.add(id);
+      if (!fact) return;
+      saved.set(id, fact);
       saveBtn.classList.add('active');
       saveBtn.innerHTML = heartIcon(true) + '<span>salvata</span>';
     }
@@ -854,7 +875,7 @@ feed.addEventListener('click', (e) => {
     setTimeout(() => showToast('Wikipedia extra richiede di aprire la pagina da un indirizzo web (non da file locale)'), 900);
   }
 
-  await loadSaved();
+  loadSaved();
   updateCounter();
   renderNextBatch();
 
