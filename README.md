@@ -11,11 +11,12 @@
 Le curiosità stanno in `facts.json`, un oggetto per riga:
 
 ```json
-{"id":"f-204","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità."}
+{"id":"f-500","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","wiki":"Titolo della voce di Wikipedia"}
 ```
 
 - `era` è una tra: `antichita`, `medioevo`, `rinascimento`, `moderna`, `contemporanea`
 - `id` deve essere unico e non va mai cambiato né riusato: i preferiti degli utenti si riferiscono a quello. Per una curiosità nuova usa il primo numero libero (scrivendo `NEXT_FACT_ID` nella console del browser lo trovi già pronto)
+- `wiki` (facoltativo) è il titolo della voce di Wikipedia in italiano da cui approfondire: sulla scheda compare il link «Approfondisci su Wikipedia». Conviene copiarlo dalla barra degli indirizzi della voce (con gli spazi al posto dei trattini bassi); se il titolo non corrisponde esattamente a una voce, il link apre i risultati della ricerca
 - attenzione alla sintassi JSON: virgolette doppie, una virgola tra una riga e l'altra ma non dopo l'ultima. Se il file non è valido l'app mostra «Archivio non disponibile»
 - aprendo `index.html` direttamente come file locale il browser blocca la lettura di `facts.json`: per provarla in locale usa un piccolo server (per esempio `python3 -m http.server`) oppure GitHub Pages
 
