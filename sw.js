@@ -1,10 +1,14 @@
-const CACHE_NAME = 'cronoteca-v1';
+// Cambia questo numero a ogni rilascio: alla prossima apertura il nuovo service worker
+// si installa, cancella la cache vecchia e i file aggiornati arrivano agli utenti.
+const CACHE_NAME = 'cronoteca-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './icons/icon-192.png',
-  './icons/icon-512.png'
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -23,19 +27,38 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  const isSameOrigin = url.origin === self.location.origin;
-  if (!isSameOrigin) return; // Wikipedia e altre richieste esterne passano dritte, mai dalla cache
+function putInCache(request, response){
+  if (response && response.ok){
+    const copy = response.clone();
+    caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+  }
+  return response;
+}
 
+self.addEventListener('fetch', (event) => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // Wikipedia e altre richieste esterne passano dritte, mai dalla cache
+
+  const isPage = request.mode === 'navigate' ||
+    (request.headers.get('accept') || '').includes('text/html');
+
+  if (isPage){
+    // network-first per l'HTML: se c'è rete arriva sempre l'ultima versione dell'app,
+    // la copia in cache serve solo quando si è offline
+    event.respondWith(
+      fetch(request)
+        .then((response) => putInCache(request, response))
+        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // cache-first per il resto (icone, manifest), aggiornando la cache quando passa dalla rete
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        return response;
-      }).catch(() => cached);
-    })
+    caches.match(request).then((cached) =>
+      cached || fetch(request).then((response) => putInCache(request, response))
+    )
   );
 });
