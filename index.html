@@ -965,16 +965,34 @@ function toggleSave(id){
   persistSaved();
 }
 
-function shareFact(id){
-  const fact = findFact(id);
-  if (!fact) return;
-  const text = `${fact.title} (${fact.year}) — ${fact.text}`;
+function copyToClipboard(text){
   if (navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text)
       .then(() => showToast('Copiato negli appunti'))
       .catch(() => showToast('Impossibile copiare'));
   } else {
     showToast('Copia non disponibile');
+  }
+}
+
+// Sul telefono apre il menu di condivisione del sistema (WhatsApp, Messaggi, ecc.);
+// dove non c'è, o se il sistema lo rifiuta, copia il testo negli appunti.
+function shareFact(id){
+  const fact = findFact(id);
+  if (!fact) return;
+  const text = `${fact.title} (${fact.year}) — ${fact.text}`;
+  const data = { title: fact.title, text };
+  // il link all'app solo se è aperta direttamente da un indirizzo web (non da file né dentro un riquadro)
+  if (/^https?:$/.test(location.protocol) && window.top === window) data.url = location.origin + location.pathname;
+  const fullText = data.url ? `${text}\n\nDa Cronoteca: ${data.url}` : text;
+
+  if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))){
+    navigator.share(data).catch((err) => {
+      if (err && err.name === 'AbortError') return; // menu chiuso dall'utente: niente da fare
+      copyToClipboard(fullText);
+    });
+  } else {
+    copyToClipboard(fullText);
   }
 }
 
