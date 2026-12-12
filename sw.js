@@ -1,10 +1,11 @@
 // Cambia questo numero a ogni rilascio: alla prossima apertura il nuovo service worker
 // si installa, cancella la cache vecchia e i file aggiornati arrivano agli utenti.
-const CACHE_NAME = 'cronoteca-v2';
+const CACHE_NAME = 'cronoteca-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
+  './facts.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -43,14 +44,16 @@ self.addEventListener('fetch', (event) => {
 
   const isPage = request.mode === 'navigate' ||
     (request.headers.get('accept') || '').includes('text/html');
+  const isData = url.pathname.endsWith('.json') && !url.pathname.endsWith('manifest.json');
 
-  if (isPage){
-    // network-first per l'HTML: se c'è rete arriva sempre l'ultima versione dell'app,
-    // la copia in cache serve solo quando si è offline
+  if (isPage || isData){
+    // network-first per l'HTML e per facts.json: se c'è rete arrivano sempre l'ultima
+    // versione dell'app e le curiosità aggiornate, la copia in cache serve solo offline
     event.respondWith(
       fetch(request)
         .then((response) => putInCache(request, response))
-        .catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
+        .catch(() => caches.match(request, { ignoreSearch: true })
+          .then((cached) => cached || (isPage ? caches.match('./index.html') : Response.error())))
     );
     return;
   }
