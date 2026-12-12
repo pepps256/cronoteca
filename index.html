@@ -218,16 +218,20 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
   padding-bottom:10px; margin-bottom:16px;
   border-bottom:1px dashed var(--brass-faint);
 }
-.head-row .catno{ font-weight:600; }
 .head-row .era-label{ color:var(--ink-soft); }
 
 .wiki-source{
-  display:inline-flex; align-items:center; gap:4px;
-  font-family:'IBM Plex Mono', monospace; font-size:9.5px;
-  color:var(--ink-soft); opacity:0.75;
-  margin-top:8px;
+  display:inline-flex; align-items:center; gap:5px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px;
+  color:var(--ink-soft);
+  margin-top:10px; padding:6px 0;
+  text-decoration:none;
+  border-bottom:1px dashed transparent;
 }
-.wiki-source svg{ width:10px; height:10px; }
+a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--ink); border-bottom-color:var(--brass-faint); }
+a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+.wiki-source svg{ width:11px; height:11px; flex:none; }
+.fav .wiki-source{ margin:8px 0 0; padding:2px 0; font-size:10.5px; }
 
 .title{
   font-family:'Fraunces', serif;
@@ -477,6 +481,21 @@ const ERA_TABTOP = {
 // chi l'aveva salvata si ritroverebbe un'altra curiosità tra i preferiti.
 const FACTS_URL = 'facts.json';
 
+// Il campo facoltativo "wiki" è il titolo della voce di Wikipedia in italiano da cui
+// approfondire. Il link passa dalla ricerca di Wikipedia con "go": se esiste una voce
+// con esattamente quel titolo si apre direttamente, altrimenti compaiono i risultati
+// della ricerca invece di una pagina inesistente.
+function wikiUrl(title){
+  return 'https://it.wikipedia.org/w/index.php?search=' + encodeURIComponent(title) +
+    '&title=Speciale%3ARicerca&go=Vai';
+}
+const externalIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+function wikiLinkHtml(fact){
+  if (!fact.wiki) return '';
+  const label = fact.source === 'wikipedia' ? 'Fonte: Wikipedia, CC BY-SA' : 'Approfondisci su Wikipedia';
+  return `<a class="wiki-source" href="${wikiUrl(fact.wiki)}" target="_blank" rel="noopener">${externalIcon}<span>${label}</span></a>`;
+}
+
 async function loadSeedFacts(){
   const res = await fetch(FACTS_URL, { cache: 'no-cache' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -490,6 +509,10 @@ async function loadSeedFacts(){
     if (!ok){ console.warn('Curiosità incompleta, ignorata:', f); return false; }
     if (seen.has(f.id)){ console.warn('Id duplicato, ignorato:', f.id, f.title); return false; }
     seen.add(f.id);
+    if (f.wiki !== undefined && (typeof f.wiki !== 'string' || !f.wiki.trim())){
+      console.warn('Campo wiki non valido, ignorato:', f.id);
+      delete f.wiki;
+    }
     const num = parseInt(f.id.replace('f-', ''), 10);
     if (num > max) max = num;
     return true;
@@ -650,7 +673,8 @@ async function fetchWikiDay(month, day){
       year: formatWikiYear(item.year),
       title,
       text: item.text,
-      source: 'wikipedia'
+      source: 'wikipedia',
+      ...(page ? { wiki: page.title.replace(/_/g, ' ') } : {})
     });
   });
   return out;
@@ -723,7 +747,6 @@ function buildSlide(fact, i){
 
   const color = ERA_COLORS[fact.era] || '#8C7A54';
   const eraLabel = ERA_LABELS[fact.era] || fact.era;
-  const catno = String(i + 1).padStart(4, '0');
   const isSaved = saved.has(fact.id);
   const fromWiki = fact.source === 'wikipedia';
 
@@ -731,12 +754,11 @@ function buildSlide(fact, i){
     <div class="card" style="--tabtop:${ERA_TABTOP[fact.era] || 40}px">
       <button type="button" class="tab" style="background:${color}" data-era="${fact.era}" aria-label="${currentEra === fact.era ? 'Mostra tutte le epoche' : 'Mostra solo ' + eraLabel}">${eraLabel}</button>
       <div class="head-row">
-        <span class="catno">N. ${catno}</span>
         <span class="era-label">${eraLabel}</span>
       </div>
       <h2 class="title"></h2>
       <p class="body-text"></p>
-      ${fromWiki ? `<div class="wiki-source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Fonte: Wikipedia, CC BY-SA</span></div>` : ''}
+      ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Fonte: Wikipedia, CC BY-SA</span></div>` : ''}
       <div class="foot-row">
         <span class="year"></span>
         <div class="actions">
@@ -984,7 +1006,9 @@ function loadSaved(){
     const list = JSON.parse(raw);
     if (!Array.isArray(list)) return;
     list.forEach(f => {
-      if (f && typeof f.id === 'string' && f.title && f.text) saved.set(f.id, f);
+      if (!(f && typeof f.id === 'string' && f.title && f.text)) return;
+      if (typeof f.wiki !== 'string') delete f.wiki;
+      saved.set(f.id, f);
     });
   } catch (e) {
     console.error('Preferiti salvati illeggibili, li ignoro', e);
@@ -995,13 +1019,31 @@ function persistSaved(){
   try {
     const list = Array.from(saved.values()).map(f => ({
       id: f.id, era: f.era, year: f.year, title: f.title, text: f.text,
-      ...(f.source ? { source: f.source } : {})
+      ...(f.source ? { source: f.source } : {}),
+      ...(f.wiki ? { wiki: f.wiki } : {})
     }));
     localStorage.setItem(SAVED_KEY, JSON.stringify(list));
   } catch (e) {
     console.error('Errore nel salvataggio dei preferiti', e);
     showToast('Impossibile salvare i preferiti su questo dispositivo');
   }
+}
+
+// I preferiti sono copie delle schede fatte al momento del salvataggio: quando una
+// curiosità di facts.json viene corretta o riceve il link a Wikipedia, la copia salvata
+// si aggiorna qui. Le schede di Wikipedia restano come sono state salvate.
+function refreshSavedFromSeeds(seeds){
+  let changed = false;
+  const byId = new Map(seeds.map(f => [f.id, f]));
+  saved.forEach((f, id) => {
+    const seed = byId.get(id);
+    if (!seed || f.source === 'wikipedia') return;
+    const same = ['era', 'year', 'title', 'text', 'wiki'].every(k => f[k] === seed[k]);
+    if (same) return;
+    saved.set(id, seed); // set su una chiave esistente non cambia l'ordine dei preferiti
+    changed = true;
+  });
+  if (changed) persistSaved();
 }
 
 // schede mostrate nella raccolta aperta: restano recuperabili anche dopo aver tolto
@@ -1098,6 +1140,7 @@ function buildFavItem(fact){
     <div class="fav-meta"><span class="fav-era"></span><span class="fav-year"></span></div>
     <h3 class="fav-title"></h3>
     <p class="fav-text" tabindex="0" role="button" aria-expanded="false"></p>
+    ${wikiLinkHtml(fact)}
     <div class="fav-foot">
       <button type="button" class="actionbtn save" data-id=""></button>
       <button type="button" class="actionbtn share" data-id="">${shareIcon}<span>condividi</span></button>
@@ -1209,6 +1252,7 @@ function showLoadError(){
 
   try {
     const seeds = await loadSeedFacts();
+    refreshSavedFromSeeds(seeds);
     const fresh = seeds.filter(f => !readIds.has(f.id));
     const seen = seeds.filter(f => readIds.has(f.id));
     seen.forEach(f => { f.seen = true; });
