@@ -6,18 +6,22 @@
 - `manifest.json` — rende l'app installabile come PWA
 - `sw.js` — service worker per funzionamento offline di base
 - `icons/` — icone dell'app in varie dimensioni
+- `scripts/check_facts.py` — controlla `facts.json` (lo usa anche la GitHub Action)
+- `.github/workflows/check-facts.yml` — la GitHub Action che lancia il controllo a ogni modifica di `facts.json`
 
 ## Aggiungere o modificare curiosità
 Le curiosità stanno in `facts.json`, un oggetto per riga:
 
 ```json
-{"id":"f-500","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","wiki":"Titolo della voce di Wikipedia"}
+{"id":"f-500","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","themes":["arte","vita"],"wiki":"Titolo della voce di Wikipedia"}
 ```
 
 - `era` è una tra: `antichita`, `medioevo`, `rinascimento`, `moderna`, `contemporanea`
 - `id` deve essere unico e non va mai cambiato né riusato: i preferiti degli utenti si riferiscono a quello. Per una curiosità nuova usa il primo numero libero (scrivendo `NEXT_FACT_ID` nella console del browser lo trovi già pronto)
+- `themes` è l'elenco dei temi, uno o più tra: `scienza`, `tecnologia`, `arte`, `cibo`, `guerre`, `politica`, `religione`, `esplorazioni`, `economia`, `vita`, `miti`. Per aggiungere un tema nuovo va inserito sia in `THEME_LABELS` e `THEME_SHORT` in `index.html` sia in `THEMES` in `scripts/check_facts.py`
 - `wiki` (facoltativo) è il titolo della voce di Wikipedia in italiano da cui approfondire: sulla scheda compare il link «Approfondisci su Wikipedia». Conviene copiarlo dalla barra degli indirizzi della voce (con gli spazi al posto dei trattini bassi); se il titolo non corrisponde esattamente a una voce, il link apre i risultati della ricerca
 - attenzione alla sintassi JSON: virgolette doppie, una virgola tra una riga e l'altra ma non dopo l'ultima. Se il file non è valido l'app mostra «Archivio non disponibile»
+- a ogni push o pull request che modifica `facts.json`, la GitHub Action «Controllo curiosità» verifica il file: se trova errori (JSON non valido, id doppi, epoche o temi sconosciuti, campi mancanti o con il nome sbagliato) il controllo diventa rosso e indica la riga. Segnala anche, senza bloccare, anni che non sembrano dell'epoca indicata, titoli ripetuti e id tolti. Lo stesso controllo si può lanciare in locale con `python3 scripts/check_facts.py`
 - aprendo `index.html` direttamente come file locale il browser blocca la lettura di `facts.json`: per provarla in locale usa un piccolo server (per esempio `python3 -m http.server`) oppure GitHub Pages
 
 ## Passo 1 — Ospitarla online (obbligatorio per tutto il resto)

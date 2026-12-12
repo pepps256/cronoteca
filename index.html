@@ -54,7 +54,24 @@ body{
   color:#EDE6D6;
 }
 .brand svg{width:15px; height:15px; opacity:0.9;}
-.topbar-left{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; position:relative; }
+.topbar-left{ display:flex; flex-direction:column; align-items:flex-start; gap:16px; position:relative; min-width:0; }
+.filters{ display:flex; flex-wrap:wrap; gap:6px; }
+.topbar-right{
+  position:absolute; top:14px; right:18px;
+  display:flex; align-items:center; gap:8px;
+}
+.icon-btn{
+  pointer-events:auto; cursor:pointer;
+  width:30px; height:30px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  color:#EDE6D6;
+  background:rgba(20,17,13,0.35);
+  border:1px solid rgba(237,230,214,0.25);
+  padding:0;
+}
+.icon-btn svg{ width:14px; height:14px; }
+.icon-btn:active{ transform:scale(0.95); }
+.icon-btn:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
 
 /* filtro per epoca */
 .era-filter{
@@ -77,6 +94,8 @@ body{
   box-shadow:0 0 0 1px rgba(237,230,214,0.35);
 }
 .era-dot.all{ background:conic-gradient(#B5622B 0 20%, #4A5D3A 0 40%, #B8912B 0 60%, #33465F 0 80%, #8B3A3A 0); }
+.theme-icon{ width:11px; height:11px; flex:none; opacity:0.85; }
+.era-filter.theme-chip.active{ border-color:rgba(237,230,214,0.7); }
 .era-menu{
   position:absolute; top:100%; left:0; margin-top:6px;
   min-width:240px;
@@ -87,7 +106,10 @@ body{
   box-shadow:0 14px 32px rgba(0,0,0,0.5);
   pointer-events:auto;
 }
+.era-menu{ max-height:calc(100vh - 150px); max-height:calc(100dvh - 150px); overflow-y:auto; overscroll-behavior:contain; }
 .era-menu[hidden]{ display:none; }
+.era-option .opt-count{ margin-left:auto; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft); }
+.era-option .opt-count + .check{ margin-left:8px; }
 .era-menu li{ margin:0; }
 .era-option{
   width:100%; display:flex; align-items:center; gap:10px;
@@ -218,7 +240,33 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
   padding-bottom:10px; margin-bottom:16px;
   border-bottom:1px dashed var(--brass-faint);
 }
-.head-row .era-label{ color:var(--ink-soft); }
+.head-row .era-label{ color:var(--ink-soft); flex:none; }
+.theme-tags{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; margin-left:10px; }
+.theme-tag{
+  border:1px solid var(--brass-faint); border-radius:10px;
+  background:transparent; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.02em;
+  color:var(--ink-soft);
+  padding:2px 7px;
+}
+.theme-tag.active{ background:var(--ink); border-color:var(--ink); color:var(--paper); }
+.theme-tag:active{ transform:scale(0.94); }
+.theme-tag:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+
+/* scheda "oggi nella storia" in cima al feed */
+.today-badge{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:-6px 0 14px;
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase;
+  color:#8B3A3A;
+}
+.today-badge .today-other{
+  border:0; background:none; padding:6px 0 6px 6px; cursor:pointer;
+  font:inherit; letter-spacing:0.04em; text-transform:none; font-size:11px;
+  color:var(--ink-soft); text-decoration:underline; text-underline-offset:3px;
+  white-space:nowrap; flex:none;
+}
+.today-badge .today-other:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
 
 .wiki-source{
   display:inline-flex; align-items:center; gap:5px;
@@ -395,6 +443,53 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
 .favs-empty .big{ display:block; font-size:30px; color:#e0a3a3; margin-bottom:8px; }
 .favs-empty[hidden], .favs-list[hidden]{ display:none; }
 
+/* backup della raccolta */
+.favs-tools{
+  display:flex; flex-wrap:wrap; gap:8px;
+  padding:10px 18px;
+  border-bottom:1px solid rgba(237,230,214,0.12);
+}
+.tool-btn{
+  display:flex; align-items:center; gap:6px; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
+  color:rgba(237,230,214,0.85);
+  background:rgba(237,230,214,0.06);
+  border:1px solid rgba(237,230,214,0.2); border-radius:20px;
+  padding:6px 12px;
+}
+.tool-btn svg{ width:13px; height:13px; }
+.tool-btn:active{ transform:scale(0.95); }
+.tool-btn:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
+.favs-hint{
+  flex-basis:100%; margin:2px 0 0;
+  font-family:'IBM Plex Mono', monospace; font-size:10px; line-height:1.5; color:rgba(237,230,214,0.5);
+}
+
+/* ricerca */
+.search-field{
+  flex:1; min-width:0;
+  display:flex; align-items:center; gap:8px;
+  background:rgba(237,230,214,0.08);
+  border:1px solid rgba(237,230,214,0.25); border-radius:22px;
+  padding:0 14px;
+  color:rgba(237,230,214,0.7);
+}
+.search-field:focus-within{ border-color:rgba(237,230,214,0.6); }
+.search-field svg{ width:15px; height:15px; flex:none; }
+.search-field input{
+  flex:1; min-width:0; height:40px;
+  border:0; outline:none; background:transparent;
+  font-family:'Lora', serif; font-size:16px; color:#EDE6D6;
+}
+.search-field input::placeholder{ color:rgba(237,230,214,0.45); }
+.search-field input::-webkit-search-cancel-button{ filter:invert(1); opacity:0.6; }
+.search-status{
+  margin:0; padding:12px 18px 0;
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.06em;
+  text-transform:uppercase; color:rgba(237,230,214,0.6);
+}
+.search .favs-list{ padding-top:12px; }
+
 /* toast */
 .toast{
   position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(10px);
@@ -415,14 +510,27 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
       Cronoteca
     </div>
-    <button type="button" class="era-filter" id="eraFilter" aria-haspopup="true" aria-expanded="false" aria-controls="eraMenu">
-      <span class="era-dot all" id="eraFilterDot" aria-hidden="true"></span>
-      <span id="eraFilterLabel">Tutte le epoche</span>
-      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
+    <div class="filters">
+      <button type="button" class="era-filter" id="eraFilter" aria-haspopup="true" aria-expanded="false" aria-controls="eraMenu">
+        <span class="era-dot all" id="eraFilterDot" aria-hidden="true"></span>
+        <span id="eraFilterLabel">Tutte le epoche</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button type="button" class="era-filter theme-chip" id="themeFilter" aria-haspopup="true" aria-expanded="false" aria-controls="themeMenu">
+        <svg class="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg>
+        <span id="themeFilterLabel">Tutti i temi</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
     <ul class="era-menu" id="eraMenu" role="menu" aria-label="Filtra per epoca" hidden></ul>
+    <ul class="era-menu" id="themeMenu" role="menu" aria-label="Filtra per tema" hidden></ul>
   </div>
-  <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0 salvate</span></button>
+  <div class="topbar-right">
+    <button type="button" class="icon-btn" id="openSearch" aria-haspopup="dialog" aria-controls="search" aria-label="Cerca tra le curiosità">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    </button>
+    <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0 salvate</span></button>
+  </div>
 </div>
 
 <div class="progress-track" id="progressTrack">
@@ -441,8 +549,32 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
+  <div class="favs-tools">
+    <button type="button" class="tool-btn" id="exportBackup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 19h16"/></svg>Esporta backup
+    </button>
+    <button type="button" class="tool-btn" id="importBackup">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Importa backup
+    </button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <p class="favs-hint">Il backup contiene le schede salvate e quelle già lette: serve per non perderle se cancelli i dati del browser o cambi telefono.</p>
+  </div>
   <ul class="favs-list" id="favsList"></ul>
   <p class="favs-empty" id="favsEmpty" hidden><span class="big" aria-hidden="true">♥</span>Non hai ancora salvato nessuna scheda.<br>Tocca «salva» su una curiosità per ritrovarla qui.</p>
+</div>
+
+<div class="favs search" id="search" role="dialog" aria-modal="true" aria-label="Cerca tra le curiosità" aria-hidden="true">
+  <div class="favs-head">
+    <label class="search-field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <input type="search" id="searchInput" placeholder="Cerca una parola, un nome, un anno" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Testo da cercare">
+    </label>
+    <button type="button" class="favs-close" id="closeSearch" aria-label="Chiudi la ricerca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
+  <ul class="favs-list" id="searchList"></ul>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite">Copiato negli appunti</div>
@@ -461,6 +593,27 @@ const ERA_LABELS = {
   rinascimento: 'Rinascimento',
   moderna: 'Età moderna',
   contemporanea: 'Età contemporanea'
+};
+// Temi: una curiosità può averne più di uno (campo "themes" in facts.json).
+// Tenere allineato con THEMES in scripts/check_facts.py.
+const THEME_LABELS = {
+  scienza: 'Scienza e medicina',
+  tecnologia: 'Invenzioni e tecnica',
+  arte: 'Arte e cultura',
+  cibo: 'Cibo e bevande',
+  guerre: 'Guerre e battaglie',
+  politica: 'Politica e potere',
+  religione: 'Religione',
+  esplorazioni: 'Viaggi ed esplorazioni',
+  economia: 'Economia e commercio',
+  vita: 'Vita quotidiana',
+  miti: 'Miti e leggende'
+};
+// nome breve per le etichette sulle schede
+const THEME_SHORT = {
+  scienza: 'scienza', tecnologia: 'invenzioni', arte: 'arte', cibo: 'cibo', guerre: 'guerre',
+  politica: 'politica', religione: 'religione', esplorazioni: 'viaggi', economia: 'economia',
+  vita: 'vita quotidiana', miti: 'miti'
 };
 // staggered tab offsets per era, to mimic a real hanging-folder drawer
 const ERA_TABTOP = {
@@ -509,6 +662,11 @@ async function loadSeedFacts(){
     if (!ok){ console.warn('Curiosità incompleta, ignorata:', f); return false; }
     if (seen.has(f.id)){ console.warn('Id duplicato, ignorato:', f.id, f.title); return false; }
     seen.add(f.id);
+    if (f.themes !== undefined){
+      const ok = Array.isArray(f.themes) ? f.themes.filter(t => THEME_LABELS[t]) : [];
+      if (!Array.isArray(f.themes) || ok.length !== f.themes.length) console.warn('Temi non validi ignorati:', f.id, f.themes);
+      if (ok.length) f.themes = ok; else delete f.themes;
+    }
     if (f.wiki !== undefined && (typeof f.wiki !== 'string' || !f.wiki.trim())){
       console.warn('Campo wiki non valido, ignorato:', f.id);
       delete f.wiki;
@@ -577,6 +735,8 @@ let FACTS = [];
 let SEEN_FACTS = [];
 let renderedCount = 0;
 let currentEra = null;   // null = tutte le epoche
+let currentTheme = null; // null = tutti i temi
+let ALL_SEEDS = [];      // tutte le curiosità di facts.json, per la ricerca
 let hintShown = false;   // il suggerimento "scorri" compare solo sulla prima scheda della sessione
 const saved = new Map(); // id -> scheda completa
 
@@ -624,6 +784,7 @@ function resetRead(){
 // (licenza CC BY-SA). Se non è raggiungibile (offline, file aperto localmente, ecc.)
 // l'app continua a funzionare solo con le curiosità locali qui sopra.
 const WIKI_BASE = 'https://it.wikipedia.org/api/rest_v1/feed/onthisday/all/';
+const TODAY = (() => { const d = new Date(); return { month: d.getMonth() + 1, day: d.getDate(), date: d }; })();
 let wikiEnabled = true;
 let wikiFetchInFlight = false;
 let wikiQueue = [];
@@ -633,7 +794,11 @@ function buildWikiQueue(){
   const daysInMonth = [31,29,31,30,31,30,31,31,30,31,30,31]; // 29 per includere il 29 febbraio
   const pairs = [];
   for (let m = 1; m <= 12; m++){
-    for (let d = 1; d <= daysInMonth[m-1]; d++) pairs.push([m, d]);
+    for (let d = 1; d <= daysInMonth[m-1]; d++){
+      // il giorno di oggi lo usa già la scheda "Oggi nella storia": niente doppioni nel feed
+      if (m === TODAY.month && d === TODAY.day) continue;
+      pairs.push([m, d]);
+    }
   }
   return shuffleArray(pairs);
 }
@@ -740,6 +905,15 @@ function updateCounter(){
   document.getElementById('openFavs').setAttribute('aria-label', `Apri la raccolta: ${label}`);
 }
 
+function themeTagsHtml(fact){
+  if (!fact.themes || !fact.themes.length) return '';
+  return '<span class="theme-tags">' + fact.themes.map(t => {
+    const on = currentTheme === t;
+    const label = on ? 'Mostra tutti i temi' : 'Mostra solo il tema ' + THEME_LABELS[t];
+    return `<button type="button" class="theme-tag${on ? ' active' : ''}" data-theme="${t}" aria-pressed="${on}" aria-label="${label}">${THEME_SHORT[t]}</button>`;
+  }).join('') + '</span>';
+}
+
 function buildSlide(fact, i){
   const slide = document.createElement('section');
   slide.className = 'slide';
@@ -755,6 +929,7 @@ function buildSlide(fact, i){
       <button type="button" class="tab" style="background:${color}" data-era="${fact.era}" aria-label="${currentEra === fact.era ? 'Mostra tutte le epoche' : 'Mostra solo ' + eraLabel}">${eraLabel}</button>
       <div class="head-row">
         <span class="era-label">${eraLabel}</span>
+        ${themeTagsHtml(fact)}
       </div>
       <h2 class="title"></h2>
       <p class="body-text"></p>
@@ -808,9 +983,13 @@ const loadMoreObserver = new IntersectionObserver((entries) => {
 // l'ordine delle schede già mostrate non cambia quando ne arrivano altre
 // Le già lette si aggiungono in coda solo quando Wikipedia non può più dare schede nuove:
 // da quel momento FACTS non cresce più, quindi anche così l'ordine resta stabile.
+// Con un tema attivo Wikipedia non serve (le sue schede non hanno temi), quindi le già
+// lette si accodano subito; finché il tema resta attivo FACTS non riceve rifornimenti.
 function viewFacts(){
-  const all = wikiEnabled ? FACTS : FACTS.concat(SEEN_FACTS);
-  return currentEra ? all.filter(f => f.era === currentEra) : all;
+  const all = (wikiEnabled && !currentTheme) ? FACTS : FACTS.concat(SEEN_FACTS);
+  return all.filter(f =>
+    (!currentEra || f.era === currentEra) &&
+    (!currentTheme || (f.themes && f.themes.includes(currentTheme))));
 }
 
 function buildDivider(allRead){
@@ -823,7 +1002,7 @@ function buildDivider(allRead){
       <p class="body-text"></p>
       <button type="button" class="divider-reset">azzera le curiosità lette</button>
     </div>`;
-  const where = currentEra ? ' di questa epoca' : '';
+  const where = (currentEra || currentTheme) ? ' con questo filtro' : '';
   slide.querySelector('.title').textContent = allRead ? 'Le hai già lette tutte' : 'Fine delle curiosità nuove';
   slide.querySelector('.body-text').textContent = allRead
     ? `Hai già letto tutte le curiosità${where} disponibili ora. Eccole di nuovo, in un ordine diverso.`
@@ -853,7 +1032,7 @@ function renderNextBatch(allowTopUp = true){
   updateCounter();
 
   const remaining = view.length - renderedCount;
-  if (allowTopUp && wikiEnabled && remaining < BATCH_SIZE * 3 && !wikiFetchInFlight){
+  if (allowTopUp && wikiEnabled && !currentTheme && remaining < BATCH_SIZE * 3 && !wikiFetchInFlight){
     wikiFetchInFlight = true;
     topUpFromWikipedia(BATCH_SIZE * 4, currentEra).finally(() => {
       wikiFetchInFlight = false;
@@ -873,12 +1052,20 @@ function renderNextBatch(allowTopUp = true){
   }
 }
 
-// ---------- filtro per epoca ----------
+// ---------- filtri per epoca e per tema ----------
 const eraFilterBtn = document.getElementById('eraFilter');
 const eraFilterLabel = document.getElementById('eraFilterLabel');
 const eraFilterDot = document.getElementById('eraFilterDot');
 const eraMenu = document.getElementById('eraMenu');
+const themeFilterBtn = document.getElementById('themeFilter');
+const themeFilterLabel = document.getElementById('themeFilterLabel');
+const themeMenu = document.getElementById('themeMenu');
 const checkIcon = '<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+
+// quante curiosità dell'archivio ha ogni tema, tenendo conto dell'epoca scelta
+function themeCount(theme){
+  return ALL_SEEDS.filter(f => f.themes && f.themes.includes(theme) && (!currentEra || f.era === currentEra)).length;
+}
 
 function renderEraMenu(){
   const options = [[null, 'Tutte le epoche']].concat(Object.entries(ERA_LABELS));
@@ -890,19 +1077,56 @@ function renderEraMenu(){
       </button>
     </li>`).join('');
 }
+function renderThemeMenu(){
+  const options = [[null, 'Tutti i temi']].concat(Object.entries(THEME_LABELS));
+  themeMenu.innerHTML = options.map(([theme, label]) => {
+    const n = theme ? themeCount(theme) : 0;
+    return `
+    <li role="none">
+      <button type="button" class="era-option" role="menuitemradio" aria-checked="${currentTheme === theme}" data-theme="${theme || ''}">
+        <span>${label}</span>${theme && ALL_SEEDS.length ? `<span class="opt-count" aria-label="${n} curiosità">${n}</span>` : ''}${checkIcon}
+      </button>
+    </li>`;
+  }).join('');
+}
 
-function openEraMenu(){
-  renderEraMenu();
-  eraMenu.hidden = false;
-  eraFilterBtn.setAttribute('aria-expanded', 'true');
-  const current = eraMenu.querySelector('[aria-checked="true"]');
+const MENUS = [
+  { btn: eraFilterBtn, menu: eraMenu, render: renderEraMenu },
+  { btn: themeFilterBtn, menu: themeMenu, render: renderThemeMenu }
+];
+function openMenu(m){
+  MENUS.forEach(other => { if (other !== m) closeMenu(other, false); });
+  m.render();
+  m.menu.hidden = false;
+  m.btn.setAttribute('aria-expanded', 'true');
+  const current = m.menu.querySelector('[aria-checked="true"]');
   if (current) current.focus({ preventScroll: true });
 }
-function closeEraMenu(returnFocus){
-  if (eraMenu.hidden) return;
-  eraMenu.hidden = true;
-  eraFilterBtn.setAttribute('aria-expanded', 'false');
-  if (returnFocus) eraFilterBtn.focus({ preventScroll: true });
+function closeMenu(m, returnFocus){
+  if (m.menu.hidden) return;
+  m.menu.hidden = true;
+  m.btn.setAttribute('aria-expanded', 'false');
+  if (returnFocus) m.btn.focus({ preventScroll: true });
+}
+
+// ricostruisce il feed da capo con le sole schede che passano i filtri
+function rebuildFeed(){
+  if (sentinel){ loadMoreObserver.unobserve(sentinel); sentinel = null; }
+  Array.from(feed.children).forEach(el => viewObserver.unobserve(el));
+  feed.innerHTML = '';
+  renderedCount = 0;
+  feed.scrollTop = 0;
+  renderNextBatch();
+  if (!feed.children.length) feed.appendChild(buildNoResults());
+  showTodaySlide();
+  updateProgressOnScroll();
+}
+
+function filterToast(){
+  const parts = [];
+  if (currentEra) parts.push(ERA_LABELS[currentEra]);
+  if (currentTheme) parts.push(THEME_LABELS[currentTheme]);
+  showToast(parts.length ? 'Solo ' + parts.join(' · ') : 'Tutte le curiosità');
 }
 
 function setEraFilter(era){
@@ -915,39 +1139,124 @@ function setEraFilter(era){
   eraFilterBtn.style.setProperty('--era-c', era ? ERA_COLORS[era] : '');
   eraFilterBtn.classList.toggle('active', !!era);
   eraFilterBtn.setAttribute('aria-label', 'Epoca: ' + eraFilterLabel.textContent + '. Cambia filtro');
-
-  // ricostruisce il feed da capo con le sole schede dell'epoca scelta
-  if (sentinel){ loadMoreObserver.unobserve(sentinel); sentinel = null; }
-  Array.from(feed.children).forEach(el => viewObserver.unobserve(el));
-  feed.innerHTML = '';
-  renderedCount = 0;
-  feed.scrollTop = 0;
-  renderNextBatch();
-  updateProgressOnScroll();
-  showToast(era ? 'Solo ' + ERA_LABELS[era] : 'Tutte le epoche');
+  rebuildFeed();
+  filterToast();
 }
 
-eraFilterBtn.addEventListener('click', (e) => {
-  e.stopPropagation();
-  if (eraMenu.hidden) openEraMenu(); else closeEraMenu(false);
+function setThemeFilter(theme){
+  theme = theme || null;
+  if (theme === currentTheme) return;
+  currentTheme = theme;
+
+  themeFilterLabel.textContent = theme ? THEME_LABELS[theme] : 'Tutti i temi';
+  themeFilterBtn.classList.toggle('active', !!theme);
+  themeFilterBtn.setAttribute('aria-label', 'Tema: ' + themeFilterLabel.textContent + '. Cambia filtro');
+  rebuildFeed();
+  filterToast();
+}
+
+// nessuna curiosità con questa combinazione di epoca e tema
+function buildNoResults(){
+  const slide = document.createElement('section');
+  slide.className = 'slide divider-slide in-view';
+  slide.innerHTML = `
+    <div class="card divider">
+      <svg class="divider-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      <h2 class="title">Nessuna curiosità</h2>
+      <p class="body-text">Non ci sono ancora curiosità con questa combinazione di epoca e tema.</p>
+      <button type="button" class="divider-reset">mostra tutti i temi</button>
+    </div>`;
+  slide.querySelector('.divider-reset').addEventListener('click', () => setThemeFilter(null));
+  return slide;
+}
+
+MENUS.forEach(m => {
+  m.btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (m.menu.hidden) openMenu(m); else closeMenu(m, false);
+  });
+  m.menu.addEventListener('keydown', (e) => {
+    const opts = Array.from(m.menu.querySelectorAll('.era-option'));
+    const i = opts.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown'){ e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
+    else if (e.key === 'ArrowUp'){ e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
+    else if (e.key === 'Escape'){ e.preventDefault(); closeMenu(m, true); }
+    else if (e.key === 'Tab'){ closeMenu(m, false); }
+  });
 });
 eraMenu.addEventListener('click', (e) => {
   const opt = e.target.closest('.era-option');
   if (!opt) return;
-  closeEraMenu(true);
+  closeMenu(MENUS[0], true);
   setEraFilter(opt.dataset.era);
 });
-eraMenu.addEventListener('keydown', (e) => {
-  const opts = Array.from(eraMenu.querySelectorAll('.era-option'));
-  const i = opts.indexOf(document.activeElement);
-  if (e.key === 'ArrowDown'){ e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
-  else if (e.key === 'ArrowUp'){ e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
-  else if (e.key === 'Escape'){ e.preventDefault(); closeEraMenu(true); }
-  else if (e.key === 'Tab'){ closeEraMenu(false); }
+themeMenu.addEventListener('click', (e) => {
+  const opt = e.target.closest('.era-option');
+  if (!opt) return;
+  closeMenu(MENUS[1], true);
+  setThemeFilter(opt.dataset.theme);
 });
 document.addEventListener('click', (e) => {
-  if (!eraMenu.hidden && !e.target.closest('.topbar-left')) closeEraMenu(false);
+  if (!e.target.closest('.topbar-left')) MENUS.forEach(m => closeMenu(m, false));
 });
+
+// ---------- oggi nella storia ----------
+// In cima al feed, una scheda con un fatto accaduto in questo giorno, presa da Wikipedia.
+// Compare solo senza filtri e solo se si è ancora in cima (non sposta chi sta già leggendo).
+let todayFacts = [];
+let todayIdx = 0;
+const todayLabel = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long' }).format(TODAY.date);
+
+async function loadToday(){
+  if (!wikiEnabled) return;
+  try {
+    todayFacts = (await fetchWikiDay(TODAY.month, TODAY.day)).map(f => ({ ...f, today: true }));
+  } catch (e) {
+    todayFacts = []; // senza Wikipedia semplicemente non compare
+  }
+}
+
+function buildTodaySlide(fact){
+  const slide = buildSlide(fact, 1);
+  slide.classList.add('today-slide');
+  const badge = document.createElement('div');
+  badge.className = 'today-badge';
+  badge.innerHTML = `<span>Oggi nella storia · ${todayLabel}</span>` +
+    (todayFacts.length > 1 ? '<button type="button" class="today-other">un altro ↻</button>' : '');
+  const card = slide.querySelector('.card');
+  card.insertBefore(badge, card.querySelector('.head-row'));
+  return slide;
+}
+
+function showTodaySlide(){
+  if (!todayFacts.length || currentEra || currentTheme) return;
+  if (feed.querySelector('.today-slide') || !feed.firstElementChild || feed.scrollTop > 5) return;
+  const slide = buildTodaySlide(todayFacts[todayIdx]);
+  const first = feed.firstElementChild;
+  const hint = first.querySelector('.hint');
+  if (hint) slide.appendChild(hint); // il suggerimento "scorri" resta sulla prima scheda
+  feed.insertBefore(slide, first);
+  feed.scrollTop = 0; // il browser terrebbe ferma la scheda che si stava guardando: si torna in cima
+  viewObserver.observe(slide);
+  updateProgressOnScroll();
+}
+
+function nextToday(){
+  const old = feed.querySelector('.today-slide');
+  if (!old || todayFacts.length < 2) return;
+  todayIdx = (todayIdx + 1) % todayFacts.length;
+  const slide = buildTodaySlide(todayFacts[todayIdx]);
+  slide.classList.add('in-view');
+  const hint = old.querySelector('.hint');
+  if (hint) slide.appendChild(hint);
+  viewObserver.unobserve(old);
+  clearTimeout(readTimers.get(old));
+  readTimers.delete(old);
+  old.replaceWith(slide);
+  viewObserver.observe(slide);
+  const btn = slide.querySelector('.today-other');
+  if (btn) btn.focus({ preventScroll: true });
+}
 
 function updateProgressOnScroll(){
   const track = document.getElementById('progressTrack');
@@ -1014,15 +1323,17 @@ function loadSaved(){
     console.error('Preferiti salvati illeggibili, li ignoro', e);
   }
 }
+function savedList(){
+  return Array.from(saved.values()).map(f => ({
+    id: f.id, era: f.era, year: f.year, title: f.title, text: f.text,
+    ...(f.source ? { source: f.source } : {}),
+    ...(f.wiki ? { wiki: f.wiki } : {})
+  }));
+}
 function persistSaved(){
   if (!HAS_STORAGE) return;
   try {
-    const list = Array.from(saved.values()).map(f => ({
-      id: f.id, era: f.era, year: f.year, title: f.title, text: f.text,
-      ...(f.source ? { source: f.source } : {}),
-      ...(f.wiki ? { wiki: f.wiki } : {})
-    }));
-    localStorage.setItem(SAVED_KEY, JSON.stringify(list));
+    localStorage.setItem(SAVED_KEY, JSON.stringify(savedList()));
   } catch (e) {
     console.error('Errore nel salvataggio dei preferiti', e);
     showToast('Impossibile salvare i preferiti su questo dispositivo');
@@ -1051,7 +1362,8 @@ function refreshSavedFromSeeds(seeds){
 const favsShown = new Map();
 
 function findFact(id){
-  return saved.get(id) || favsShown.get(id) || FACTS.find(f => f.id === id) || SEEN_FACTS.find(f => f.id === id);
+  return saved.get(id) || favsShown.get(id) || FACTS.find(f => f.id === id) || SEEN_FACTS.find(f => f.id === id) ||
+    todayFacts.find(f => f.id === id) || ALL_SEEDS.find(f => f.id === id);
 }
 
 function setSaveButtonState(btn, isSaved){
@@ -1109,7 +1421,16 @@ function shareFact(id){
 
 function handleCardActions(e){
   const tab = e.target.closest('.tab');
-  if (tab){ setEraFilter(currentEra === tab.dataset.era ? null : tab.dataset.era); return; }
+  if (tab){
+    if (searchOpen) closeSearch(false);
+    setEraFilter(currentEra === tab.dataset.era ? null : tab.dataset.era); return;
+  }
+  const tag = e.target.closest('.theme-tag');
+  if (tag){
+    if (searchOpen) closeSearch(false);
+    setThemeFilter(currentTheme === tag.dataset.theme ? null : tag.dataset.theme); return;
+  }
+  if (e.target.closest('.today-other')){ nextToday(); return; }
   const saveBtn = e.target.closest('.save');
   if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
   const shareBtn = e.target.closest('.share');
@@ -1131,7 +1452,7 @@ function updateFavsSub(){
   favsSub.textContent = n === 1 ? '1 scheda salvata' : `${n} schede salvate`;
 }
 
-function buildFavItem(fact){
+function buildFavItem(fact, isSaved = true){
   const li = document.createElement('li');
   li.className = 'fav';
   li.dataset.id = fact.id;
@@ -1151,7 +1472,7 @@ function buildFavItem(fact){
   li.querySelector('.fav-title').textContent = fact.title;
   li.querySelector('.fav-text').textContent = fact.text;
   li.querySelectorAll('[data-id]').forEach(el => { el.dataset.id = fact.id; });
-  setSaveButtonState(li.querySelector('.save'), true);
+  setSaveButtonState(li.querySelector('.save'), isSaved);
   return li;
 }
 
@@ -1196,27 +1517,183 @@ function closeFavs(fromPopState){
 
 openFavsBtn.addEventListener('click', openFavs);
 closeFavsBtn.addEventListener('click', () => closeFavs(false));
-window.addEventListener('popstate', () => closeFavs(true));
+window.addEventListener('popstate', () => { closeFavs(true); closeSearch(true); });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && favsOpen) closeFavs(false);
+  if (e.key !== 'Escape') return;
+  if (favsOpen) closeFavs(false);
+  if (searchOpen) closeSearch(false);
 });
 
-favsList.addEventListener('click', (e) => {
-  const text = e.target.closest('.fav-text');
-  if (text){
-    const item = text.closest('.fav');
-    const expanded = item.classList.toggle('expanded');
-    text.setAttribute('aria-expanded', String(expanded));
+// elenchi di schede (raccolta e ricerca): un tocco sul testo lo apre per intero
+function setupCardList(list){
+  list.addEventListener('click', (e) => {
+    const text = e.target.closest('.fav-text');
+    if (text){
+      const item = text.closest('.fav');
+      const expanded = item.classList.toggle('expanded');
+      text.setAttribute('aria-expanded', String(expanded));
+      return;
+    }
+    handleCardActions(e);
+  });
+  list.addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('fav-text')){
+      e.preventDefault();
+      e.target.click();
+    }
+  });
+}
+setupCardList(favsList);
+
+// ---------- backup della raccolta ----------
+// Un file JSON con le schede salvate e gli id delle curiosità lette. Importandolo si
+// aggiunge a quello che c'è già: non cancella niente.
+const BACKUP_APP = 'cronoteca';
+const importFile = document.getElementById('importFile');
+
+function exportBackup(){
+  if (!saved.size && !readIds.size){ showToast('Niente da esportare per ora'); return; }
+  const data = {
+    app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(),
+    saved: savedList(), read: Array.from(readIds)
+  };
+  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'cronoteca-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  showToast(`Backup scaricato: ${saved.size === 1 ? '1 scheda salvata' : saved.size + ' schede salvate'}`);
+}
+
+function importBackupData(data){
+  if (!data || data.app !== BACKUP_APP || !Array.isArray(data.saved)) throw new Error('formato');
+  let added = 0;
+  data.saved.forEach(f => {
+    if (!(f && typeof f.id === 'string' && typeof f.title === 'string' && typeof f.text === 'string')) return;
+    if (!ERA_LABELS[f.era] || saved.has(f.id)) return;
+    const fact = { id: f.id, era: f.era, year: String(f.year || ''), title: f.title, text: f.text };
+    if (f.source === 'wikipedia') fact.source = 'wikipedia';
+    if (typeof f.wiki === 'string' && f.wiki) fact.wiki = f.wiki;
+    saved.set(f.id, fact);
+    added++;
+  });
+  let readAdded = 0;
+  if (Array.isArray(data.read)){
+    data.read.forEach(id => { if (typeof id === 'string' && !readIds.has(id)){ readIds.add(id); readAdded++; } });
+  }
+  if (ALL_SEEDS.length) refreshSavedFromSeeds(ALL_SEEDS);
+  persistSaved();
+  persistRead();
+  return { added, readAdded };
+}
+
+async function importBackup(file){
+  try {
+    const { added, readAdded } = importBackupData(JSON.parse(await file.text()));
+    updateCounter();
+    document.querySelectorAll('.save[data-id]').forEach(btn => setSaveButtonState(btn, saved.has(btn.dataset.id)));
+    if (favsOpen) renderFavs();
+    if (!added && !readAdded) showToast('Il backup non contiene niente di nuovo');
+    else showToast(`Importate ${added === 1 ? '1 scheda salvata' : added + ' schede salvate'}` +
+      (readAdded ? ` e ${readAdded} lette` : ''));
+  } catch (e) {
+    console.error('Backup non importato', e);
+    showToast('File non valido: scegli un backup di Cronoteca');
+  }
+}
+
+document.getElementById('exportBackup').addEventListener('click', exportBackup);
+document.getElementById('importBackup').addEventListener('click', () => importFile.click());
+importFile.addEventListener('change', () => {
+  const file = importFile.files && importFile.files[0];
+  importFile.value = ''; // così si può reimportare lo stesso file
+  if (file) importBackup(file);
+});
+
+// ---------- ricerca ----------
+const searchEl = document.getElementById('search');
+const searchInput = document.getElementById('searchInput');
+const searchList = document.getElementById('searchList');
+const searchStatus = document.getElementById('searchStatus');
+const openSearchBtn = document.getElementById('openSearch');
+const closeSearchBtn = document.getElementById('closeSearch');
+const SEARCH_LIMIT = 60;
+let searchOpen = false;
+let searchTimer = null;
+
+// minuscole e senza accenti: "citta" trova "città", "Cesare" trova "cesare"
+function normalizeText(str){
+  return String(str).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+function searchPool(){
+  // l'archivio completo più le schede di Wikipedia già arrivate in questa visita
+  const seen = new Set();
+  return ALL_SEEDS.concat(FACTS, todayFacts).filter(f => !seen.has(f.id) && seen.add(f.id));
+}
+function runSearch(){
+  const q = normalizeText(searchInput.value.trim());
+  searchList.innerHTML = '';
+  const pool = searchPool();
+  if (!q){
+    searchStatus.textContent = `Cerca tra ${pool.length} curiosità`;
     return;
   }
-  handleCardActions(e);
+  const terms = q.split(/\s+/);
+  const results = [];
+  pool.forEach(f => {
+    const title = normalizeText(f.title);
+    const hay = title + ' ' + normalizeText([f.text, f.year, ERA_LABELS[f.era] || '',
+      (f.themes || []).map(t => THEME_LABELS[t]).join(' ')].join(' '));
+    if (!terms.every(t => hay.includes(t))) return;
+    // prima le schede con le parole nel titolo, poi quelle dell'archivio locale
+    const score = terms.filter(t => title.includes(t)).length * 2 + (f.source === 'wikipedia' ? 0 : 1);
+    results.push([score, f]);
+  });
+  results.sort((a, b) => b[0] - a[0]);
+  const shown = results.slice(0, SEARCH_LIMIT);
+  shown.forEach(([, f]) => searchList.appendChild(buildFavItem(f, saved.has(f.id))));
+  searchStatus.textContent = !results.length ? `Nessun risultato per «${searchInput.value.trim()}»`
+    : results.length > SEARCH_LIMIT ? `Primi ${SEARCH_LIMIT} di ${results.length} risultati: aggiungi una parola per restringere`
+    : results.length === 1 ? '1 risultato' : `${results.length} risultati`;
+  searchList.scrollTop = 0;
+}
+
+function openSearch(){
+  if (searchOpen) return;
+  searchOpen = true;
+  runSearch();
+  searchEl.classList.add('open');
+  searchEl.setAttribute('aria-hidden', 'false');
+  feed.inert = true;
+  progressTrackEl.inert = true;
+  history.pushState({ search: true }, '');
+  searchInput.focus({ preventScroll: true });
+}
+function closeSearch(fromPopState){
+  if (!searchOpen) return;
+  searchOpen = false;
+  searchEl.classList.remove('open');
+  searchEl.setAttribute('aria-hidden', 'true');
+  feed.inert = false;
+  progressTrackEl.inert = false;
+  if (!fromPopState && history.state && history.state.search) history.back();
+  openSearchBtn.focus({ preventScroll: true });
+}
+
+openSearchBtn.addEventListener('click', openSearch);
+closeSearchBtn.addEventListener('click', () => closeSearch(false));
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 120);
 });
-favsList.addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('fav-text')){
-    e.preventDefault();
-    e.target.click();
-  }
+searchInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter'){ e.preventDefault(); clearTimeout(searchTimer); runSearch(); searchInput.blur(); }
 });
+setupCardList(searchList);
 
 function showLoadError(){
   const slide = document.createElement('section');
@@ -1249,9 +1726,11 @@ function showLoadError(){
   loadSaved();
   loadRead();
   updateCounter();
+  const todayReady = loadToday(); // in parallelo con facts.json
 
   try {
     const seeds = await loadSeedFacts();
+    ALL_SEEDS = seeds;
     refreshSavedFromSeeds(seeds);
     const fresh = seeds.filter(f => !readIds.has(f.id));
     const seen = seeds.filter(f => readIds.has(f.id));
@@ -1278,6 +1757,7 @@ function showLoadError(){
     }
   }
   renderNextBatch();
+  todayReady.then(showTodaySlide);
 
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').catch(() => {
