@@ -2,9 +2,22 @@
 
 ## Cosa c'è in questa cartella
 - `index.html` — l'app (curiosità locali + estensione Wikipedia + barra laterale trascinabile)
+- `facts.json` — le curiosità locali, una per riga (vedi sotto come aggiungerne)
 - `manifest.json` — rende l'app installabile come PWA
 - `sw.js` — service worker per funzionamento offline di base
 - `icons/` — icone dell'app in varie dimensioni
+
+## Aggiungere o modificare curiosità
+Le curiosità stanno in `facts.json`, un oggetto per riga:
+
+```json
+{"id":"f-204","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità."}
+```
+
+- `era` è una tra: `antichita`, `medioevo`, `rinascimento`, `moderna`, `contemporanea`
+- `id` deve essere unico e non va mai cambiato né riusato: i preferiti degli utenti si riferiscono a quello. Per una curiosità nuova usa il primo numero libero (scrivendo `NEXT_FACT_ID` nella console del browser lo trovi già pronto)
+- attenzione alla sintassi JSON: virgolette doppie, una virgola tra una riga e l'altra ma non dopo l'ultima. Se il file non è valido l'app mostra «Archivio non disponibile»
+- aprendo `index.html` direttamente come file locale il browser blocca la lettura di `facts.json`: per provarla in locale usa un piccolo server (per esempio `python3 -m http.server`) oppure GitHub Pages
 
 ## Passo 1 — Ospitarla online (obbligatorio per tutto il resto)
 Consigliato: **GitHub Pages** (gratis per sempre, standard, niente limiti di tempo).
