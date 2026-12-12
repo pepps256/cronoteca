@@ -274,6 +274,23 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
 .actionbtn svg{ width:13px; height:13px; }
 
 /* hint */
+/* scheda divisoria tra curiosità nuove e già lette */
+.card.divider{ text-align:center; padding:40px 26px 32px; }
+.card.divider::before, .card.divider::after{ display:none; }
+.divider-mark{
+  display:block; margin:0 auto 14px; width:38px; height:38px; color:var(--brass);
+}
+.divider .title{ font-size:23px; }
+.divider .body-text{ color:var(--ink-soft); }
+.divider-reset{
+  margin-top:20px;
+  background:none; border:0; padding:8px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
+  color:var(--ink-soft); text-decoration:underline; text-underline-offset:3px;
+  cursor:pointer;
+}
+.divider-reset:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
+
 .hint{
   position:absolute; bottom:26px; left:0; right:0;
   display:flex; flex-direction:column; align-items:center; gap:6px;
@@ -529,12 +546,55 @@ function interleaveByEra(facts){
   return result;
 }
 
-// riempito all'avvio da facts.json, mescolato con vera alternanza tra epoche
+// riempito all'avvio da facts.json, mescolato con vera alternanza tra epoche:
+// contiene prima le curiosità mai lette, poi in coda quelle che arrivano da Wikipedia
 let FACTS = [];
+// curiosità locali già lette in una visita precedente: si mostrano solo dopo quelle nuove,
+// quando Wikipedia non può più aggiungerne (vedi viewFacts)
+let SEEN_FACTS = [];
 let renderedCount = 0;
 let currentEra = null;   // null = tutte le epoche
 let hintShown = false;   // il suggerimento "scorri" compare solo sulla prima scheda della sessione
 const saved = new Map(); // id -> scheda completa
+
+// ---------- curiosità già lette ----------
+// Una scheda conta come letta se resta al centro dello schermo per almeno READ_AFTER_MS:
+// così non contano quelle saltate scorrendo veloce o trascinando la barra laterale.
+const READ_KEY = 'cronoteca-read-v1';
+const READ_AFTER_MS = 1500;
+const READ_MAX = 5000; // limite di sicurezza per lo spazio occupato: si tengono le più recenti
+const readIds = new Set();
+const readTimers = new Map(); // slide -> timer
+
+function loadRead(){
+  if (!HAS_STORAGE) return;
+  try {
+    const list = JSON.parse(localStorage.getItem(READ_KEY) || '[]');
+    if (Array.isArray(list)) list.forEach(id => { if (typeof id === 'string') readIds.add(id); });
+  } catch (e) {
+    console.error('Elenco delle curiosità lette illeggibile, lo ignoro', e);
+  }
+}
+function persistRead(){
+  if (!HAS_STORAGE) return;
+  try {
+    let list = Array.from(readIds);
+    if (list.length > READ_MAX) list = list.slice(-READ_MAX);
+    localStorage.setItem(READ_KEY, JSON.stringify(list));
+  } catch (e) {
+    console.error('Errore nel salvataggio delle curiosità lette', e);
+  }
+}
+function markRead(id){
+  if (!id || readIds.has(id)) return;
+  readIds.add(id);
+  persistRead();
+}
+function resetRead(){
+  readIds.clear();
+  persistRead();
+  showToast('Elenco delle curiosità lette azzerato');
+}
 
 // ---------- Wikipedia "accadde oggi" extension ----------
 // Estende l'archivio con eventi storici reali presi dall'API pubblica di Wikipedia
@@ -624,8 +684,10 @@ async function topUpFromWikipedia(minNeeded, era){
     wikiEnabled = false;
     showToast('Contenuti extra da Wikipedia non disponibili ora: continuo con l\'archivio locale');
   }
-  if (newBatch.length){
-    FACTS = FACTS.concat(interleaveByEra(newBatch)); // alternanza vera anche qui, non solo casuale
+  // le schede di Wikipedia già lette in passato non si ripropongono: ce ne sono migliaia di altre
+  const fresh = newBatch.filter(f => !readIds.has(f.id));
+  if (fresh.length){
+    FACTS = FACTS.concat(interleaveByEra(fresh)); // alternanza vera anche qui, non solo casuale
   }
 }
 
@@ -694,9 +756,17 @@ function buildSlide(fact, i){
 // fade-in + progress bar color, tracks whichever card is centered
 const viewObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
+    const el = entry.target;
+    if (!(entry.isIntersecting && entry.intersectionRatio > 0.6)){
+      clearTimeout(readTimers.get(el));
+      readTimers.delete(el);
+    }
     if (entry.isIntersecting && entry.intersectionRatio > 0.6){
       entry.target.classList.add('in-view');
-      const fact = FACTS.find(f => f.id === entry.target.dataset.id);
+      if (el.dataset.id && !readTimers.has(el)){
+        readTimers.set(el, setTimeout(() => { readTimers.delete(el); markRead(el.dataset.id); }, READ_AFTER_MS));
+      }
+      const fact = findFact(entry.target.dataset.id);
       if (fact && progressThumb) progressThumb.style.background = ERA_COLORS[fact.era] || '#8C7A54';
       const hintEl = document.querySelector('.hint');
       if (hintEl && entry.target !== feed.firstElementChild){
@@ -714,8 +784,30 @@ const loadMoreObserver = new IntersectionObserver((entries) => {
 
 // schede visibili con il filtro attuale: FACTS cresce solo in coda, quindi
 // l'ordine delle schede già mostrate non cambia quando ne arrivano altre
+// Le già lette si aggiungono in coda solo quando Wikipedia non può più dare schede nuove:
+// da quel momento FACTS non cresce più, quindi anche così l'ordine resta stabile.
 function viewFacts(){
-  return currentEra ? FACTS.filter(f => f.era === currentEra) : FACTS;
+  const all = wikiEnabled ? FACTS : FACTS.concat(SEEN_FACTS);
+  return currentEra ? all.filter(f => f.era === currentEra) : all;
+}
+
+function buildDivider(allRead){
+  const slide = document.createElement('section');
+  slide.className = 'slide divider-slide';
+  slide.innerHTML = `
+    <div class="card divider">
+      <svg class="divider-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>
+      <h2 class="title"></h2>
+      <p class="body-text"></p>
+      <button type="button" class="divider-reset">azzera le curiosità lette</button>
+    </div>`;
+  const where = currentEra ? ' di questa epoca' : '';
+  slide.querySelector('.title').textContent = allRead ? 'Le hai già lette tutte' : 'Fine delle curiosità nuove';
+  slide.querySelector('.body-text').textContent = allRead
+    ? `Hai già letto tutte le curiosità${where} disponibili ora. Eccole di nuovo, in un ordine diverso.`
+    : `Hai letto tutte le curiosità nuove${where}. Da qui in poi ritrovi quelle che avevi già letto.`;
+  slide.querySelector('.divider-reset').addEventListener('click', resetRead);
+  return slide;
 }
 
 function renderNextBatch(allowTopUp = true){
@@ -725,6 +817,11 @@ function renderNextBatch(allowTopUp = true){
   const justRendered = end - start;
 
   for (let i = start; i < end; i++){
+    if (view[i].seen && (i === 0 || !view[i - 1].seen)){
+      const divider = buildDivider(i === 0);
+      feed.appendChild(divider);
+      viewObserver.observe(divider);
+    }
     const slide = buildSlide(view[i], i);
     feed.appendChild(slide);
     viewObserver.observe(slide);
@@ -912,7 +1009,7 @@ function persistSaved(){
 const favsShown = new Map();
 
 function findFact(id){
-  return saved.get(id) || favsShown.get(id) || FACTS.find(f => f.id === id);
+  return saved.get(id) || favsShown.get(id) || FACTS.find(f => f.id === id) || SEEN_FACTS.find(f => f.id === id);
 }
 
 function setSaveButtonState(btn, isSaved){
@@ -1107,10 +1204,22 @@ function showLoadError(){
   }
 
   loadSaved();
+  loadRead();
   updateCounter();
 
   try {
-    FACTS = interleaveByEra(await loadSeedFacts());
+    const seeds = await loadSeedFacts();
+    const fresh = seeds.filter(f => !readIds.has(f.id));
+    const seen = seeds.filter(f => readIds.has(f.id));
+    seen.forEach(f => { f.seen = true; });
+    FACTS = interleaveByEra(fresh);
+    if (!wikiEnabled || fresh.length < BATCH_SIZE){
+      // senza Wikipedia, o con quasi tutto già letto, le già lette seguono subito le nuove
+      // (altrimenti si resterebbe con lo schermo vuoto ad aspettare Wikipedia)
+      FACTS = FACTS.concat(interleaveByEra(seen));
+    } else {
+      SEEN_FACTS = interleaveByEra(seen);
+    }
   } catch (e) {
     console.error('Impossibile caricare facts.json', e);
     // senza l'archivio locale si prova comunque con Wikipedia
