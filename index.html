@@ -42,7 +42,7 @@ body{
 /* ---------- top bar ---------- */
 .topbar{
   position:fixed; top:0; left:0; right:0; z-index:30;
-  display:flex; align-items:center; justify-content:space-between;
+  display:flex; align-items:flex-start; justify-content:space-between;
   padding:14px 18px 10px;
   background:linear-gradient(to bottom, rgba(20,17,13,0.55), rgba(20,17,13,0));
   pointer-events:none;
@@ -54,6 +54,53 @@ body{
   color:#EDE6D6;
 }
 .brand svg{width:15px; height:15px; opacity:0.9;}
+.topbar-left{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; position:relative; }
+
+/* filtro per epoca */
+.era-filter{
+  pointer-events:auto; cursor:pointer;
+  display:flex; align-items:center; gap:7px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.04em;
+  color:#EDE6D6;
+  background:rgba(20,17,13,0.35);
+  border:1px solid rgba(237,230,214,0.25);
+  border-radius:20px;
+  padding:5px 10px 5px 9px;
+}
+.era-filter:active{ transform:scale(0.95); }
+.era-filter.active{ background:rgba(20,17,13,0.6); border-color:var(--era-c, rgba(237,230,214,0.25)); }
+.era-filter .chev{ width:10px; height:10px; opacity:0.75; transition:transform 0.2s; }
+.era-filter[aria-expanded="true"] .chev{ transform:rotate(180deg); }
+.era-dot{
+  width:9px; height:9px; border-radius:50%; flex:none;
+  background:var(--era-c, transparent);
+  box-shadow:0 0 0 1px rgba(237,230,214,0.35);
+}
+.era-dot.all{ background:conic-gradient(#B5622B 0 20%, #4A5D3A 0 40%, #B8912B 0 60%, #33465F 0 80%, #8B3A3A 0); }
+.era-menu{
+  position:absolute; top:100%; left:0; margin-top:6px;
+  min-width:240px;
+  list-style:none; padding:6px; margin-left:0;
+  background:#EDE6D6;
+  border:1px solid var(--brass-faint);
+  border-radius:8px;
+  box-shadow:0 14px 32px rgba(0,0,0,0.5);
+  pointer-events:auto;
+}
+.era-menu[hidden]{ display:none; }
+.era-menu li{ margin:0; }
+.era-option{
+  width:100%; display:flex; align-items:center; gap:10px;
+  padding:11px 10px; border:0; border-radius:5px; background:transparent;
+  font-family:'Lora', serif; font-size:15px; color:var(--ink); text-align:left;
+  cursor:pointer;
+}
+.era-option:hover, .era-option:focus-visible{ background:rgba(140,122,84,0.16); outline:none; }
+.era-option .era-dot{ width:11px; height:11px; box-shadow:none; }
+.era-option .check{ margin-left:auto; width:14px; height:14px; color:var(--ink-soft); visibility:hidden; }
+.era-option[aria-checked="true"]{ font-weight:600; }
+.era-option[aria-checked="true"] .check{ visibility:visible; }
+.era-filter:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
 .counter{
   font-family:'IBM Plex Mono', monospace;
   font-size:11px; letter-spacing:0.06em;
@@ -115,6 +162,12 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
     #171310;
 }
 
+/* sugli schermi stretti la scheda lascia spazio alla barra laterale a destra,
+   così la linguetta dell'epoca resta toccabile */
+@media (max-width: 480px){
+  .slide{ padding:0 38px 0 18px; }
+}
+
 /* ---------- card ---------- */
 .card{
   position:relative;
@@ -142,9 +195,10 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
 .card::before{ left:24px; }
 .card::after{ left:44px; }
 
-/* era tab */
+/* era tab (toccandola si filtra per quell'epoca) */
 .tab{
   position:absolute; right:-1px; top:var(--tabtop, 56px);
+  border:0; margin:0; cursor:pointer;
   writing-mode:vertical-rl; text-orientation:mixed;
   font-family:'IBM Plex Mono', monospace;
   font-size:10px; letter-spacing:0.14em; text-transform:uppercase;
@@ -153,6 +207,8 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
   border-radius:0 4px 4px 0;
   box-shadow: 2px 3px 8px rgba(0,0,0,0.35);
 }
+.tab:active{ filter:brightness(1.15); }
+.tab:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
 
 .head-row{
   display:flex; align-items:baseline; justify-content:space-between;
@@ -333,9 +389,17 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
 <body>
 
 <div class="topbar">
-  <div class="brand">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
-    Cronoteca
+  <div class="topbar-left">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
+      Cronoteca
+    </div>
+    <button type="button" class="era-filter" id="eraFilter" aria-haspopup="true" aria-expanded="false" aria-controls="eraMenu">
+      <span class="era-dot all" id="eraFilterDot" aria-hidden="true"></span>
+      <span id="eraFilterLabel">Tutte le epoche</span>
+      <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <ul class="era-menu" id="eraMenu" role="menu" aria-label="Filtra per epoca" hidden></ul>
   </div>
   <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0 salvate</span></button>
 </div>
@@ -654,6 +718,8 @@ function interleaveByEra(facts){
 // mescolate fin dall'inizio, con vera alternanza tra epoche: niente lunghe sequenze di fila
 let FACTS = interleaveByEra(SEED_FACTS.slice());
 let renderedCount = 0;
+let currentEra = null;   // null = tutte le epoche
+let hintShown = false;   // il suggerimento "scorri" compare solo sulla prima scheda della sessione
 const saved = new Map(); // id -> scheda completa
 
 // ---------- Wikipedia "accadde oggi" extension ----------
@@ -718,7 +784,7 @@ async function fetchWikiDay(month, day){
 
 // Recupera altri giorni finché non aggiunge almeno "minNeeded" nuove voci,
 // oppure si ferma e si autodisabilita se l'API non è raggiungibile.
-async function topUpFromWikipedia(minNeeded){
+async function topUpFromWikipedia(minNeeded, era){
   let added = 0;
   let attempts = 0;
   const maxAttempts = 40; // limite di sicurezza: mai più di 40 giorni per singolo rifornimento
@@ -726,12 +792,17 @@ async function topUpFromWikipedia(minNeeded){
   try {
     while (added < minNeeded && attempts < maxAttempts){
       attempts++;
-      if (wikiQueuePos >= wikiQueue.length) wikiQueuePos = 0; // ricomincia il giro dell'anno
+      if (wikiQueuePos >= wikiQueue.length){
+        // giro dell'anno completato: ricominciare duplicherebbe le stesse schede
+        wikiEnabled = false;
+        break;
+      }
       const [m, d] = wikiQueue[wikiQueuePos++];
       const dayFacts = await fetchWikiDay(m, d);
       if (dayFacts.length){
         newBatch.push(...dayFacts);
-        added += dayFacts.length;
+        // con un filtro attivo contano solo le schede di quell'epoca
+        added += era ? dayFacts.filter(f => f.era === era).length : dayFacts.length;
       }
     }
   } catch (e) {
@@ -782,7 +853,7 @@ function buildSlide(fact, i){
 
   slide.innerHTML = `
     <div class="card" style="--tabtop:${ERA_TABTOP[fact.era] || 40}px">
-      <div class="tab" style="background:${color}">${eraLabel}</div>
+      <button type="button" class="tab" style="background:${color}" data-era="${fact.era}" aria-label="${currentEra === fact.era ? 'Mostra tutte le epoche' : 'Mostra solo ' + eraLabel}">${eraLabel}</button>
       <div class="head-row">
         <span class="catno">N. ${catno}</span>
         <span class="era-label">${eraLabel}</span>
@@ -798,7 +869,7 @@ function buildSlide(fact, i){
         </div>
       </div>
     </div>
-    ${i === 0 ? '<div class="hint">scorri per scoprire ↑</div>' : ''}
+    ${i === 0 && !hintShown ? '<div class="hint">scorri per scoprire ↑</div>' : ''}
   `;
   slide.querySelector('.title').textContent = fact.title;
   slide.querySelector('.body-text').textContent = fact.text;
@@ -814,7 +885,7 @@ const viewObserver = new IntersectionObserver((entries) => {
       const fact = FACTS.find(f => f.id === entry.target.dataset.id);
       if (fact && progressThumb) progressThumb.style.background = ERA_COLORS[fact.era] || '#8C7A54';
       const hintEl = document.querySelector('.hint');
-      if (hintEl && entry.target.dataset.id !== FACTS[0].id){
+      if (hintEl && entry.target !== feed.firstElementChild){
         hintEl.style.opacity = '0';
       }
     }
@@ -827,36 +898,123 @@ const loadMoreObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => { if (entry.isIntersecting) renderNextBatch(); });
 }, { rootMargin: '1200px 0px' });
 
-function renderNextBatch(){
+// schede visibili con il filtro attuale: FACTS cresce solo in coda, quindi
+// l'ordine delle schede già mostrate non cambia quando ne arrivano altre
+function viewFacts(){
+  return currentEra ? FACTS.filter(f => f.era === currentEra) : FACTS;
+}
+
+function renderNextBatch(allowTopUp = true){
+  const view = viewFacts();
   const start = renderedCount;
-  const end = Math.min(FACTS.length, start + BATCH_SIZE);
+  const end = Math.min(view.length, start + BATCH_SIZE);
   const justRendered = end - start;
 
   for (let i = start; i < end; i++){
-    const slide = buildSlide(FACTS[i], i);
+    const slide = buildSlide(view[i], i);
     feed.appendChild(slide);
     viewObserver.observe(slide);
   }
+  if (end > 0) hintShown = true;
   renderedCount = end;
   updateCounter();
 
-  const remaining = FACTS.length - renderedCount;
-  if (wikiEnabled && remaining < BATCH_SIZE * 3 && !wikiFetchInFlight){
+  const remaining = view.length - renderedCount;
+  if (allowTopUp && wikiEnabled && remaining < BATCH_SIZE * 3 && !wikiFetchInFlight){
     wikiFetchInFlight = true;
-    topUpFromWikipedia(BATCH_SIZE * 4).finally(() => {
+    topUpFromWikipedia(BATCH_SIZE * 4, currentEra).finally(() => {
       wikiFetchInFlight = false;
-      renderNextBatch(); // riprende da dove era rimasto, ora che ci sono nuove schede (se sono arrivate)
+      // mostra le schede arrivate, senza avviare subito un altro rifornimento: il prossimo
+      // parte solo quando ci si avvicina di nuovo alla fine (evita di scaricare tutto l'anno
+      // in background con un'epoca che su Wikipedia ha poche voci)
+      renderNextBatch(false);
     });
   }
 
   if (sentinel){ loadMoreObserver.unobserve(sentinel); sentinel = null; }
-  // riosserva solo se abbiamo davvero aggiunto schede e non c'è già un fetch in corso:
-  // se c'è un fetch in corso, sarà il suo .finally() a richiamare renderNextBatch quando pronto
-  if (justRendered > 0 && !wikiFetchInFlight && feed.lastElementChild){
+  // si riosserva l'ultima scheda se sono arrivate schede nuove o Wikipedia può ancora darne;
+  // se c'è un fetch in corso, sarà il suo .finally() a richiamare renderNextBatch
+  if ((justRendered > 0 || wikiEnabled) && !wikiFetchInFlight && feed.lastElementChild){
     sentinel = feed.lastElementChild;
     loadMoreObserver.observe(sentinel);
   }
 }
+
+// ---------- filtro per epoca ----------
+const eraFilterBtn = document.getElementById('eraFilter');
+const eraFilterLabel = document.getElementById('eraFilterLabel');
+const eraFilterDot = document.getElementById('eraFilterDot');
+const eraMenu = document.getElementById('eraMenu');
+const checkIcon = '<svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+
+function renderEraMenu(){
+  const options = [[null, 'Tutte le epoche']].concat(Object.entries(ERA_LABELS));
+  eraMenu.innerHTML = options.map(([era, label]) => `
+    <li role="none">
+      <button type="button" class="era-option" role="menuitemradio" aria-checked="${currentEra === era}" data-era="${era || ''}">
+        <span class="era-dot${era ? '' : ' all'}" style="${era ? '--era-c:' + ERA_COLORS[era] : ''}" aria-hidden="true"></span>
+        <span>${label}</span>${checkIcon}
+      </button>
+    </li>`).join('');
+}
+
+function openEraMenu(){
+  renderEraMenu();
+  eraMenu.hidden = false;
+  eraFilterBtn.setAttribute('aria-expanded', 'true');
+  const current = eraMenu.querySelector('[aria-checked="true"]');
+  if (current) current.focus({ preventScroll: true });
+}
+function closeEraMenu(returnFocus){
+  if (eraMenu.hidden) return;
+  eraMenu.hidden = true;
+  eraFilterBtn.setAttribute('aria-expanded', 'false');
+  if (returnFocus) eraFilterBtn.focus({ preventScroll: true });
+}
+
+function setEraFilter(era){
+  era = era || null;
+  if (era === currentEra) return;
+  currentEra = era;
+
+  eraFilterLabel.textContent = era ? ERA_LABELS[era] : 'Tutte le epoche';
+  eraFilterDot.classList.toggle('all', !era);
+  eraFilterBtn.style.setProperty('--era-c', era ? ERA_COLORS[era] : '');
+  eraFilterBtn.classList.toggle('active', !!era);
+  eraFilterBtn.setAttribute('aria-label', 'Epoca: ' + eraFilterLabel.textContent + '. Cambia filtro');
+
+  // ricostruisce il feed da capo con le sole schede dell'epoca scelta
+  if (sentinel){ loadMoreObserver.unobserve(sentinel); sentinel = null; }
+  Array.from(feed.children).forEach(el => viewObserver.unobserve(el));
+  feed.innerHTML = '';
+  renderedCount = 0;
+  feed.scrollTop = 0;
+  renderNextBatch();
+  updateProgressOnScroll();
+  showToast(era ? 'Solo ' + ERA_LABELS[era] : 'Tutte le epoche');
+}
+
+eraFilterBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (eraMenu.hidden) openEraMenu(); else closeEraMenu(false);
+});
+eraMenu.addEventListener('click', (e) => {
+  const opt = e.target.closest('.era-option');
+  if (!opt) return;
+  closeEraMenu(true);
+  setEraFilter(opt.dataset.era);
+});
+eraMenu.addEventListener('keydown', (e) => {
+  const opts = Array.from(eraMenu.querySelectorAll('.era-option'));
+  const i = opts.indexOf(document.activeElement);
+  if (e.key === 'ArrowDown'){ e.preventDefault(); opts[(i + 1) % opts.length].focus(); }
+  else if (e.key === 'ArrowUp'){ e.preventDefault(); opts[(i - 1 + opts.length) % opts.length].focus(); }
+  else if (e.key === 'Escape'){ e.preventDefault(); closeEraMenu(true); }
+  else if (e.key === 'Tab'){ closeEraMenu(false); }
+});
+document.addEventListener('click', (e) => {
+  if (!eraMenu.hidden && !e.target.closest('.topbar-left')) closeEraMenu(false);
+});
 
 function updateProgressOnScroll(){
   const track = document.getElementById('progressTrack');
@@ -997,6 +1155,8 @@ function shareFact(id){
 }
 
 function handleCardActions(e){
+  const tab = e.target.closest('.tab');
+  if (tab){ setEraFilter(currentEra === tab.dataset.era ? null : tab.dataset.era); return; }
   const saveBtn = e.target.closest('.save');
   if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
   const shareBtn = e.target.closest('.share');
