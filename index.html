@@ -337,7 +337,7 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
     Cronoteca
   </div>
-  <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0/0 raccolte</span></button>
+  <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0 salvate</span></button>
 </div>
 
 <div class="progress-track" id="progressTrack">
@@ -764,7 +764,9 @@ function showToast(msg){
 }
 
 function updateCounter(){
-  counterText.textContent = `${saved.size}/${FACTS.length} raccolte`;
+  const label = saved.size === 1 ? '1 salvata' : `${saved.size} salvate`;
+  counterText.textContent = label;
+  document.getElementById('openFavs').setAttribute('aria-label', `Apri la raccolta: ${label}`);
 }
 
 function buildSlide(fact, i){
