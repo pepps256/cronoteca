@@ -218,7 +218,6 @@ button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visibl
   padding-bottom:10px; margin-bottom:16px;
   border-bottom:1px dashed var(--brass-faint);
 }
-.head-row .catno{ font-weight:600; }
 .head-row .era-label{ color:var(--ink-soft); }
 
 .wiki-source{
@@ -723,7 +722,6 @@ function buildSlide(fact, i){
 
   const color = ERA_COLORS[fact.era] || '#8C7A54';
   const eraLabel = ERA_LABELS[fact.era] || fact.era;
-  const catno = String(i + 1).padStart(4, '0');
   const isSaved = saved.has(fact.id);
   const fromWiki = fact.source === 'wikipedia';
 
@@ -731,7 +729,6 @@ function buildSlide(fact, i){
     <div class="card" style="--tabtop:${ERA_TABTOP[fact.era] || 40}px">
       <button type="button" class="tab" style="background:${color}" data-era="${fact.era}" aria-label="${currentEra === fact.era ? 'Mostra tutte le epoche' : 'Mostra solo ' + eraLabel}">${eraLabel}</button>
       <div class="head-row">
-        <span class="catno">N. ${catno}</span>
         <span class="era-label">${eraLabel}</span>
       </div>
       <h2 class="title"></h2>
