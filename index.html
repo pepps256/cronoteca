@@ -65,6 +65,11 @@ body{
   display:flex; align-items:center; gap:6px;
 }
 .counter .dot-heart{color:#e0a3a3; font-size:12px; line-height:1;}
+button.counter{ pointer-events:auto; cursor:pointer; font:inherit; font-family:'IBM Plex Mono', monospace; font-size:11px; }
+button.counter:active{ transform:scale(0.95); }
+button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visible, .fav-text:focus-visible{
+  outline:2px solid #e0a3a3; outline-offset:2px;
+}
 
 /* ---------- progress track (trascinabile per scorrere velocemente) ---------- */
 .progress-track{
@@ -227,6 +232,92 @@ body{
   50%{ transform:translateY(-6px); opacity:0.95; }
 }
 
+/* ---------- schermata preferiti ---------- */
+.favs{
+  position:fixed; inset:0; z-index:40;
+  display:flex; flex-direction:column;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(255,255,255,0.05), transparent 40%),
+    #171310;
+  transform:translateY(100%);
+  visibility:hidden;
+  transition:transform 0.32s ease, visibility 0s linear 0.32s;
+}
+.favs.open{
+  transform:translateY(0);
+  visibility:visible;
+  transition:transform 0.32s ease, visibility 0s;
+}
+.favs-head{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:calc(14px + env(safe-area-inset-top)) 18px 12px;
+  border-bottom:1px solid rgba(237,230,214,0.12);
+  color:#EDE6D6;
+}
+.favs-title{
+  margin:0;
+  font-family:'Fraunces', serif; font-weight:650; font-size:22px;
+}
+.favs-sub{
+  display:block; margin-top:2px;
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.08em;
+  text-transform:uppercase; color:rgba(237,230,214,0.6);
+}
+.favs-close{
+  flex:none;
+  width:38px; height:38px; border-radius:50%;
+  border:1px solid rgba(237,230,214,0.25);
+  background:rgba(237,230,214,0.06); color:#EDE6D6;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer;
+}
+.favs-close svg{ width:16px; height:16px; }
+.favs-list{
+  flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  list-style:none; margin:0;
+  padding:16px 16px calc(24px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; gap:12px;
+}
+.fav{
+  width:100%; max-width:520px; margin:0 auto;
+  background:
+    radial-gradient(rgba(0,0,0,0.05) 0.6px, transparent 0.6px) 0 0/7px 7px,
+    var(--paper);
+  border:1px solid var(--brass-faint);
+  border-left:5px solid var(--era, #8C7A54);
+  border-radius:3px;
+  box-shadow:0 10px 24px -12px rgba(0,0,0,0.6);
+  padding:14px 16px 12px;
+  transition:opacity 0.2s;
+}
+.fav.removed{ opacity:0.55; }
+.fav-meta{
+  display:flex; justify-content:space-between; gap:10px;
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.04em;
+  color:var(--ink-soft);
+}
+.fav-title{
+  margin:6px 0 6px;
+  font-family:'Fraunces', serif; font-weight:650; font-size:18px; line-height:1.2;
+  color:var(--ink);
+}
+.fav-text{
+  margin:0; font-size:14px; line-height:1.55; color:#3a332a;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  cursor:pointer;
+}
+.fav.expanded .fav-text{ -webkit-line-clamp:unset; display:block; }
+.fav-foot{
+  display:flex; justify-content:flex-end; gap:8px; margin-top:10px;
+}
+.favs-empty{
+  margin:auto; max-width:300px; padding:0 24px;
+  text-align:center; color:rgba(237,230,214,0.7);
+  font-size:15px; line-height:1.6;
+}
+.favs-empty .big{ display:block; font-size:30px; color:#e0a3a3; margin-bottom:8px; }
+.favs-empty[hidden], .favs-list[hidden]{ display:none; }
+
 /* toast */
 .toast{
   position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(10px);
@@ -246,7 +337,7 @@ body{
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
     Cronoteca
   </div>
-  <div class="counter"><span class="dot-heart">♥</span><span id="counterText">0/0 raccolte</span></div>
+  <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0/0 raccolte</span></button>
 </div>
 
 <div class="progress-track" id="progressTrack">
@@ -255,7 +346,21 @@ body{
 
 <div class="feed" id="feed"></div>
 
-<div class="toast" id="toast">Copiato negli appunti</div>
+<div class="favs" id="favs" role="dialog" aria-modal="true" aria-labelledby="favsTitle" aria-hidden="true">
+  <div class="favs-head">
+    <div>
+      <h2 class="favs-title" id="favsTitle">La tua raccolta</h2>
+      <span class="favs-sub" id="favsSub"></span>
+    </div>
+    <button type="button" class="favs-close" id="closeFavs" aria-label="Chiudi la raccolta">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <ul class="favs-list" id="favsList"></ul>
+  <p class="favs-empty" id="favsEmpty" hidden><span class="big" aria-hidden="true">♥</span>Non hai ancora salvato nessuna scheda.<br>Tocca «salva» su una curiosità per ritrovarla qui.</p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite">Copiato negli appunti</div>
 
 <script>
 const ERA_COLORS = {
@@ -686,8 +791,8 @@ function buildSlide(fact, i){
       <div class="foot-row">
         <span class="year"></span>
         <div class="actions">
-          <button class="actionbtn save${isSaved ? ' active' : ''}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
-          <button class="actionbtn share" data-id="${fact.id}">${shareIcon}<span>condividi</span></button>
+          <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
+          <button type="button" class="actionbtn share" data-id="${fact.id}">${shareIcon}<span>condividi</span></button>
         </div>
       </div>
     </div>
@@ -828,39 +933,154 @@ function persistSaved(){
   }
 }
 
-feed.addEventListener('click', (e) => {
-  const saveBtn = e.target.closest('.save');
-  const shareBtn = e.target.closest('.share');
+// schede mostrate nella raccolta aperta: restano recuperabili anche dopo aver tolto
+// il cuore, così si possono risalvare (le schede Wikipedia possono non essere più nel feed)
+const favsShown = new Map();
 
-  if (saveBtn){
-    const id = saveBtn.dataset.id;
-    const fact = FACTS.find(f => f.id === id);
-    if (saved.has(id)){
-      saved.delete(id);
-      saveBtn.classList.remove('active');
-      saveBtn.innerHTML = heartIcon(false) + '<span>salva</span>';
-    } else {
-      if (!fact) return;
-      saved.set(id, fact);
-      saveBtn.classList.add('active');
-      saveBtn.innerHTML = heartIcon(true) + '<span>salvata</span>';
-    }
-    updateCounter();
-    persistSaved();
+function findFact(id){
+  return saved.get(id) || favsShown.get(id) || FACTS.find(f => f.id === id);
+}
+
+function setSaveButtonState(btn, isSaved){
+  btn.classList.toggle('active', isSaved);
+  btn.setAttribute('aria-pressed', String(isSaved));
+  btn.innerHTML = heartIcon(isSaved) + `<span>${isSaved ? 'salvata' : 'salva'}</span>`;
+}
+
+// Aggiorna ogni pulsante "salva" della stessa scheda: nel feed e nella raccolta
+function toggleSave(id){
+  const fact = findFact(id);
+  if (!fact) return;
+  const nowSaved = !saved.has(id);
+  if (nowSaved) saved.set(id, fact);
+  else saved.delete(id);
+  document.querySelectorAll(`.save[data-id="${CSS.escape(id)}"]`)
+    .forEach(btn => setSaveButtonState(btn, nowSaved));
+  const favItem = favsList.querySelector(`.fav[data-id="${CSS.escape(id)}"]`);
+  if (favItem) favItem.classList.toggle('removed', !nowSaved);
+  updateCounter();
+  updateFavsSub();
+  persistSaved();
+}
+
+function shareFact(id){
+  const fact = findFact(id);
+  if (!fact) return;
+  const text = `${fact.title} (${fact.year}) — ${fact.text}`;
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text)
+      .then(() => showToast('Copiato negli appunti'))
+      .catch(() => showToast('Impossibile copiare'));
+  } else {
+    showToast('Copia non disponibile');
   }
+}
 
-  if (shareBtn){
-    const id = shareBtn.dataset.id;
-    const fact = FACTS.find(f => f.id === id);
-    if (!fact) return;
-    const text = `${fact.title} (${fact.year}) — ${fact.text}`;
-    if (navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text)
-        .then(() => showToast('Copiato negli appunti'))
-        .catch(() => showToast('Impossibile copiare'));
-    } else {
-      showToast('Copia non disponibile');
-    }
+function handleCardActions(e){
+  const saveBtn = e.target.closest('.save');
+  if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
+  const shareBtn = e.target.closest('.share');
+  if (shareBtn){ shareFact(shareBtn.dataset.id); return; }
+}
+feed.addEventListener('click', handleCardActions);
+
+// ---------- schermata preferiti ----------
+const favsEl = document.getElementById('favs');
+const favsList = document.getElementById('favsList');
+const favsEmpty = document.getElementById('favsEmpty');
+const favsSub = document.getElementById('favsSub');
+const openFavsBtn = document.getElementById('openFavs');
+const closeFavsBtn = document.getElementById('closeFavs');
+let favsOpen = false;
+
+function updateFavsSub(){
+  const n = saved.size;
+  favsSub.textContent = n === 1 ? '1 scheda salvata' : `${n} schede salvate`;
+}
+
+function buildFavItem(fact){
+  const li = document.createElement('li');
+  li.className = 'fav';
+  li.dataset.id = fact.id;
+  li.style.setProperty('--era', ERA_COLORS[fact.era] || '#8C7A54');
+  li.innerHTML = `
+    <div class="fav-meta"><span class="fav-era"></span><span class="fav-year"></span></div>
+    <h3 class="fav-title"></h3>
+    <p class="fav-text" tabindex="0" role="button" aria-expanded="false"></p>
+    <div class="fav-foot">
+      <button type="button" class="actionbtn save" data-id=""></button>
+      <button type="button" class="actionbtn share" data-id="">${shareIcon}<span>condividi</span></button>
+    </div>`;
+  li.querySelector('.fav-era').textContent = (ERA_LABELS[fact.era] || fact.era) +
+    (fact.source === 'wikipedia' ? ' · Wikipedia' : '');
+  li.querySelector('.fav-year').textContent = fact.year;
+  li.querySelector('.fav-title').textContent = fact.title;
+  li.querySelector('.fav-text').textContent = fact.text;
+  li.querySelectorAll('[data-id]').forEach(el => { el.dataset.id = fact.id; });
+  setSaveButtonState(li.querySelector('.save'), true);
+  return li;
+}
+
+// La lista si costruisce all'apertura, le più recenti in cima. Togliendo il cuore
+// la scheda resta visibile (sbiadita) finché il pannello è aperto: un tocco
+// sbagliato si annulla semplicemente salvandola di nuovo.
+function renderFavs(){
+  favsList.innerHTML = '';
+  favsShown.clear();
+  const facts = Array.from(saved.values()).reverse();
+  facts.forEach(f => favsShown.set(f.id, f));
+  facts.forEach(f => favsList.appendChild(buildFavItem(f)));
+  favsEmpty.hidden = facts.length > 0;
+  favsList.hidden = facts.length === 0;
+  updateFavsSub();
+}
+
+function openFavs(){
+  if (favsOpen) return;
+  favsOpen = true;
+  renderFavs();
+  favsList.scrollTop = 0;
+  favsEl.classList.add('open');
+  favsEl.setAttribute('aria-hidden', 'false');
+  feed.inert = true;
+  progressTrackEl.inert = true;
+  // il tasto "indietro" di Android/del browser chiude il pannello invece di uscire dall'app
+  history.pushState({ favs: true }, '');
+  closeFavsBtn.focus({ preventScroll: true });
+}
+
+function closeFavs(fromPopState){
+  if (!favsOpen) return;
+  favsOpen = false;
+  favsEl.classList.remove('open');
+  favsEl.setAttribute('aria-hidden', 'true');
+  feed.inert = false;
+  progressTrackEl.inert = false;
+  if (!fromPopState && history.state && history.state.favs) history.back();
+  openFavsBtn.focus({ preventScroll: true });
+}
+
+openFavsBtn.addEventListener('click', openFavs);
+closeFavsBtn.addEventListener('click', () => closeFavs(false));
+window.addEventListener('popstate', () => closeFavs(true));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && favsOpen) closeFavs(false);
+});
+
+favsList.addEventListener('click', (e) => {
+  const text = e.target.closest('.fav-text');
+  if (text){
+    const item = text.closest('.fav');
+    const expanded = item.classList.toggle('expanded');
+    text.setAttribute('aria-expanded', String(expanded));
+    return;
+  }
+  handleCardActions(e);
+});
+favsList.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('fav-text')){
+    e.preventDefault();
+    e.target.click();
   }
 });
 
