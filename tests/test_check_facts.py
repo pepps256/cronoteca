@@ -164,5 +164,42 @@ class CheckWikiLinksTest(unittest.TestCase):
         self.assertIn('controllo saltato', out)
 
 
+class ApiGetTest(unittest.TestCase):
+    """Le risposte «troppe richieste» si riprovano, aspettando quanto chiede Wikipedia."""
+
+    def http_error(self, code, retry=None):
+        import email.message
+        import urllib.error
+        headers = email.message.Message()
+        if retry is not None:
+            headers['Retry-After'] = retry
+        return urllib.error.HTTPError(check_wiki_links.API, code, 'errore', headers, None)
+
+    def test_429_si_riprova(self):
+        import io
+        ok = mock.MagicMock()
+        ok.__enter__.return_value = io.BytesIO(b'{"query": {}}')
+        calls = [self.http_error(429, '5'), self.http_error(429), ok]
+
+        def urlopen(req, timeout):
+            r = calls.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            return r
+        with mock.patch.object(check_wiki_links.urllib.request, 'urlopen', urlopen), \
+             mock.patch.object(check_wiki_links.time, 'sleep') as sleep:
+            self.assertEqual(check_wiki_links.api_get({'action': 'query'}), {'query': {}})
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [5, 2])
+
+    def test_altri_errori_http_non_si_riprovano(self):
+        def urlopen(req, timeout):
+            raise self.http_error(404)
+        with mock.patch.object(check_wiki_links.urllib.request, 'urlopen', urlopen), \
+             mock.patch.object(check_wiki_links.time, 'sleep') as sleep:
+            with self.assertRaises(check_wiki_links.Unreachable):
+                check_wiki_links.api_get({'action': 'query'})
+        sleep.assert_not_called()
+
+
 if __name__ == '__main__':
     unittest.main()
