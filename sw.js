@@ -1,11 +1,12 @@
 // Cambia questo numero a ogni rilascio: alla prossima apertura il nuovo service worker
 // si installa, cancella la cache vecchia e i file aggiornati arrivano agli utenti.
-const CACHE_NAME = 'cronoteca-v5';
+const CACHE_NAME = 'cronoteca-v6';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './facts.json',
+  './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

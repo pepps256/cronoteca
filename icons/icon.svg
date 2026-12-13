@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Icona di Cronoteca: una clessidra dorata nel cielo notturno, con l'orbita del viaggio nel tempo.
+       Le versioni PNG si rigenerano con: node scripts/make_icons.js -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#241B3D"/>
+      <stop offset="0.55" stop-color="#130F1E"/>
+      <stop offset="1" stop-color="#0D0B12"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.9" r="0.6">
+      <stop offset="0" stop-color="#E9B95B" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#E9B95B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FBE3A6"/>
+      <stop offset="0.5" stop-color="#E9B95B"/>
+      <stop offset="1" stop-color="#C98A3A"/>
+    </linearGradient>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7D893"/>
+      <stop offset="1" stop-color="#E08A4E"/>
+    </linearGradient>
+    <clipPath id="round"><rect width="512" height="512" rx="112"/></clipPath>
+  </defs>
+  <g id="bg" clip-path="url(#round)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <rect width="512" height="512" fill="url(#glow)"/>
+    <g fill="#FFF6DE">
+      <circle cx="92" cy="96" r="4"/><circle cx="420" cy="78" r="5"/><circle cx="452" cy="196" r="3"/>
+      <circle cx="64" cy="230" r="3"/><circle cx="150" cy="52" r="2.5"/><circle cx="372" cy="128" r="2.5"/>
+    </g>
+  </g>
+  <g id="art">
+    <!-- orbita, metà dietro la clessidra -->
+    <path d="M66.8 322.8 A200 70 -18 0 1 445.2 199.2" fill="none" stroke="#F7D893" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>
+    <!-- vetro -->
+    <path d="M178 132 H334 C334 206 272 228 272 256 C272 284 334 306 334 380 H178 C178 306 240 284 240 256 C240 228 178 206 178 132 Z"
+          fill="#FFF6DE" fill-opacity="0.12" stroke="#F7D893" stroke-width="8" stroke-linejoin="round"/>
+    <!-- sabbia sopra, il filo che cade, la sabbia sotto -->
+    <path d="M200 176 H312 C304 208 266 224 258 246 H254 C246 224 208 208 200 176 Z" fill="url(#sand)"/>
+    <path d="M256 250 V346" stroke="#F7D893" stroke-width="5" stroke-linecap="round"/>
+    <path d="M190 372 C206 336 236 322 256 322 C276 322 306 336 322 372 Z" fill="url(#sand)"/>
+    <!-- montanti e basi -->
+    <rect x="150" y="104" width="212" height="34" rx="14" fill="url(#gold)"/>
+    <rect x="150" y="374" width="212" height="34" rx="14" fill="url(#gold)"/>
+    <rect x="160" y="132" width="14" height="248" rx="7" fill="url(#gold)"/>
+    <rect x="338" y="132" width="14" height="248" rx="7" fill="url(#gold)"/>
+    <!-- orbita, metà davanti, con il segnalino del viaggio -->
+    <path d="M445.2 199.2 A200 70 -18 0 1 66.8 322.8" fill="none" stroke="#F7D893" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="395" cy="272" r="20" fill="#FFF3D6"/>
+    <circle cx="395" cy="272" r="32" fill="#F7D893" fill-opacity="0.25"/>
+  </g>
+</svg>

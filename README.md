@@ -5,7 +5,7 @@
 - `facts.json` — le curiosità locali, una per riga (vedi sotto come aggiungerne)
 - `manifest.json` — rende l'app installabile come PWA
 - `sw.js` — service worker per funzionamento offline di base
-- `icons/` — icone dell'app in varie dimensioni
+- `icons/` — icone dell'app: `icon.svg` è il disegno originale, i PNG si rigenerano da lì con `node scripts/make_icons.js` (dopo `npm ci`)
 - `scripts/check_facts.py` — controlla la struttura di `facts.json`
 - `scripts/check_wiki_links.py` — verifica che le voci di Wikipedia indicate esistano
 - `tests/` — le prove automatiche dell'app e degli script
