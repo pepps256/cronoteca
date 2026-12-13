@@ -321,6 +321,18 @@ function heartIcon(filled){
     ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2 5 5.6 5 8 5 10 6.4 12 9c2-2.6 4-4 6.4-4C22 5 23.6 8.5 22 11.7 19.5 16.4 12 21 12 21z"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2 5 5.6 5 8 5 10 6.4 12 9c2-2.6 4-4 6.4-4C22 5 23.6 8.5 22 11.7 19.5 16.4 12 21 12 21z"/></svg>';
 }
+const listenIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const stopIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
+// il pulsante «ascolta»: chip piccolo sulla scheda, tondo nel viaggio e nella raccolta
+function listenButton(id, round){
+  if (!TTS) return '';
+  if (id && id === speakingId) return round
+    ? `<button type="button" class="actionbtn listen active" data-id="${id}" aria-pressed="true" aria-label="Ferma la lettura">${stopIcon}<span>ferma</span></button>`
+    : `<button type="button" class="listen listen-chip active" data-id="${id}" aria-pressed="true">${stopIcon}<span>Ferma</span></button>`;
+  return round
+    ? `<button type="button" class="actionbtn listen" data-id="${id}" aria-pressed="false" aria-label="Ascolta">${listenIcon}<span>ascolta</span></button>`
+    : `<button type="button" class="listen listen-chip" data-id="${id}" aria-pressed="false">${listenIcon}<span>Ascolta</span></button>`;
+}
 const shareIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>';
 
 function showToast(msg, ms){
@@ -789,7 +801,10 @@ function buildSlide(fact, i){
       ${yearBigHtml(fact)}
       <h2 class="title" data-id="${fact.id}"></h2>
       <p class="body-text" data-id="${fact.id}"></p>
-      ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
+      <div class="src-row">
+        ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
+        ${listenButton(fact.id, false)}
+      </div>
       <div class="foot-row">
         <span class="year"></span>
         <button type="button" class="travel" data-id="${fact.id}">${travelIcon}<span>Viaggia<span class="travel-year"> nel ${escapeHtml(String(fact.year))}</span></span></button>
@@ -1734,6 +1749,62 @@ const jPrev = document.getElementById('jPrev');
 const jNext = document.getElementById('jNext');
 const jClose = document.getElementById('jClose');
 let journey = null;
+// ---------- lettura ad alta voce ----------
+// La voce italiana del telefono (Web Speech API): funziona anche senza rete e senza servizi
+// esterni. Se il browser non la offre, il pulsante non compare.
+const TTS = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+let speakingId = null;
+function italianVoice(){
+  const voices = window.speechSynthesis.getVoices() || [];
+  return voices.find(v => /^it(-|_|$)/i.test(v.lang) && v.localService) || voices.find(v => /^it(-|_|$)/i.test(v.lang)) || null;
+}
+function updateListenButtons(root = document){
+  root.querySelectorAll('.listen[data-id]').forEach(btn => {
+    const on = btn.dataset.id === speakingId;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('active', on);
+    const label = on ? 'Ferma la lettura' : 'Ascolta';
+    if (btn.classList.contains('actionbtn')) btn.setAttribute('aria-label', label);
+    const svg = btn.querySelector('svg');
+    if (svg) svg.outerHTML = on ? stopIcon : listenIcon;
+    const span = btn.querySelector('span');
+    if (span) span.textContent = on ? (btn.classList.contains('actionbtn') ? 'ferma' : 'Ferma') : (btn.classList.contains('actionbtn') ? 'ascolta' : 'Ascolta');
+  });
+}
+function stopSpeaking(){
+  if (!TTS) return;
+  speakingId = null;
+  window.speechSynthesis.cancel();
+  updateListenButtons();
+}
+function speakFact(id){
+  if (!TTS) return;
+  if (speakingId === id){ stopSpeaking(); return; }
+  const fact = findFact(id);
+  if (!fact) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${fact.title}. ${fact.text}`);
+  u.lang = 'it-IT';
+  const voice = italianVoice();
+  if (voice) u.voice = voice;
+  u.rate = 0.98;
+  const done = () => { if (speakingId === id){ speakingId = null; updateListenButtons(); } };
+  u.onend = done;
+  u.onerror = done;
+  speakingId = id;
+  updateListenButtons();
+  window.speechSynthesis.speak(u);
+}
+if (TTS){
+  // le voci arrivano dopo il caricamento su alcuni browser: chiederle subito le prepara
+  window.speechSynthesis.getVoices();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeaking(); });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.listen[data-id]');
+    if (btn){ e.stopPropagation(); speakFact(btn.dataset.id); }
+  }, true);
+}
+
 // ---------- tema chiaro / scuro ----------
 const THEME_KEY = 'cronoteca-theme';
 const LIGHT_QUERY = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
@@ -1978,6 +2049,7 @@ function renderStep(dir = 1){
       <div class="j-actions">
         <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
         <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
+        ${listenButton(fact.id, true)}
         ${fact.wiki ? wikiLinkHtml(fact) : ''}
       </div>
       ${journey.trail.length > 1 ? '<p class="j-trail"></p>' : ''}`;
@@ -2230,6 +2302,7 @@ function buildFavItem(fact, isSaved = true){
       <button type="button" class="travel" data-id="">${travelIcon}<span>Viaggia</span></button>
       <button type="button" class="actionbtn save" data-id=""></button>
       <button type="button" class="actionbtn share" data-id="" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
+      ${listenButton('', true)}
     </div>`;
   li.querySelector('.fav-era').textContent = (ERA_LABELS[fact.era] || fact.era) +
     (fact.source === 'wikipedia' ? ' · Wikipedia' : '');
@@ -2237,6 +2310,7 @@ function buildFavItem(fact, isSaved = true){
   li.querySelector('.fav-title').textContent = fact.title;
   li.querySelector('.fav-text').textContent = fact.text;
   li.querySelectorAll('[data-id]').forEach(el => { el.dataset.id = fact.id; });
+  if (TTS && speakingId === fact.id) updateListenButtons(li); // la lettura in corso si vede anche qui
   setSaveButtonState(li.querySelector('.save'), isSaved);
   return li;
 }
