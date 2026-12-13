@@ -490,6 +490,40 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
 }
 .search .favs-list{ padding-top:12px; }
 
+/* scelta del tipo di condivisione */
+.share-sheet{ position:fixed; inset:0; z-index:48; display:flex; align-items:flex-end; justify-content:center; }
+.share-sheet[hidden]{ display:none; }
+.share-backdrop{ position:absolute; inset:0; background:rgba(10,8,6,0.6); }
+.share-panel{
+  position:relative; width:100%; max-width:480px;
+  background:#EDE6D6; color:var(--ink);
+  border-radius:16px 16px 0 0;
+  padding:18px 18px calc(16px + env(safe-area-inset-bottom));
+  box-shadow:0 -10px 30px rgba(0,0,0,0.45);
+  animation:sheetUp 0.22s ease;
+}
+@keyframes sheetUp{ from{ transform:translateY(30px); opacity:0; } to{ transform:none; opacity:1; } }
+.share-panel h2{ margin:0 0 12px; font-family:'Fraunces', serif; font-weight:650; font-size:20px; }
+.share-preview{
+  display:block; width:92px; aspect-ratio:4/5; float:right; margin:0 0 8px 12px;
+  border-radius:4px; box-shadow:0 4px 12px rgba(0,0,0,0.25); background:#171310; object-fit:cover;
+}
+.share-option{
+  width:100%; display:flex; align-items:center; gap:12px; text-align:left;
+  margin:0 0 8px; padding:12px; cursor:pointer;
+  background:rgba(255,255,255,0.45); border:1px solid var(--brass-faint); border-radius:10px;
+  font-family:'Lora', serif; color:var(--ink);
+}
+.share-option svg{ width:22px; height:22px; flex:none; color:var(--ink-soft); }
+.share-option strong{ display:block; font-size:15.5px; }
+.share-option small{ display:block; font-size:13px; color:var(--ink-soft); line-height:1.35; }
+.share-option[aria-busy="true"]{ opacity:0.6; }
+.share-option:focus-visible, .share-cancel:focus-visible{ outline:2px solid #8B3A3A; outline-offset:2px; }
+.share-cancel{
+  clear:both; width:100%; margin-top:4px; padding:10px; cursor:pointer;
+  background:none; border:0; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft);
+}
+
 /* avviso di nuova versione */
 .update-bar{
   position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:45;
@@ -595,6 +629,23 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
   </div>
   <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
   <ul class="favs-list" id="searchList"></ul>
+</div>
+
+<div class="share-sheet" id="shareSheet" hidden>
+  <div class="share-backdrop" data-close></div>
+  <div class="share-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <img class="share-preview" id="sharePreview" alt="Anteprima dell'immagine da condividere" hidden>
+    <h2 id="shareTitle">Condividi la curiosità</h2>
+    <button type="button" class="share-option" id="shareAsText">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 6h16M4 11h16M4 16h10"/></svg>
+      <span><strong>Testo e link</strong><small>Il testo della curiosità, con il link per aprirla nell'app</small></span>
+    </button>
+    <button type="button" class="share-option" id="shareAsImage">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+      <span><strong>Immagine</strong><small>La scheda come immagine, per chat e storie</small></span>
+    </button>
+    <button type="button" class="share-cancel" data-close>Annulla</button>
+  </div>
 </div>
 
 <div class="update-bar" id="updateBar" role="status" aria-live="polite" hidden>
@@ -1288,6 +1339,10 @@ async function showSharedFact(){
   }
   if (currentEra || currentTheme || feed.scrollTop > 5) return;
   pinSlide(buildSharedSlide(sharedFact));
+  // se era già capitata nel primo gruppo di schede, quella copia si toglie
+  feed.querySelectorAll('.slide:not(.shared-slide)').forEach(el => {
+    if (el.dataset.id === sharedFact.id) el.remove();
+  });
 }
 
 // ---------- oggi nella storia ----------
@@ -1486,6 +1541,245 @@ function copyToClipboard(text){
 
 // Sul telefono apre il menu di condivisione del sistema (WhatsApp, Messaggi, ecc.);
 // dove non c'è, o se il sistema lo rifiuta, copia il testo negli appunti.
+// ---------- condivisione come immagine ----------
+// La scheda viene disegnata su un canvas nello stile d'archivio (1080×1350, il formato
+// verticale di chat e social) e condivisa come file PNG; dove il sistema non accetta file
+// l'immagine si scarica.
+const IMG_W = 1080, IMG_H = 1350;
+const IMG_FONTS = ['650 64px Fraunces', '400 38px Lora', '400 30px "IBM Plex Mono"', '600 30px "IBM Plex Mono"'];
+
+function wrapText(ctx, text, maxWidth){
+  const lines = [];
+  for (const paragraph of String(text).split('\n')){
+    let line = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)){
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > maxWidth && line){ lines.push(line); line = word; }
+      else line = test;
+    }
+    lines.push(line);
+  }
+  return lines;
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+async function drawFactImage(fact){
+  try {
+    await Promise.all(IMG_FONTS.map(f => document.fonts.load(f, fact.title + fact.text)));
+  } catch (e) { /* senza i caratteri dell'app si usano quelli di sistema */ }
+  const canvas = document.createElement('canvas');
+  canvas.width = IMG_W; canvas.height = IMG_H;
+  const ctx = canvas.getContext('2d');
+  const color = ERA_COLORS[fact.era] || '#8C7A54';
+  const eraLabel = ERA_LABELS[fact.era] || fact.era;
+
+  // sfondo scuro con la stessa luce soffusa dell'app
+  ctx.fillStyle = '#171310';
+  ctx.fillRect(0, 0, IMG_W, IMG_H);
+  const glow = ctx.createRadialGradient(200, 200, 0, 200, 200, 700);
+  glow.addColorStop(0, 'rgba(255,255,255,0.06)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow; ctx.fillRect(0, 0, IMG_W, IMG_H);
+
+  // la scheda
+  const cx = 80, cy = 90, cw = IMG_W - 160, ch = IMG_H - 220;
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24;
+  ctx.fillStyle = '#EDE6D6';
+  roundRect(ctx, cx, cy, cw, ch, 6); ctx.fill();
+  ctx.restore();
+  ctx.fillStyle = 'rgba(0,0,0,0.05)'; // trama a puntini della carta
+  for (let y = cy + 8; y < cy + ch; y += 14) for (let x = cx + 8; x < cx + cw; x += 14){
+    ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(140,122,84,0.35)'; ctx.lineWidth = 2;
+  roundRect(ctx, cx, cy, cw, ch, 6); ctx.stroke();
+  ctx.fillStyle = '#171310'; // i due fori da schedario
+  for (const hx of [cx + 56, cx + 100]){ ctx.beginPath(); ctx.arc(hx, cy + 40, 11, 0, Math.PI * 2); ctx.fill(); }
+
+  // linguetta dell'epoca sul bordo destro
+  ctx.font = '600 26px "IBM Plex Mono", monospace';
+  const tabText = eraLabel.toUpperCase().split('').join(String.fromCharCode(8202));
+  const tabLen = ctx.measureText(tabText).width + 56;
+  const tabTop = cy + 120;
+  ctx.fillStyle = color;
+  roundRect(ctx, cx + cw - 2, tabTop, 52, tabLen, 8); ctx.fill();
+  ctx.save();
+  ctx.translate(cx + cw + 24, tabTop + 28);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+  ctx.fillText(tabText, 0, 0);
+  ctx.restore();
+
+  const left = cx + 70, innerW = cw - 150;
+  let y = cy + 110;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#6B5F4E';
+  ctx.font = '400 30px "IBM Plex Mono", monospace';
+  ctx.fillText(eraLabel, left, y);
+  y += 30;
+  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(140,122,84,0.45)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + innerW, y); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // titolo e testo: si rimpiccioliscono finché non entrano nello spazio della scheda
+  const footerTop = cy + ch - 150;
+  let titleSize = 68, bodySize = 40, titleLines, bodyLines, titleLH, bodyLH;
+  for (;;){
+    ctx.font = `650 ${titleSize}px Fraunces, Georgia, serif`;
+    titleLines = wrapText(ctx, fact.title, innerW);
+    titleLH = titleSize * 1.16;
+    ctx.font = `400 ${bodySize}px Lora, Georgia, serif`;
+    bodyLines = wrapText(ctx, fact.text, innerW);
+    bodyLH = bodySize * 1.55;
+    const needed = 60 + titleLines.length * titleLH + 34 + bodyLines.length * bodyLH;
+    if (y + needed <= footerTop || bodySize <= 22) break;
+    bodySize -= 2;
+    if (titleSize > 46) titleSize -= 2;
+  }
+  y += 50 + titleSize * 0.9;
+  ctx.fillStyle = '#2B2620';
+  ctx.font = `650 ${titleSize}px Fraunces, Georgia, serif`;
+  for (const line of titleLines){ ctx.fillText(line, left, y); y += titleLH; }
+  y += 34 - titleLH + bodySize * 1.25;
+  ctx.fillStyle = '#3a332a';
+  ctx.font = `400 ${bodySize}px Lora, Georgia, serif`;
+  for (const line of bodyLines){
+    if (y > footerTop) break; // testo lunghissimo: meglio tagliare che uscire dalla scheda
+    ctx.fillText(line, left, y); y += bodyLH;
+  }
+
+  // piede: anno, fonte se viene da Wikipedia, nome dell'app
+  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(140,122,84,0.45)';
+  ctx.beginPath(); ctx.moveTo(left, footerTop + 40); ctx.lineTo(left + innerW, footerTop + 40); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#6B5F4E';
+  ctx.font = '400 32px "IBM Plex Mono", monospace';
+  ctx.fillText(fact.year, left, footerTop + 100);
+  if (fact.source === 'wikipedia'){
+    ctx.font = '400 22px "IBM Plex Mono", monospace';
+    ctx.fillText('Fonte: Wikipedia, CC BY-SA', left, footerTop + 132);
+  }
+  ctx.font = '600 26px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText('CRONOTECA', left + innerW, footerTop + 100);
+  ctx.textAlign = 'left';
+
+  // sotto la scheda, sul fondo scuro
+  ctx.fillStyle = 'rgba(237,230,214,0.6)';
+  ctx.font = '400 26px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('curiosità storiche', IMG_W / 2, IMG_H - 60);
+  ctx.textAlign = 'left';
+  return canvas;
+}
+
+function canvasToFile(canvas, id){
+  return new Promise((resolve, reject) => canvas.toBlob(blob => {
+    if (!blob) return reject(new Error('immagine non generata'));
+    resolve(new File([blob], `cronoteca-${id}.png`, { type: 'image/png' }));
+  }, 'image/png'));
+}
+
+const shareSheet = document.getElementById('shareSheet');
+const sharePreview = document.getElementById('sharePreview');
+const shareAsImageBtn = document.getElementById('shareAsImage');
+let shareSheetId = null;
+let shareSheetOpener = null;
+let shareImage = null; // { id, promise } dell'immagine in preparazione o pronta
+let sharePreviewUrl = null;
+
+function prepareShareImage(id){
+  if (shareImage && shareImage.id === id) return shareImage.promise;
+  const fact = findFact(id);
+  const promise = drawFactImage(fact).then(canvas => canvasToFile(canvas, id));
+  shareImage = { id, promise };
+  return promise;
+}
+
+function openShareSheet(id, opener){
+  if (!findFact(id)) return;
+  shareSheetId = id;
+  shareSheetOpener = opener || null;
+  shareSheet.hidden = false;
+  history.pushState({ share: true }, '');
+  document.getElementById('shareAsText').focus({ preventScroll: true });
+  // l'immagine si prepara subito, così quando la si sceglie la condivisione parte al volo
+  // (il menu di sistema va aperto entro pochi istanti dal tocco)
+  sharePreview.hidden = true;
+  prepareShareImage(id).then(file => {
+    if (shareSheetId !== id) return;
+    if (sharePreviewUrl) URL.revokeObjectURL(sharePreviewUrl);
+    sharePreviewUrl = URL.createObjectURL(file);
+    sharePreview.src = sharePreviewUrl;
+    sharePreview.hidden = false;
+  }).catch(e => console.warn('Anteprima non disponibile', e));
+}
+
+function closeShareSheet(fromPopState){
+  if (shareSheet.hidden) return false;
+  shareSheet.hidden = true;
+  shareSheetId = null;
+  if (!fromPopState && history.state && history.state.share) history.back();
+  if (shareSheetOpener && document.contains(shareSheetOpener)) shareSheetOpener.focus({ preventScroll: true });
+  return true;
+}
+
+async function shareFactImage(id){
+  const fact = findFact(id);
+  shareAsImageBtn.setAttribute('aria-busy', 'true');
+  let file;
+  try {
+    file = await prepareShareImage(id);
+  } catch (e) {
+    console.error('Immagine non generata', e);
+    showToast('Impossibile creare l\'immagine');
+    return;
+  } finally {
+    shareAsImageBtn.removeAttribute('aria-busy');
+  }
+  const data = { files: [file], title: fact.title };
+  if (/^https?:$/.test(location.protocol) && window.top === window) data.text = `${fact.title} — da Cronoteca: ${factUrl(id)}`;
+  if (typeof navigator.share === 'function' && navigator.canShare && navigator.canShare({ files: [file] })){
+    try {
+      await navigator.share(data);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      // altrimenti si scarica, come sotto
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  showToast('Immagine scaricata');
+}
+
+document.getElementById('shareAsText').addEventListener('click', () => {
+  const id = shareSheetId;
+  closeShareSheet(false);
+  shareFact(id);
+});
+shareAsImageBtn.addEventListener('click', () => {
+  const id = shareSheetId;
+  closeShareSheet(false);
+  shareFactImage(id);
+});
+shareSheet.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) closeShareSheet(false); });
+shareSheet.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape'){ e.stopPropagation(); closeShareSheet(false); }
+});
+
 function factUrl(id){
   return location.origin + location.pathname + '?' + SHARED_PARAM + '=' + encodeURIComponent(id);
 }
@@ -1525,7 +1819,7 @@ function handleCardActions(e){
   const saveBtn = e.target.closest('.save');
   if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
   const shareBtn = e.target.closest('.share');
-  if (shareBtn){ shareFact(shareBtn.dataset.id); return; }
+  if (shareBtn){ openShareSheet(shareBtn.dataset.id, shareBtn); return; }
 }
 feed.addEventListener('click', handleCardActions);
 
@@ -1608,9 +1902,13 @@ function closeFavs(fromPopState){
 
 openFavsBtn.addEventListener('click', openFavs);
 closeFavsBtn.addEventListener('click', () => closeFavs(false));
-window.addEventListener('popstate', () => { closeFavs(true); closeSearch(true); });
+window.addEventListener('popstate', () => {
+  if (closeShareSheet(true)) return; // il tasto indietro chiude prima il menu di condivisione
+  closeFavs(true); closeSearch(true);
+});
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (!shareSheet.hidden){ closeShareSheet(false); return; }
   if (favsOpen) closeFavs(false);
   if (searchOpen) closeSearch(false);
 });

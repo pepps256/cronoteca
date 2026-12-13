@@ -20,6 +20,18 @@ test('il link di una scheda la mostra in cima al feed', async ({ page }) => {
   await expect(page.locator('#feed .slide[data-id="f-85"]')).toHaveCount(1);
 });
 
+test('se la scheda condivisa capita anche nel primo gruppo, non si ripete', async ({ page }) => {
+  // con poche curiosità in archivio la scheda finisce per forza nel primo gruppo
+  await page.route('**/facts.json*', async route => {
+    const res = await route.fetch();
+    const few = (await res.json()).filter(f => /^f-8\d$/.test(f.id));
+    await route.fulfill({ response: res, json: few });
+  });
+  await openLink(page, 'f-85');
+  await expect(page.locator('#feed > .slide').first()).toHaveClass(/shared-slide/);
+  await expect(page.locator('#feed .slide[data-id="f-85"]')).toHaveCount(1);
+});
+
 test('sotto la scheda condivisa arriva «Oggi nella storia»', async ({ page, wiki }) => {
   wiki.mode = 'ok';
   await openLink(page, 'f-85');
@@ -49,6 +61,7 @@ test('condividendo si manda il link alla scheda', async ({ page }) => {
   });
   await openLink(page, 'f-1');
   await page.click('#feed .shared-slide .share');
+  await page.click('#shareAsText');
   const [data] = await page.evaluate(() => window.__shared);
   expect(new URL(data.url).searchParams.get('scheda')).toBe('f-1');
 });

@@ -27,6 +27,7 @@ Le curiosità stanno in `facts.json`, un oggetto per riga:
 - aprendo `index.html` direttamente come file locale il browser blocca la lettura di `facts.json`: per provarla in locale usa un piccolo server (per esempio `python3 -m http.server`) oppure GitHub Pages
 
 ## Link alle schede e aggiornamenti
+- Il tasto «condividi» chiede se mandare **testo e link** o un'**immagine**: la scheda disegnata in formato verticale 1080×1350, adatta a chat e storie. Dove il telefono non accetta file da condividere (per esempio su molti computer), l'immagine viene scaricata.
 - Condividendo una curiosità si manda un link del tipo `…/?scheda=f-85`: chi lo apre trova quella scheda in cima al feed, con l'etichetta «Curiosità condivisa con te». Funziona anche con le schede di Wikipedia, finché Wikipedia non cambia l'elenco di quel giorno.
 - L'app aperta controlla se la pagina sul sito è cambiata quando si torna su di essa e ogni mezz'ora; se sì, compare l'invito «È disponibile una nuova versione» con il pulsante «Aggiorna». Non serve fare niente a ogni pubblicazione: basta il push.
 - Se cambi `sw.js`, aumenta il numero in `CACHE_NAME`, così il service worker vecchio viene sostituito.
@@ -37,7 +38,7 @@ Su GitHub girano da sole due GitHub Action:
 - **Controllo curiosità**, a ogni modifica di `facts.json` e una volta al mese:
   - *Struttura di facts.json*: vedi la sezione qui sopra;
   - *Link a Wikipedia*: chiede a Wikipedia se ogni voce del campo `wiki` esiste. Una voce inesistente fa diventare rosso il controllo, e per correggerla viene proposto il risultato di ricerca più vicino; una pagina di disambiguazione dà solo un avviso. Se Wikipedia non risponde il controllo viene saltato, senza diventare rosso.
-- **Prove automatiche**, a ogni push e pull request: aprono l'app in un browser vero (Chromium) e provano feed, filtri per epoca e tema, curiosità lette, preferiti, «Oggi nella storia», ricerca, backup, condivisione, link alle singole schede e avviso di nuova versione. Wikipedia è simulata, così le prove non dipendono dalla rete. Ci sono anche le prove dei due script di controllo.
+- **Prove automatiche**, a ogni push e pull request: aprono l'app in un browser vero (Chromium) e provano feed, filtri per epoca e tema, curiosità lette, preferiti, «Oggi nella storia», ricerca, backup, condivisione come testo e come immagine, link alle singole schede e avviso di nuova versione. Wikipedia è simulata, così le prove non dipendono dalla rete. Ci sono anche le prove dei due script di controllo.
 
 Per lanciarle sul computer (servono Node.js e Python 3):
 
