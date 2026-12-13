@@ -97,7 +97,7 @@ test('il segnalino si trascina e i pulsanti spostano l\'anno, saltando l\'anno z
   await openApp(page);
   await page.click('#openQuiz');
   await page.click('[data-q="daily"]');
-  const dial = await page.locator('.q-dial').boundingBox();
+  const dial = await page.locator('#quiz .q-dial').boundingBox();
   await page.mouse.click(dial.x + dial.width * 0.98, dial.y + 24);
   const right = await page.evaluate(() => quiz.guess);
   expect(right).toBeGreaterThan(1950);
