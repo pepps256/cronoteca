@@ -12,6 +12,12 @@
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0D0B12">
+<script>
+// tema chiaro o scuro prima di disegnare la pagina, per non vedere un lampo del tema sbagliato
+(function(){ var c = ''; try { c = localStorage.getItem('cronoteca-theme') || ''; } catch (e) {}
+  var light = c === 'light' || (c !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark'; })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cronoteca">
@@ -91,6 +97,12 @@
         <button type="button" class="tool-btn backup-main" id="backupMain"></button>
       </div>
     </dialog>
+    <fieldset class="theme-pick">
+      <legend>Aspetto</legend>
+      <label><input type="radio" name="theme" value="auto"><span>Come il telefono</span></label>
+      <label><input type="radio" name="theme" value="light"><span>Chiaro</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Scuro</span></label>
+    </fieldset>
     <p class="favs-hint">Il backup contiene le schede salvate, quelle già lette e il passaporto: serve per non perderle se cancelli i dati del browser o cambi telefono.</p>
   </div>
   <ul class="favs-list" id="favsList"></ul>

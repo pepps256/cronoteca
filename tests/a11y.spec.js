@@ -10,8 +10,13 @@ async function expectNoViolations(page, include){
   expect(summary).toEqual([]);
 }
 
+// tutto il controllo gira due volte: tema scuro e tema chiaro (segue l'impostazione del sistema)
+for (const scheme of ['dark', 'light']) test.describe(`tema ${scheme === 'dark' ? 'scuro' : 'chiaro'}`, () => {
+test.use({ colorScheme: scheme });
+
 test('feed, menu e pannelli', async ({ page }) => {
   await openApp(page);
+  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);
   await page.waitForTimeout(600); // le schede entrano con una dissolvenza
   await expectNoViolations(page);
   for (const [btn, panel] of [['#openSearch', '#search'], ['#openFavs', '#favs'], ['#openPassport', '#passport'], ['#openExplore', '#explore']]){
@@ -63,6 +68,7 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
   for (let i = 0; i < 8 && !(await page.locator('#journey .j-hop').count()); i++) await page.click('#jNext');
   await page.waitForTimeout(600);
   await expectNoViolations(page, '#journey');
+});
 });
 
 test.describe('con «riduci animazioni»', () => {

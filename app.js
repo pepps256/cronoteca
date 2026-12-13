@@ -1716,6 +1716,39 @@ const jPrev = document.getElementById('jPrev');
 const jNext = document.getElementById('jNext');
 const jClose = document.getElementById('jClose');
 let journey = null;
+// ---------- tema chiaro / scuro ----------
+const THEME_KEY = 'cronoteca-theme';
+const LIGHT_QUERY = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+function themeChoice(){
+  let c = '';
+  try { c = localStorage.getItem(THEME_KEY) || ''; } catch (e) {}
+  return c === 'light' || c === 'dark' ? c : 'auto';
+}
+function applyTheme(){
+  const choice = themeChoice();
+  const light = choice === 'light' || (choice === 'auto' && !!(LIGHT_QUERY && LIGHT_QUERY.matches));
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = light ? '#F5EFE3' : '#0D0B12';
+  document.querySelectorAll('.theme-pick input').forEach(r => { r.checked = r.value === choice; });
+}
+function setTheme(choice){
+  try {
+    if (choice === 'auto') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, choice);
+  } catch (e) {}
+  applyTheme();
+}
+if (LIGHT_QUERY){
+  const onSystemTheme = () => { if (themeChoice() === 'auto') applyTheme(); };
+  if (LIGHT_QUERY.addEventListener) LIGHT_QUERY.addEventListener('change', onSystemTheme);
+  else if (LIGHT_QUERY.addListener) LIGHT_QUERY.addListener(onSystemTheme);
+}
+document.querySelector('.theme-pick').addEventListener('change', (e) => {
+  if (e.target.name === 'theme') setTheme(e.target.value);
+});
+applyTheme();
+
 const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 (function buildTimeline(){
