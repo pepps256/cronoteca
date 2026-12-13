@@ -6,8 +6,10 @@
 - `manifest.json` — rende l'app installabile come PWA
 - `sw.js` — service worker per funzionamento offline di base
 - `icons/` — icone dell'app in varie dimensioni
-- `scripts/check_facts.py` — controlla `facts.json` (lo usa anche la GitHub Action)
-- `.github/workflows/check-facts.yml` — la GitHub Action che lancia il controllo a ogni modifica di `facts.json`
+- `scripts/check_facts.py` — controlla la struttura di `facts.json`
+- `scripts/check_wiki_links.py` — verifica che le voci di Wikipedia indicate esistano
+- `tests/` — le prove automatiche dell'app e degli script
+- `.github/workflows/` — le GitHub Action che lanciano controlli e prove
 
 ## Aggiungere o modificare curiosità
 Le curiosità stanno in `facts.json`, un oggetto per riga:
@@ -23,6 +25,25 @@ Le curiosità stanno in `facts.json`, un oggetto per riga:
 - attenzione alla sintassi JSON: virgolette doppie, una virgola tra una riga e l'altra ma non dopo l'ultima. Se il file non è valido l'app mostra «Archivio non disponibile»
 - a ogni push o pull request che modifica `facts.json`, la GitHub Action «Controllo curiosità» verifica il file: se trova errori (JSON non valido, id doppi, epoche o temi sconosciuti, campi mancanti o con il nome sbagliato) il controllo diventa rosso e indica la riga. Segnala anche, senza bloccare, anni che non sembrano dell'epoca indicata, titoli ripetuti e id tolti. Lo stesso controllo si può lanciare in locale con `python3 scripts/check_facts.py`
 - aprendo `index.html` direttamente come file locale il browser blocca la lettura di `facts.json`: per provarla in locale usa un piccolo server (per esempio `python3 -m http.server`) oppure GitHub Pages
+
+## Controlli e prove automatiche
+Su GitHub girano da sole due GitHub Action:
+
+- **Controllo curiosità**, a ogni modifica di `facts.json` e una volta al mese:
+  - *Struttura di facts.json*: vedi la sezione qui sopra;
+  - *Link a Wikipedia*: chiede a Wikipedia se ogni voce del campo `wiki` esiste. Una voce inesistente fa diventare rosso il controllo, e per correggerla viene proposto il risultato di ricerca più vicino; una pagina di disambiguazione dà solo un avviso. Se Wikipedia non risponde il controllo viene saltato, senza diventare rosso.
+- **Prove automatiche**, a ogni push e pull request: aprono l'app in un browser vero (Chromium) e provano feed, filtri per epoca e tema, curiosità lette, preferiti, «Oggi nella storia», ricerca, backup e condivisione. Wikipedia è simulata, così le prove non dipendono dalla rete. Ci sono anche le prove dei due script di controllo.
+
+Per lanciarle sul computer (servono Node.js e Python 3):
+
+```
+npm install
+npx playwright install chromium
+npm test
+npm run test:script
+```
+
+Se una prova fallisce su GitHub, nella pagina dell'Action ci sono i dettagli e, fra gli artefatti, schermate e contesto della prova.
 
 ## Passo 1 — Ospitarla online (obbligatorio per tutto il resto)
 Consigliato: **GitHub Pages** (gratis per sempre, standard, niente limiti di tempo).
