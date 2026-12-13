@@ -1,0 +1,47 @@
+const { test, expect, openApp, feedIds } = require('./fixtures');
+
+test('carica tutte le curiosità di facts.json', async ({ page }) => {
+  await openApp(page);
+  const info = await page.evaluate(() => ({ seeds: ALL_SEEDS.length, next: window.NEXT_FACT_ID }));
+  expect(info.seeds).toBe(499);
+  expect(info.next).toBe('f-500');
+  const ids = await feedIds(page);
+  expect(ids).toHaveLength(15); // un blocco alla volta
+  expect(new Set(ids).size).toBe(15);
+});
+
+test('le epoche si alternano invece di raggrupparsi', async ({ page }) => {
+  await openApp(page);
+  const eras = await page.$$eval('#feed .slide .tab', tabs => tabs.map(t => t.dataset.era));
+  for (let i = 1; i < eras.length; i++) expect(eras[i]).not.toBe(eras[i - 1]);
+});
+
+test('ogni scheda ha temi, link a Wikipedia e niente numero', async ({ page }) => {
+  await openApp(page);
+  const cards = await page.$$eval('#feed .slide[data-id]', slides => slides.map(s => ({
+    tags: s.querySelectorAll('.theme-tag').length,
+    href: s.querySelector('a.wiki-source')?.href || '',
+    target: s.querySelector('a.wiki-source')?.target,
+    text: s.textContent,
+  })));
+  for (const c of cards){
+    expect(c.tags).toBeGreaterThan(0);
+    expect(c.href).toMatch(/^https:\/\/it\.wikipedia\.org\/w\/index\.php\?search=.+&go=Vai$/);
+    expect(c.target).toBe('_blank');
+    expect(c.text).not.toMatch(/N\.\s*\d{4}/);
+  }
+});
+
+test('scorrendo arrivano altre schede', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => { feed.scrollTop = feed.scrollHeight; });
+  await expect(page.locator('#feed .slide[data-id]')).toHaveCount(30);
+});
+
+test('se facts.json non si carica e Wikipedia non risponde lo dice', async ({ page, consoleErrors }) => {
+  await page.route('**/facts.json', route => route.fulfill({ status: 500, body: '' }));
+  // l'app scrive in console che l'archivio manca: è proprio il caso provato
+  consoleErrors.push(/Impossibile caricare facts\.json/, /status of 500/);
+  await page.goto('/');
+  await expect(page.locator('.card .title')).toHaveText('Archivio non disponibile');
+});

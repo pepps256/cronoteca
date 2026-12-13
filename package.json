@@ -1,0 +1,12 @@
+{
+  "name": "cronoteca",
+  "private": true,
+  "description": "Prove automatiche di Cronoteca",
+  "scripts": {
+    "test": "playwright test",
+    "test:script": "python3 -m unittest discover -s tests -p \"test_*.py\""
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}
