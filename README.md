@@ -9,6 +9,7 @@
 - `sw.js` — service worker per funzionamento offline di base
 - `fonts/` — i caratteri dell'app (Fraunces, Lora, IBM Plex Mono), inclusi nella cartella così funzionano anche offline; sono sotto licenza SIL Open Font License, il testo è nei file `OFL-*.txt`
 - `icons/` — icone dell'app: `icon.svg` è il disegno originale, i PNG si rigenerano da lì con `node scripts/make_icons.js` (dopo `npm ci`)
+- `icons/og-image.png` — l'anteprima (1200×630) che compare quando si condivide un link all'app; si rigenera con `node scripts/make_og_image.js`. In `index.html` il meta `og:image` deve contenere l'indirizzo completo dell'immagine: ora punta a GitHub Pages (`https://pepps256.github.io/mia-pwa/`); se l'app è pubblicata altrove va cambiato lì
 - `scripts/check_facts.py` — controlla la struttura di `facts.json`
 - `scripts/check_wiki_links.py` — verifica che le voci di Wikipedia indicate esistano
 - `tests/` — le prove automatiche dell'app e degli script
