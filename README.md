@@ -1,13 +1,15 @@
 # Cronoteca — guida a hosting e pubblicazione
 
 ## Cosa c'è in questa cartella
-- `index.html` — l'app (curiosità locali + estensione Wikipedia + barra laterale trascinabile)
+- `index.html` — l'app (curiosità locali + estensione Wikipedia + illustrazioni + viaggio nel tempo)
 - `facts.json` — le curiosità locali, una per riga (vedi sotto come aggiungerne)
 - `manifest.json` — rende l'app installabile come PWA
 - `sw.js` — service worker per funzionamento offline di base
-- `icons/` — icone dell'app in varie dimensioni
-- `scripts/check_facts.py` — controlla `facts.json` (lo usa anche la GitHub Action)
-- `.github/workflows/check-facts.yml` — la GitHub Action che lancia il controllo a ogni modifica di `facts.json`
+- `icons/` — icone dell'app: `icon.svg` è il disegno originale, i PNG si rigenerano da lì con `node scripts/make_icons.js` (dopo `npm ci`)
+- `scripts/check_facts.py` — controlla la struttura di `facts.json`
+- `scripts/check_wiki_links.py` — verifica che le voci di Wikipedia indicate esistano
+- `tests/` — le prove automatiche dell'app e degli script
+- `.github/workflows/` — le GitHub Action che lanciano controlli e prove
 
 ## Aggiungere o modificare curiosità
 Le curiosità stanno in `facts.json`, un oggetto per riga:
@@ -23,6 +25,37 @@ Le curiosità stanno in `facts.json`, un oggetto per riga:
 - attenzione alla sintassi JSON: virgolette doppie, una virgola tra una riga e l'altra ma non dopo l'ultima. Se il file non è valido l'app mostra «Archivio non disponibile»
 - a ogni push o pull request che modifica `facts.json`, la GitHub Action «Controllo curiosità» verifica il file: se trova errori (JSON non valido, id doppi, epoche o temi sconosciuti, campi mancanti o con il nome sbagliato) il controllo diventa rosso e indica la riga. Segnala anche, senza bloccare, anni che non sembrano dell'epoca indicata, titoli ripetuti e id tolti. Lo stesso controllo si può lanciare in locale con `python3 scripts/check_facts.py`
 - aprendo `index.html` direttamente come file locale il browser blocca la lettura di `facts.json`: per provarla in locale usa un piccolo server (per esempio `python3 -m http.server`) oppure GitHub Pages
+
+## Illustrazioni e viaggio nel tempo
+- Ogni curiosità ha la sua **scena**, disegnata dall'app in SVG senza file d'immagine né rete. L'ambientazione dipende dall'epoca: templi, piramidi e anfiteatri; castelli e borghi; cupole e cipressi; porti, velieri e mulini; città e fabbriche. L'oggetto in primo piano dipende dal primo tema (cannocchiale, ingranaggi, cavalletto, anfora…). Ora del giorno, colline, nuvole e dettagli vengono dall'`id`, quindi la stessa curiosità ha sempre la stessa scena. Le curiosità di Wikipedia, senza tema, hanno una clessidra.
+- **Viaggia nel…** (o un tocco sulla scena o sul titolo) fa partire il viaggio. Gli anni scorrono da oggi fino alla data della curiosità, mentre il segnalino si sposta sulla linea del tempo. Poi la curiosità si racconta a tappe, come le storie: tocco a destra o a sinistra, trascinamento, frecce della tastiera.
+- Le ultime tappe portano ad altre curiosità: *Intanto, nello stesso periodo* (le più vicine nel tempo) e *Prossime fermate* (prima e dopo sullo stesso tema, più un salto a sorpresa lontano nel tempo). Ogni salto è un nuovo viaggio e il percorso fatto resta segnato. Il tasto indietro, Esc o «Torna al presente» riportano dove si era.
+- Le tappe vengono solo dai dati di `facts.json` (testo, anno, epoca, temi): per una curiosità nuova non serve scrivere altro. Per la linea del tempo l'anno scritto («XVI sec.», «44 a.C.», «1914-1918») diventa un numero, il punto medio dell'intervallo. Le date scritte a parole («Guerra Fredda») stanno in `NAMED_YEARS`; se non si riconosce niente si usa il centro dell'epoca.
+
+## Link alle schede e aggiornamenti
+- Il tasto «condividi» chiede se mandare **testo e link** o un'**immagine**: la scena della curiosità con anno, titolo e testo, in formato verticale 1080×1350, adatta a chat e storie. Dove il telefono non accetta file da condividere (per esempio su molti computer), l'immagine viene scaricata.
+- Condividendo una curiosità si manda un link del tipo `…/?scheda=f-85`: chi lo apre trova quella scheda in cima al feed, con l'etichetta «Curiosità condivisa con te». Funziona anche con le schede di Wikipedia, finché Wikipedia non cambia l'elenco di quel giorno.
+- L'app aperta controlla se la pagina sul sito è cambiata quando si torna su di essa e ogni mezz'ora; se sì, compare l'invito «È disponibile una nuova versione» con il pulsante «Aggiorna». Non serve fare niente a ogni pubblicazione: basta il push.
+- Se cambi `sw.js`, aumenta il numero in `CACHE_NAME`, così il service worker vecchio viene sostituito.
+
+## Controlli e prove automatiche
+Su GitHub girano da sole due GitHub Action:
+
+- **Controllo curiosità**, a ogni modifica di `facts.json` e una volta al mese:
+  - *Struttura di facts.json*: vedi la sezione qui sopra;
+  - *Link a Wikipedia*: chiede a Wikipedia se ogni voce del campo `wiki` esiste. Una voce inesistente fa diventare rosso il controllo, e per correggerla viene proposto il risultato di ricerca più vicino; una pagina di disambiguazione dà solo un avviso. Se Wikipedia non risponde il controllo viene saltato, senza diventare rosso.
+- **Prove automatiche**, a ogni push e pull request: aprono l'app in un browser vero (Chromium) e provano feed, filtri per epoca e tema, curiosità lette, preferiti, «Oggi nella storia», ricerca, backup, condivisione come testo e come immagine, viaggio nel tempo (tappe, salti, chiusura, anni e scene di tutte le curiosità), link alle singole schede e avviso di nuova versione. Wikipedia è simulata, così le prove non dipendono dalla rete. Ci sono anche le prove dei due script di controllo.
+
+Per lanciarle sul computer (servono Node.js e Python 3):
+
+```
+npm install
+npx playwright install chromium
+npm test
+npm run test:script
+```
+
+Se una prova fallisce su GitHub, nella pagina dell'Action ci sono i dettagli e, fra gli artefatti, schermate e contesto della prova.
 
 ## Passo 1 — Ospitarla online (obbligatorio per tutto il resto)
 Consigliato: **GitHub Pages** (gratis per sempre, standard, niente limiti di tempo).

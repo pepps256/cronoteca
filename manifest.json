@@ -1,13 +1,13 @@
 {
   "name": "Cronoteca",
   "short_name": "Cronoteca",
-  "description": "Curiosità storiche in stile feed verticale, come schede da un archivio.",
+  "description": "Curiosità storiche illustrate: ogni scheda è un viaggio nel tempo.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#171310",
-  "theme_color": "#171310",
+  "background_color": "#0D0B12",
+  "theme_color": "#0D0B12",
   "lang": "it",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
