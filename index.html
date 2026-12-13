@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<meta name="theme-color" content="#171310">
+<meta name="theme-color" content="#0D0B12">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Archivio">
@@ -15,541 +15,755 @@
 @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..900&family=Lora:ital,wght@0,400..600;1,400..500&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
 :root{
-  --paper: #EDE6D6;
-  --paper-2: #E3D9C4;
-  --ink: #2B2620;
-  --ink-soft: #6B5F4E;
-  --brass: #8C7A54;
-  --brass-faint: rgba(140,122,84,0.28);
-  --antichita: #B5622B;
-  --medioevo: #4A5D3A;
-  --rinascimento: #B8912B;
-  --moderna: #33465F;
-  --contemporanea: #8B3A3A;
+  --bg:#0D0B12;
+  --bg-2:#17131F;
+  --text:#F4ECDD;
+  --muted:rgba(244,236,221,0.68);
+  --faint:rgba(244,236,221,0.14);
+  --glass:rgba(20,17,28,0.55);
+  --glass-strong:rgba(20,17,28,0.82);
+  --gold:#E9B95B;
+  --gold-2:#F7D893;
+  --heart:#F08A8A;
+  --antichita:#E08A4E;
+  --medioevo:#8FB37A;
+  --rinascimento:#E3B64C;
+  --moderna:#7FA3D9;
+  --contemporanea:#E2716A;
+  --safe-top:env(safe-area-inset-top);
+  --safe-bottom:env(safe-area-inset-bottom);
 }
 
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-html,body{margin:0; height:100%; background:var(--ink); overscroll-behavior-y:none;}
-body{
-  font-family:'Lora', serif;
-  color:var(--ink);
-}
+html,body{margin:0; height:100%; background:var(--bg); overscroll-behavior-y:none;}
+body{ font-family:'Lora', serif; color:var(--text); }
+button{ font:inherit; color:inherit; }
+.sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+:focus-visible{ outline:2px solid var(--gold); outline-offset:2px; }
 
 @media (prefers-reduced-motion: reduce){
-  *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
 }
 
-/* ---------- top bar ---------- */
+/* ---------- animazioni delle scene ---------- */
+.scene-svg .drift{ animation:drift linear infinite; }
+@keyframes drift{ from{ transform:translateX(-60px); } to{ transform:translateX(60px); } }
+.scene-svg .drift{ animation-direction:alternate; }
+.scene-svg .twinkle{ animation:twinkle 3s ease-in-out infinite; }
+@keyframes twinkle{ 0%,100%{ opacity:0.3; } 50%{ opacity:1; } }
+.scene-svg .bird{ animation:bird 1.2s ease-in-out infinite; transform-box:fill-box; transform-origin:center; }
+@keyframes bird{ 0%,100%{ transform:scaleY(1); } 50%{ transform:scaleY(0.4) translateY(2px); } }
+.scene-svg .flag{ animation:flag 2.4s ease-in-out infinite; transform-box:fill-box; transform-origin:left center; }
+@keyframes flag{ 0%,100%{ transform:skewY(0); } 50%{ transform:skewY(8deg) scaleX(0.9); } }
+.scene-svg .spin{ animation:spin 14s linear infinite; }
+.scene-svg .spin-rev{ animation:spin 9s linear infinite reverse; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.scene-svg .smoke{ animation:smoke 4s ease-out infinite; transform-box:fill-box; transform-origin:center; }
+@keyframes smoke{ 0%{ transform:translate(0,0) scale(0.6); opacity:0; } 30%{ opacity:0.4; } 100%{ transform:translate(14px,-40px) scale(1.6); opacity:0; } }
+.scene-svg .bob{ animation:bob 4s ease-in-out infinite; }
+@keyframes bob{ 0%,100%{ transform:translateY(0) rotate(0); } 50%{ transform:translateY(3px) rotate(0.6deg); } }
+.scene-svg .wave{ animation:wave 3s ease-in-out infinite; }
+@keyframes wave{ 0%,100%{ transform:translateX(0); } 50%{ transform:translateX(8px); } }
+.scene-svg .swing{ animation:swing 2.6s ease-in-out infinite; }
+@keyframes swing{ 0%,100%{ transform:rotate(-9deg); } 50%{ transform:rotate(9deg); } }
+.scene-svg .blink{ animation:twinkle 1.6s steps(2) infinite; }
+.scene-svg .glow-win{ animation:glow 3.2s ease-in-out infinite; }
+@keyframes glow{ 0%,100%{ opacity:0.75; } 50%{ opacity:1; } }
+.scene-svg .beam{ animation:glow 2s ease-in-out infinite; }
+/* nel feed le animazioni girano solo sulla scheda che si sta guardando */
+.slide:not(.in-view) .scene-svg *, .fav-thumb .scene-svg *{ animation-play-state:paused !important; }
+
+/* ---------- barra in alto ---------- */
 .topbar{
   position:fixed; top:0; left:0; right:0; z-index:30;
   display:flex; align-items:flex-start; justify-content:space-between;
-  padding:14px 18px 10px;
-  background:linear-gradient(to bottom, rgba(20,17,13,0.55), rgba(20,17,13,0));
+  padding:calc(12px + var(--safe-top)) 16px 10px;
+  background:linear-gradient(to bottom, rgba(13,11,18,0.7), rgba(13,11,18,0));
   pointer-events:none;
 }
 .brand{
   display:flex; align-items:center; gap:8px;
-  font-family:'IBM Plex Mono', monospace;
-  font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
-  color:#EDE6D6;
+  font-family:'Fraunces', serif; font-weight:700; font-size:17px; letter-spacing:0.01em;
+  color:var(--text);
+  text-shadow:0 1px 8px rgba(0,0,0,0.5);
 }
-.brand svg{width:15px; height:15px; opacity:0.9;}
-.topbar-left{ display:flex; flex-direction:column; align-items:flex-start; gap:16px; position:relative; min-width:0; }
+.brand svg{width:20px; height:20px; color:var(--gold);}
+.topbar-left{ display:flex; flex-direction:column; align-items:flex-start; gap:12px; position:relative; min-width:0; }
 .filters{ display:flex; flex-wrap:wrap; gap:6px; }
 .topbar-right{
-  position:absolute; top:14px; right:18px;
+  position:absolute; top:calc(10px + var(--safe-top)); right:16px;
   display:flex; align-items:center; gap:8px;
+}
+.glass, .icon-btn, .era-filter, .counter{
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3);
+  border:1px solid var(--faint);
 }
 .icon-btn{
   pointer-events:auto; cursor:pointer;
-  width:30px; height:30px; border-radius:50%;
+  width:36px; height:36px; border-radius:50%;
   display:flex; align-items:center; justify-content:center;
-  color:#EDE6D6;
-  background:rgba(20,17,13,0.35);
-  border:1px solid rgba(237,230,214,0.25);
-  padding:0;
+  color:var(--text); padding:0;
 }
-.icon-btn svg{ width:14px; height:14px; }
-.icon-btn:active{ transform:scale(0.95); }
-.icon-btn:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
+.icon-btn svg{ width:16px; height:16px; }
+.icon-btn:active, .era-filter:active, button.counter:active{ transform:scale(0.95); }
 
-/* filtro per epoca */
 .era-filter{
   pointer-events:auto; cursor:pointer;
   display:flex; align-items:center; gap:7px;
-  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.04em;
-  color:#EDE6D6;
-  background:rgba(20,17,13,0.35);
-  border:1px solid rgba(237,230,214,0.25);
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.02em;
+  color:var(--text);
   border-radius:20px;
-  padding:5px 10px 5px 9px;
+  padding:7px 12px 7px 10px;
 }
-.era-filter:active{ transform:scale(0.95); }
-.era-filter.active{ background:rgba(20,17,13,0.6); border-color:var(--era-c, rgba(237,230,214,0.25)); }
+.era-filter.active{ background:var(--glass-strong); border-color:var(--era-c, rgba(244,236,221,0.5)); }
 .era-filter .chev{ width:10px; height:10px; opacity:0.75; transition:transform 0.2s; }
 .era-filter[aria-expanded="true"] .chev{ transform:rotate(180deg); }
 .era-dot{
-  width:9px; height:9px; border-radius:50%; flex:none;
+  width:10px; height:10px; border-radius:50%; flex:none;
   background:var(--era-c, transparent);
-  box-shadow:0 0 0 1px rgba(237,230,214,0.35);
+  box-shadow:0 0 0 1px rgba(244,236,221,0.35);
 }
-.era-dot.all{ background:conic-gradient(#B5622B 0 20%, #4A5D3A 0 40%, #B8912B 0 60%, #33465F 0 80%, #8B3A3A 0); }
-.theme-icon{ width:11px; height:11px; flex:none; opacity:0.85; }
-.era-filter.theme-chip.active{ border-color:rgba(237,230,214,0.7); }
+.era-dot.all{ background:conic-gradient(var(--antichita) 0 20%, var(--medioevo) 0 40%, var(--rinascimento) 0 60%, var(--moderna) 0 80%, var(--contemporanea) 0); }
+.theme-icon{ width:12px; height:12px; flex:none; opacity:0.85; }
+.era-filter.theme-chip.active{ border-color:rgba(244,236,221,0.7); }
 .era-menu{
-  position:absolute; top:100%; left:0; margin-top:6px;
-  min-width:240px;
-  list-style:none; padding:6px; margin-left:0;
-  background:#EDE6D6;
-  border:1px solid var(--brass-faint);
-  border-radius:8px;
-  box-shadow:0 14px 32px rgba(0,0,0,0.5);
+  position:absolute; top:100%; left:0; margin:8px 0 0;
+  min-width:250px;
+  list-style:none; padding:6px;
+  background:rgba(24,20,32,0.94);
+  -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
+  border:1px solid var(--faint);
+  border-radius:14px;
+  box-shadow:0 18px 40px rgba(0,0,0,0.6);
   pointer-events:auto;
+  max-height:calc(100vh - 150px); max-height:calc(100dvh - 150px); overflow-y:auto; overscroll-behavior:contain;
 }
-.era-menu{ max-height:calc(100vh - 150px); max-height:calc(100dvh - 150px); overflow-y:auto; overscroll-behavior:contain; }
 .era-menu[hidden]{ display:none; }
-.era-option .opt-count{ margin-left:auto; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-soft); }
-.era-option .opt-count + .check{ margin-left:8px; }
 .era-menu li{ margin:0; }
 .era-option{
   width:100%; display:flex; align-items:center; gap:10px;
-  padding:11px 10px; border:0; border-radius:5px; background:transparent;
-  font-family:'Lora', serif; font-size:15px; color:var(--ink); text-align:left;
+  padding:11px 10px; border:0; border-radius:9px; background:transparent;
+  font-family:'Lora', serif; font-size:15px; color:var(--text); text-align:left;
   cursor:pointer;
 }
-.era-option:hover, .era-option:focus-visible{ background:rgba(140,122,84,0.16); outline:none; }
-.era-option .era-dot{ width:11px; height:11px; box-shadow:none; }
-.era-option .check{ margin-left:auto; width:14px; height:14px; color:var(--ink-soft); visibility:hidden; }
+.era-option:hover, .era-option:focus-visible{ background:rgba(244,236,221,0.09); outline:none; }
+.era-option .era-dot{ width:12px; height:12px; box-shadow:none; }
+.era-option .opt-count{ margin-left:auto; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); }
+.era-option .check{ margin-left:auto; width:14px; height:14px; color:var(--gold); visibility:hidden; }
+.era-option .opt-count + .check{ margin-left:8px; }
 .era-option[aria-checked="true"]{ font-weight:600; }
 .era-option[aria-checked="true"] .check{ visibility:visible; }
-.era-filter:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
 .counter{
-  font-family:'IBM Plex Mono', monospace;
-  font-size:11px; letter-spacing:0.06em;
-  color:#EDE6D6;
-  background:rgba(20,17,13,0.35);
-  border:1px solid rgba(237,230,214,0.25);
-  border-radius:20px;
-  padding:5px 11px;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.04em;
+  color:var(--text);
+  border-radius:20px; height:36px;
+  padding:0 13px;
   display:flex; align-items:center; gap:6px;
 }
-.counter .dot-heart{color:#e0a3a3; font-size:12px; line-height:1;}
-button.counter{ pointer-events:auto; cursor:pointer; font:inherit; font-family:'IBM Plex Mono', monospace; font-size:11px; }
-button.counter:active{ transform:scale(0.95); }
-button.counter:focus-visible, .favs-close:focus-visible, .actionbtn:focus-visible, .fav-text:focus-visible{
-  outline:2px solid #e0a3a3; outline-offset:2px;
-}
+.counter .dot-heart{color:var(--heart); font-size:13px; line-height:1;}
+button.counter{ pointer-events:auto; cursor:pointer; }
 
-/* ---------- progress track (trascinabile per scorrere velocemente) ---------- */
+/* ---------- barra laterale: la linea del tempo del feed ---------- */
 .progress-track{
-  position:fixed; right:0; top:12%; bottom:12%;
-  width:34px; z-index:30;
+  position:fixed; right:0; top:22%; bottom:22%;
+  width:28px; z-index:30;
   display:flex; justify-content:center;
   touch-action:none; cursor:grab;
 }
 .progress-track::before{
   content:''; position:absolute; top:0; bottom:0; left:50%; transform:translateX(-50%);
-  width:3px; border-radius:3px;
-  background:rgba(237,230,214,0.18);
+  width:2px; border-radius:2px;
+  background:linear-gradient(to bottom, transparent, rgba(244,236,221,0.25) 12%, rgba(244,236,221,0.25) 88%, transparent);
 }
 .progress-thumb{
   position:absolute; left:50%; transform:translateX(-50%); top:0;
-  width:8px; height:32px; border-radius:5px;
-  background:#8C7A54;
-  box-shadow:0 0 8px rgba(0,0,0,0.4);
-  transition:background 0.3s ease, width 0.15s ease, height 0.15s ease;
+  width:6px; height:30px; border-radius:5px;
+  background:var(--gold);
+  box-shadow:0 0 12px currentColor;
+  transition:background 0.4s ease, width 0.15s ease, height 0.15s ease;
   pointer-events:none;
 }
-.progress-track.dragging .progress-thumb{
-  width:13px; height:42px;
-  box-shadow:0 0 14px rgba(0,0,0,0.55);
-}
+.progress-track.dragging .progress-thumb{ width:12px; height:42px; }
 .progress-track.dragging{ cursor:grabbing; }
 
 /* ---------- feed ---------- */
 .feed{
   height:100vh; height:100dvh;
   overflow-y:scroll; scroll-snap-type:y mandatory;
-  background:var(--ink);
+  background:var(--bg);
+  scrollbar-width:none;
 }
+.feed::-webkit-scrollbar{ display:none; }
 .slide{
   height:100vh; height:100dvh;
   scroll-snap-align:start; scroll-snap-stop:always;
-  display:flex; align-items:center; justify-content:center;
-  position:relative;
-  padding:0 22px;
+  position:relative; overflow:hidden;
+  background:var(--bg);
+  --era-c:var(--gold);
+}
+.slide .scene{
+  position:absolute; left:0; right:0; top:0; height:74%;
+  overflow:hidden; cursor:pointer;
+  background:linear-gradient(to bottom, var(--bg-2), var(--bg));
+}
+.slide .scene .scene-svg{
+  width:100%; height:100%; display:block;
+  transform:scale(1.12); transform-origin:50% 40%;
+  transition:transform 7s cubic-bezier(.2,.7,.2,1);
+}
+.slide.in-view .scene .scene-svg{ transform:scale(1); }
+.slide .scene::after{
+  content:''; position:absolute; inset:0; pointer-events:none;
   background:
-    radial-gradient(circle at 20% 15%, rgba(255,255,255,0.05), transparent 40%),
-    radial-gradient(circle at 85% 80%, rgba(255,255,255,0.04), transparent 45%),
-    #171310;
+    linear-gradient(to bottom, rgba(13,11,18,0.35) 0%, rgba(13,11,18,0) 22%, rgba(13,11,18,0) 45%, rgba(13,11,18,0.75) 78%, var(--bg) 100%);
 }
 
-/* sugli schermi stretti la scheda lascia spazio alla barra laterale a destra,
-   così la linguetta dell'epoca resta toccabile */
-@media (max-width: 480px){
-  .slide{ padding:0 38px 0 18px; }
-}
-
-/* ---------- card ---------- */
+/* contenuto della scheda, in basso sopra la scena */
 .card{
-  position:relative;
-  width:100%; max-width:400px;
-  background:
-    radial-gradient(rgba(0,0,0,0.05) 0.6px, transparent 0.6px) 0 0/7px 7px,
-    var(--paper);
-  border:1px solid var(--brass-faint);
-  border-radius:3px;
-  box-shadow: 0 18px 40px -12px rgba(0,0,0,0.55), 0 2px 0 rgba(0,0,0,0.15) inset;
-  padding:34px 26px 24px;
-  transform: translateY(6px);
-  opacity:0;
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  position:absolute; left:0; right:0; bottom:0;
+  margin:0 auto; max-width:560px;
+  padding:0 52px calc(30px + var(--safe-bottom)) 22px;
+  opacity:0; transform:translateY(16px);
+  transition:opacity 0.6s ease 0.1s, transform 0.6s ease 0.1s;
 }
-.slide.in-view .card{ opacity:1; transform:translateY(0); }
+.slide.in-view .card{ opacity:1; transform:none; }
 
-/* punch holes */
-.card::before, .card::after{
-  content:''; position:absolute; top:14px; width:9px; height:9px;
-  border-radius:50%;
-  background:#171310;
-  box-shadow: inset 0 1px 3px rgba(0,0,0,0.6);
-}
-.card::before{ left:24px; }
-.card::after{ left:44px; }
-
-/* era tab (toccandola si filtra per quell'epoca) */
+.head-row{ display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
 .tab{
-  position:absolute; right:-1px; top:var(--tabtop, 56px);
   border:0; margin:0; cursor:pointer;
-  writing-mode:vertical-rl; text-orientation:mixed;
-  font-family:'IBM Plex Mono', monospace;
-  font-size:10px; letter-spacing:0.14em; text-transform:uppercase;
-  color:#fff;
-  padding:10px 5px 12px;
-  border-radius:0 4px 4px 0;
-  box-shadow: 2px 3px 8px rgba(0,0,0,0.35);
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; font-weight:600;
+  letter-spacing:0.12em; text-transform:uppercase;
+  color:#14111A; background:var(--era-c);
+  padding:5px 10px; border-radius:20px;
 }
-.tab:active{ filter:brightness(1.15); }
-.tab:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
-
-.head-row{
-  display:flex; align-items:baseline; justify-content:space-between;
-  font-family:'IBM Plex Mono', monospace;
-  font-size:11px; letter-spacing:0.05em;
-  color:var(--ink-soft);
-  padding-bottom:10px; margin-bottom:16px;
-  border-bottom:1px dashed var(--brass-faint);
-}
-.head-row .era-label{ color:var(--ink-soft); flex:none; }
-.theme-tags{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; margin-left:10px; }
+.tab:active{ filter:brightness(1.1); }
+.theme-tags{ display:contents; }
 .theme-tag{
-  border:1px solid var(--brass-faint); border-radius:10px;
-  background:transparent; cursor:pointer;
-  font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.02em;
-  color:var(--ink-soft);
-  padding:2px 7px;
+  border:1px solid var(--faint); border-radius:20px;
+  background:rgba(244,236,221,0.06); cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.02em;
+  color:var(--muted);
+  padding:4px 9px;
 }
-.theme-tag.active{ background:var(--ink); border-color:var(--ink); color:var(--paper); }
+.theme-tag.active{ background:var(--text); border-color:var(--text); color:var(--bg); }
 .theme-tag:active{ transform:scale(0.94); }
-.theme-tag:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
 
-/* scheda "oggi nella storia" in cima al feed */
-.today-badge{
-  display:flex; align-items:center; justify-content:space-between; gap:10px;
-  margin:-6px 0 14px;
-  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.1em; text-transform:uppercase;
-  color:#8B3A3A;
+.year-big{
+  display:block; margin:2px 0 4px;
+  font-family:'Fraunces', serif; font-weight:800; font-optical-sizing:auto;
+  font-size:clamp(54px, 17vw, 84px); line-height:0.95; letter-spacing:-0.02em;
+  background:linear-gradient(180deg, var(--gold-2), var(--era-c) 120%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  cursor:pointer;
 }
-.today-badge .today-other{
-  border:0; background:none; padding:6px 0 6px 6px; cursor:pointer;
-  font:inherit; letter-spacing:0.04em; text-transform:none; font-size:11px;
-  color:var(--ink-soft); text-decoration:underline; text-underline-offset:3px;
-  white-space:nowrap; flex:none;
+.year-big.long{ font-size:clamp(36px, 10.5vw, 54px); line-height:1.05; }
+.title{
+  font-family:'Fraunces', serif; font-weight:650;
+  font-size:25px; line-height:1.18;
+  margin:0 0 10px;
+  color:var(--text);
+  cursor:pointer;
 }
-.today-badge .today-other:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+.body-text{
+  font-size:15.5px; line-height:1.58;
+  color:var(--muted);
+  margin:0;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
+  cursor:pointer;
+}
 
 .wiki-source{
   display:inline-flex; align-items:center; gap:5px;
   font-family:'IBM Plex Mono', monospace; font-size:11px;
-  color:var(--ink-soft);
-  margin-top:10px; padding:6px 0;
+  color:var(--muted);
+  margin-top:8px; padding:4px 0;
   text-decoration:none;
   border-bottom:1px dashed transparent;
 }
-a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--ink); border-bottom-color:var(--brass-faint); }
-a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px; }
+a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bottom-color:var(--faint); }
 .wiki-source svg{ width:11px; height:11px; flex:none; }
-.fav .wiki-source{ margin:8px 0 0; padding:2px 0; font-size:10.5px; }
 
-.title{
-  font-family:'Fraunces', serif;
-  font-weight:650;
-  font-size:26px;
-  line-height:1.18;
-  margin:0 0 14px;
-  color:var(--ink);
+.foot-row{ display:flex; align-items:center; gap:10px; margin-top:16px; }
+.year{ display:none; }
+.travel{
+  flex:1; min-width:0;
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  height:50px; padding:0 18px; border:0; border-radius:26px; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:13px; letter-spacing:0.03em;
+  color:#14111A;
+  background:linear-gradient(100deg, var(--gold-2), var(--era-c));
+  box-shadow:0 10px 30px -8px var(--era-c), inset 0 1px 0 rgba(255,255,255,0.5);
+  position:relative; overflow:hidden;
 }
-
-.body-text{
-  font-size:15.5px;
-  line-height:1.62;
-  color:#3a332a;
-  margin:0;
+.travel span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.travel svg{ width:20px; height:20px; flex:none; }
+.travel::after{
+  content:''; position:absolute; top:0; bottom:0; width:40%; left:-50%;
+  background:linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent);
+  animation:shine 3.6s ease-in-out infinite;
 }
-
-.foot-row{
-  display:flex; align-items:center; justify-content:space-between;
-  margin-top:22px; padding-top:14px;
-  border-top:1px dashed var(--brass-faint);
-}
-.year{
-  font-family:'IBM Plex Mono', monospace;
-  font-size:11.5px; color:var(--ink-soft); letter-spacing:0.03em;
-}
-.actions{ display:flex; gap:10px; }
+.slide:not(.in-view) .travel::after{ animation:none; }
+@keyframes shine{ 0%,60%{ left:-50%; } 100%{ left:120%; } }
+.travel:active{ transform:scale(0.97); }
+.actions{ display:flex; gap:8px; }
 .actionbtn{
-  border:1px solid var(--brass-faint);
-  background:rgba(255,255,255,0.35);
-  border-radius:20px;
-  padding:6px 12px;
-  font-family:'IBM Plex Mono', monospace;
-  font-size:11px;
-  color:var(--ink-soft);
-  display:flex; align-items:center; gap:6px;
-  cursor:pointer;
+  width:50px; height:50px; flex:none;
+  border:1px solid var(--faint); border-radius:50%;
+  background:var(--glass);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  color:var(--text);
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; padding:0;
   transition:background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
 }
-.actionbtn:active{ transform:scale(0.94); }
-.actionbtn.save.active{
-  background:#8B3A3A; color:#fff; border-color:#8B3A3A;
-}
-.actionbtn svg{ width:13px; height:13px; }
+.actionbtn span{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; }
+.actionbtn:active{ transform:scale(0.92); }
+.actionbtn.save.active{ background:var(--heart); color:#2A0E0E; border-color:var(--heart); }
+.actionbtn svg{ width:19px; height:19px; }
+.actionbtn.save.active svg{ animation:pop 0.35s ease; }
+@keyframes pop{ 50%{ transform:scale(1.35); } }
 
-/* hint */
-/* scheda divisoria tra curiosità nuove e già lette */
-.card.divider{ text-align:center; padding:40px 26px 32px; }
-.card.divider::before, .card.divider::after{ display:none; }
-.divider-mark{
-  display:block; margin:0 auto 14px; width:38px; height:38px; color:var(--brass);
+@media (max-width: 380px){
+  .card{ padding-right:40px; padding-left:18px; }
+  .travel-year{ display:none; }
+  .actionbtn{ width:46px; height:46px; }
+  .today-badge{ font-size:10px; letter-spacing:0.06em; }
 }
-.divider .title{ font-size:23px; }
-.divider .body-text{ color:var(--ink-soft); }
-.divider-reset{
-  margin-top:20px;
+/* schermi larghi: la scena verticale resta intera al centro, sfumata ai lati */
+@media (min-aspect-ratio: 1/1){
+  .slide .scene{ height:100%; background:radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--era-c) 22%, transparent), transparent 70%), var(--bg); }
+  .slide .scene .scene-svg{
+    width:auto; height:100%; aspect-ratio:2 / 3; margin:0 auto;
+    -webkit-mask:linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+    mask:linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+  }
+}
+
+/* schede "oggi nella storia" e "condivisa con te" */
+.today-badge{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  margin:0 0 12px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.1em; text-transform:uppercase;
+  color:var(--gold-2);
+}
+.today-badge > span::before{ content:'✦ '; color:var(--gold); }
+.today-badge .today-other{
+  border:1px solid var(--faint); background:var(--glass); border-radius:20px;
+  padding:6px 11px; cursor:pointer;
+  font:inherit; letter-spacing:0.03em; text-transform:none; font-size:11px;
+  color:var(--text); white-space:nowrap; flex:none;
+}
+
+/* schede divisorie, messaggi */
+.divider-slide{ display:flex; align-items:center; justify-content:center; padding:0 22px;
+  background:radial-gradient(circle at 50% 35%, rgba(233,185,91,0.12), transparent 55%), var(--bg); }
+.card.divider{
+  position:relative; text-align:center; padding:34px 26px 28px; max-width:400px;
+  background:var(--glass); border:1px solid var(--faint); border-radius:22px;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+.slide.message-slide{ display:flex; align-items:center; justify-content:center; padding:0 22px; }
+.message-slide .card{ position:relative; padding:28px 24px; background:var(--glass); border:1px solid var(--faint); border-radius:22px; }
+.message-slide .body-text, .card.divider .body-text{ display:block; -webkit-line-clamp:unset; cursor:default; }
+.divider-mark{ display:block; margin:0 auto 14px; width:44px; height:44px; color:var(--gold); }
+.divider .title{ font-size:23px; cursor:default; }
+.divider-reset, .text-btn{
+  margin-top:18px;
   background:none; border:0; padding:8px;
-  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
-  color:var(--ink-soft); text-decoration:underline; text-underline-offset:3px;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.03em;
+  color:var(--gold-2); text-decoration:underline; text-underline-offset:3px;
   cursor:pointer;
 }
-.divider-reset:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
+.message-slide .actionbtn{ width:auto; border-radius:24px; padding:0 18px; height:44px; font-family:'IBM Plex Mono', monospace; font-size:12px; }
 
 .hint{
-  position:absolute; bottom:26px; left:0; right:0;
-  display:flex; flex-direction:column; align-items:center; gap:6px;
-  color:rgba(237,230,214,0.6);
+  position:absolute; bottom:calc(8px + var(--safe-bottom)); left:0; right:0;
+  display:flex; justify-content:center;
+  color:rgba(244,236,221,0.5);
   font-family:'IBM Plex Mono', monospace;
-  font-size:10.5px; letter-spacing:0.14em; text-transform:uppercase;
-  animation: floaty 1.8s ease-in-out infinite;
+  font-size:10px; letter-spacing:0.16em; text-transform:uppercase;
+  animation:floaty 1.8s ease-in-out infinite;
   pointer-events:none;
+  transition:opacity 0.3s;
 }
-@keyframes floaty{
-  0%,100%{ transform:translateY(0); opacity:0.55; }
-  50%{ transform:translateY(-6px); opacity:0.95; }
-}
+@keyframes floaty{ 0%,100%{ transform:translateY(0); opacity:0.5; } 50%{ transform:translateY(-4px); opacity:0.95; } }
 
-/* ---------- schermata preferiti ---------- */
+/* ---------- pannelli: raccolta e ricerca ---------- */
 .favs{
   position:fixed; inset:0; z-index:40;
   display:flex; flex-direction:column;
-  background:
-    radial-gradient(circle at 20% 15%, rgba(255,255,255,0.05), transparent 40%),
-    #171310;
+  background:radial-gradient(circle at 15% 0%, rgba(233,185,91,0.1), transparent 45%), var(--bg);
   transform:translateY(100%);
   visibility:hidden;
-  transition:transform 0.32s ease, visibility 0s linear 0.32s;
+  transition:transform 0.36s cubic-bezier(.2,.8,.2,1), visibility 0s linear 0.36s;
 }
-.favs.open{
-  transform:translateY(0);
-  visibility:visible;
-  transition:transform 0.32s ease, visibility 0s;
-}
+.favs.open{ transform:translateY(0); visibility:visible; transition:transform 0.36s cubic-bezier(.2,.8,.2,1), visibility 0s; }
 .favs-head{
   display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:calc(14px + env(safe-area-inset-top)) 18px 12px;
-  border-bottom:1px solid rgba(237,230,214,0.12);
-  color:#EDE6D6;
+  padding:calc(14px + var(--safe-top)) 18px 12px;
+  border-bottom:1px solid var(--faint);
 }
-.favs-title{
-  margin:0;
-  font-family:'Fraunces', serif; font-weight:650; font-size:22px;
-}
+.favs-title{ margin:0; font-family:'Fraunces', serif; font-weight:700; font-size:24px; }
 .favs-sub{
   display:block; margin-top:2px;
   font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.08em;
-  text-transform:uppercase; color:rgba(237,230,214,0.6);
+  text-transform:uppercase; color:var(--muted);
 }
 .favs-close{
-  flex:none;
-  width:38px; height:38px; border-radius:50%;
-  border:1px solid rgba(237,230,214,0.25);
-  background:rgba(237,230,214,0.06); color:#EDE6D6;
-  display:flex; align-items:center; justify-content:center;
-  cursor:pointer;
+  flex:none; width:40px; height:40px; border-radius:50%;
+  border:1px solid var(--faint); background:rgba(244,236,221,0.06); color:var(--text);
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
 }
 .favs-close svg{ width:16px; height:16px; }
 .favs-list{
   flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
   list-style:none; margin:0;
-  padding:16px 16px calc(24px + env(safe-area-inset-bottom));
+  padding:16px 14px calc(24px + var(--safe-bottom));
   display:flex; flex-direction:column; gap:12px;
 }
 .fav{
-  width:100%; max-width:520px; margin:0 auto;
-  background:
-    radial-gradient(rgba(0,0,0,0.05) 0.6px, transparent 0.6px) 0 0/7px 7px,
-    var(--paper);
-  border:1px solid var(--brass-faint);
-  border-left:5px solid var(--era, #8C7A54);
-  border-radius:3px;
-  box-shadow:0 10px 24px -12px rgba(0,0,0,0.6);
-  padding:14px 16px 12px;
+  width:100%; max-width:560px; margin:0 auto;
+  display:grid; grid-template-columns:84px 1fr; gap:0 14px;
+  background:linear-gradient(180deg, rgba(244,236,221,0.07), rgba(244,236,221,0.03));
+  border:1px solid var(--faint);
+  border-radius:18px;
+  padding:12px;
   transition:opacity 0.2s;
 }
-.fav.removed{ opacity:0.55; }
+.fav.removed{ opacity:0.5; }
+.fav-thumb{
+  grid-row:1 / span 5; align-self:start;
+  width:84px; height:112px; border-radius:12px; overflow:hidden; cursor:pointer;
+  border:0; padding:0; background:var(--bg-2); position:relative;
+}
+.fav-thumb .scene-svg{ width:100%; height:100%; display:block; }
+.fav-thumb::after{
+  content:''; position:absolute; inset:auto 0 0 0; height:4px; background:var(--era, var(--gold));
+}
 .fav-meta{
   display:flex; justify-content:space-between; gap:10px;
   font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.04em;
-  color:var(--ink-soft);
+  color:var(--muted);
 }
-.fav-title{
-  margin:6px 0 6px;
-  font-family:'Fraunces', serif; font-weight:650; font-size:18px; line-height:1.2;
-  color:var(--ink);
-}
+.fav-era{ color:var(--era, var(--gold)); }
+.fav-title{ margin:4px 0 6px; font-family:'Fraunces', serif; font-weight:650; font-size:18px; line-height:1.2; color:var(--text); }
 .fav-text{
-  margin:0; font-size:14px; line-height:1.55; color:#3a332a;
+  margin:0; font-size:14px; line-height:1.55; color:var(--muted);
   display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;
   cursor:pointer;
 }
 .fav.expanded .fav-text{ -webkit-line-clamp:unset; display:block; }
-.fav-foot{
-  display:flex; justify-content:flex-end; gap:8px; margin-top:10px;
-}
+.fav .wiki-source{ margin:6px 0 0; padding:2px 0; font-size:10.5px; }
+.fav-foot{ display:flex; justify-content:flex-end; align-items:center; gap:8px; margin-top:10px; }
+.fav-foot .actionbtn{ width:40px; height:40px; }
+.fav-foot .actionbtn svg{ width:16px; height:16px; }
+.fav-foot .travel{ flex:none; height:40px; font-size:11.5px; padding:0 14px; margin-right:auto; --era-c:var(--era, var(--gold)); }
+.fav-foot .travel svg{ width:16px; height:16px; }
+.fav-foot .travel::after{ display:none; }
 .favs-empty{
   margin:auto; max-width:300px; padding:0 24px;
-  text-align:center; color:rgba(237,230,214,0.7);
+  text-align:center; color:var(--muted);
   font-size:15px; line-height:1.6;
 }
-.favs-empty .big{ display:block; font-size:30px; color:#e0a3a3; margin-bottom:8px; }
+.favs-empty .big{ display:block; font-size:34px; color:var(--heart); margin-bottom:8px; }
 .favs-empty[hidden], .favs-list[hidden]{ display:none; }
 
-/* backup della raccolta */
-.favs-tools{
-  display:flex; flex-wrap:wrap; gap:8px;
-  padding:10px 18px;
-  border-bottom:1px solid rgba(237,230,214,0.12);
-}
+.favs-tools{ display:flex; flex-wrap:wrap; gap:8px; padding:10px 18px; border-bottom:1px solid var(--faint); }
 .tool-btn{
   display:flex; align-items:center; gap:6px; cursor:pointer;
   font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
-  color:rgba(237,230,214,0.85);
-  background:rgba(237,230,214,0.06);
-  border:1px solid rgba(237,230,214,0.2); border-radius:20px;
-  padding:6px 12px;
+  color:var(--text); background:rgba(244,236,221,0.06);
+  border:1px solid var(--faint); border-radius:20px; padding:7px 12px;
 }
 .tool-btn svg{ width:13px; height:13px; }
 .tool-btn:active{ transform:scale(0.95); }
-.tool-btn:focus-visible{ outline:2px solid #e0a3a3; outline-offset:2px; }
-.favs-hint{
-  flex-basis:100%; margin:2px 0 0;
-  font-family:'IBM Plex Mono', monospace; font-size:10px; line-height:1.5; color:rgba(237,230,214,0.5);
-}
+.favs-hint{ flex-basis:100%; margin:2px 0 0; font-family:'IBM Plex Mono', monospace; font-size:10px; line-height:1.5; color:rgba(244,236,221,0.5); }
 
-/* ricerca */
 .search-field{
   flex:1; min-width:0;
   display:flex; align-items:center; gap:8px;
-  background:rgba(237,230,214,0.08);
-  border:1px solid rgba(237,230,214,0.25); border-radius:22px;
-  padding:0 14px;
-  color:rgba(237,230,214,0.7);
+  background:rgba(244,236,221,0.07);
+  border:1px solid var(--faint); border-radius:24px;
+  padding:0 14px; color:var(--muted);
 }
-.search-field:focus-within{ border-color:rgba(237,230,214,0.6); }
-.search-field svg{ width:15px; height:15px; flex:none; }
+.search-field:focus-within{ border-color:var(--gold); }
+.search-field svg{ width:16px; height:16px; flex:none; }
 .search-field input{
-  flex:1; min-width:0; height:40px;
+  flex:1; min-width:0; height:44px;
   border:0; outline:none; background:transparent;
-  font-family:'Lora', serif; font-size:16px; color:#EDE6D6;
+  font-family:'Lora', serif; font-size:16px; color:var(--text);
 }
-.search-field input::placeholder{ color:rgba(237,230,214,0.45); }
+.search-field input::placeholder{ color:rgba(244,236,221,0.45); }
 .search-field input::-webkit-search-cancel-button{ filter:invert(1); opacity:0.6; }
 .search-status{
   margin:0; padding:12px 18px 0;
   font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.06em;
-  text-transform:uppercase; color:rgba(237,230,214,0.6);
+  text-transform:uppercase; color:var(--muted);
 }
 .search .favs-list{ padding-top:12px; }
 
-/* scelta del tipo di condivisione */
+/* ---------- viaggio nel tempo ---------- */
+.journey{
+  position:fixed; inset:0; z-index:42;
+  background:var(--bg); color:var(--text);
+  overflow:hidden; outline:none;
+  user-select:none; -webkit-user-select:none;
+  touch-action:pan-y;
+}
+.journey[hidden]{ display:none; }
+.journey.opening{ animation:jOpen 0.45s cubic-bezier(.2,.8,.2,1); }
+@keyframes jOpen{ from{ clip-path:circle(0% at var(--ox, 50%) var(--oy, 80%)); } to{ clip-path:circle(150% at var(--ox, 50%) var(--oy, 80%)); } }
+.j-scene{ position:absolute; inset:0; overflow:hidden; }
+.j-scene .scene-svg{
+  position:absolute; inset:-6%; width:112%; height:112%;
+  transform:translate(var(--kx, 0), var(--ky, 0)) scale(var(--ks, 1));
+  transition:transform 1.6s cubic-bezier(.2,.7,.2,1), filter 1.2s ease;
+  filter:none;
+}
+.j-scene .scene-svg g{ transition:transform 1.6s cubic-bezier(.2,.7,.2,1); }
+.journey.warping .j-scene .scene-svg{ filter:blur(14px) saturate(1.6) brightness(0.7); transform:scale(1.35); }
+.j-shade{
+  position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(to bottom, rgba(13,11,18,0.7) 0%, rgba(13,11,18,0.1) 22%, rgba(13,11,18,0.15) 40%, rgba(13,11,18,0.88) 70%, rgba(13,11,18,0.97) 100%);
+  transition:background 0.6s;
+}
+.journey.dim .j-shade{ background:linear-gradient(to bottom, rgba(13,11,18,0.75), rgba(13,11,18,0.55) 30%, rgba(13,11,18,0.92) 60%, rgba(13,11,18,0.98)); }
+
+.j-warp{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 0.6s; overflow:hidden; }
+.journey.warping .j-warp{ opacity:1; }
+.j-rings{
+  position:absolute; left:50%; top:42%; width:220vmax; height:220vmax; margin:-110vmax 0 0 -110vmax;
+  background:repeating-radial-gradient(circle, transparent 0 34px, rgba(247,216,147,0.18) 35px 37px, transparent 38px 70px);
+  animation:rings 1.2s linear infinite;
+  -webkit-mask:radial-gradient(circle, transparent 3%, #000 12%, #000 40%, transparent 60%);
+  mask:radial-gradient(circle, transparent 3%, #000 12%, #000 40%, transparent 60%);
+}
+@keyframes rings{ from{ transform:scale(0.6); } to{ transform:scale(1); } }
+.j-streaks{ position:absolute; inset:0; }
+.j-streaks i{
+  position:absolute; left:50%; top:42%; width:2px; height:80px; margin-left:-1px;
+  background:linear-gradient(to bottom, transparent, rgba(247,216,147,0.8));
+  transform-origin:50% 0; animation:streak 0.9s linear infinite;
+}
+@keyframes streak{ from{ transform:rotate(var(--a)) translateY(20px) scaleY(0.2); opacity:0; } 30%{ opacity:1; } to{ transform:rotate(var(--a)) translateY(60vmax) scaleY(1.4); opacity:0; } }
+
+.j-top{
+  position:absolute; left:0; right:0; top:0; z-index:3;
+  padding:calc(10px + var(--safe-top)) 14px 0;
+}
+.j-progress{ display:flex; gap:4px; }
+.j-progress i{ flex:1; height:3px; border-radius:2px; background:rgba(244,236,221,0.25); overflow:hidden; position:relative; }
+.j-progress i::after{ content:''; position:absolute; inset:0; background:var(--text); transform:scaleX(0); transform-origin:left; transition:transform 0.4s ease; }
+.j-progress i.done::after{ transform:scaleX(1); }
+.j-toprow{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; }
+.j-where{
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase;
+  color:var(--text); text-shadow:0 1px 8px rgba(0,0,0,0.6);
+  display:flex; align-items:center; gap:8px; min-width:0;
+}
+.j-where .era-dot{ background:var(--era-c); }
+.j-close{
+  flex:none; display:flex; align-items:center; gap:6px;
+  height:36px; padding:0 12px 0 10px; border-radius:20px; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
+  background:var(--glass); border:1px solid var(--faint); color:var(--text);
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+}
+.j-close svg{ width:14px; height:14px; }
+
+.j-stage{
+  position:absolute; left:0; right:0; bottom:calc(150px + var(--safe-bottom)); top:110px; z-index:2;
+  display:flex; flex-direction:column;
+  padding:0 24px;
+  max-width:620px; margin:0 auto;
+  overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none;
+  -webkit-mask:linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 18px), transparent); mask:linear-gradient(to bottom, transparent, #000 14px, #000 calc(100% - 18px), transparent);
+  padding-bottom:16px;
+}
+.j-stage::-webkit-scrollbar{ display:none; }
+.j-step{ margin-top:auto; padding-top:14px; }
+.j-step{ animation:stepIn 0.55s cubic-bezier(.2,.8,.2,1) both; }
+.j-step.back{ animation-name:stepInBack; }
+@keyframes stepIn{ from{ opacity:0; transform:translateX(40px); } to{ opacity:1; transform:none; } }
+@keyframes stepInBack{ from{ opacity:0; transform:translateX(-40px); } to{ opacity:1; transform:none; } }
+.j-kicker{
+  margin:0 0 10px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.16em; text-transform:uppercase;
+  color:var(--gold-2);
+}
+.j-year{
+  margin:0;
+  font-family:'Fraunces', serif; font-weight:800;
+  font-size:clamp(64px, 22vw, 120px); line-height:0.92; letter-spacing:-0.03em;
+  background:linear-gradient(180deg, #FFF3D6, var(--era-c) 130%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  font-variant-numeric:tabular-nums;
+}
+.j-year.long{ font-size:clamp(42px, 13vw, 72px); }
+.j-title{ margin:8px 0 12px; font-family:'Fraunces', serif; font-weight:650; font-size:clamp(26px, 7.4vw, 36px); line-height:1.12; }
+.j-intro{ margin:0; font-size:16px; line-height:1.6; color:var(--muted); font-style:italic; }
+.j-story{ margin:0; font-size:clamp(19px, 5.4vw, 24px); line-height:1.55; font-family:'Lora', serif; }
+.j-story .s{ display:inline; opacity:0; animation:sentence 0.7s ease forwards; }
+@keyframes sentence{ from{ opacity:0; filter:blur(4px); } to{ opacity:1; filter:none; } }
+.j-story .s:first-child::first-letter{ font-family:'Fraunces', serif; font-weight:700; font-size:2.1em; float:left; line-height:0.95; margin:4px 8px 0 0; color:var(--gold-2); }
+.j-story.cont .s:first-child::first-letter{ all:unset; }
+
+/* conto alla rovescia degli anni */
+.j-warp-step{ text-align:center; align-self:center; margin:auto 0; }
+@media (max-height: 700px){
+  .j-hop-thumb{ width:44px; height:54px; }
+  .j-hop{ padding:6px 10px 6px 6px; }
+  .j-hop-title{ font-size:15px; }
+  .j-sub{ display:none; }
+}
+.j-warp-step .j-kicker{ color:var(--text); opacity:0.8; }
+.j-counter{
+  display:block; font-family:'Fraunces', serif; font-weight:800;
+  font-size:clamp(70px, 24vw, 140px); line-height:1; letter-spacing:-0.03em;
+  font-variant-numeric:tabular-nums;
+  color:#FFF3D6; text-shadow:0 0 30px rgba(247,216,147,0.6), 0 0 80px rgba(233,185,91,0.4);
+}
+.j-counter small{ font-size:0.32em; letter-spacing:0; margin-left:6px; }
+.j-dest{ margin:10px 0 0; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.08em; color:var(--muted); }
+.j-skip{ margin-top:18px; }
+
+/* tappe collegate */
+.j-hops{ list-style:none; margin:4px 0 0; padding:0; display:flex; flex-direction:column; gap:10px; }
+.j-hop{
+  width:100%; display:flex; align-items:center; gap:12px; text-align:left;
+  padding:8px 12px 8px 8px; cursor:pointer;
+  background:var(--glass); border:1px solid var(--faint); border-radius:16px;
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  color:var(--text);
+  transition:transform 0.15s, border-color 0.2s;
+}
+.j-hop:hover{ border-color:rgba(244,236,221,0.35); }
+.j-hop:active{ transform:scale(0.98); }
+.j-hop-thumb{ width:54px; height:68px; flex:none; border-radius:10px; overflow:hidden; background:var(--bg-2); }
+.j-hop-thumb .scene-svg{ width:100%; height:100%; display:block; }
+.j-hop-body{ min-width:0; flex:1; }
+.j-hop-meta{ display:block; font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:0.05em; color:var(--hop-c, var(--gold-2)); }
+.j-hop-title{ display:block; font-family:'Fraunces', serif; font-weight:600; font-size:16.5px; line-height:1.25; margin-top:2px; }
+.j-hop-go{ flex:none; width:18px; height:18px; color:var(--muted); }
+.j-sub{ margin:0 0 12px; color:var(--muted); font-size:14.5px; }
+.j-trail{ margin:16px 0 0; font-family:'IBM Plex Mono', monospace; font-size:11px; line-height:1.6; color:var(--muted); }
+.j-trail b{ color:var(--text); font-weight:500; }
+.j-actions{ display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:16px; }
+.j-actions .actionbtn{ width:46px; height:46px; }
+.j-actions .wiki-source{ margin:0 0 0 6px; }
+
+/* linea del tempo in basso */
+.j-timeline{
+  position:absolute; left:24px; right:24px; bottom:calc(84px + var(--safe-bottom)); z-index:2;
+  height:44px; max-width:572px; margin:0 auto;
+}
+.j-tl-bar{ position:absolute; left:0; right:0; top:20px; height:4px; border-radius:3px; display:flex; overflow:hidden; opacity:0.85; }
+.j-tl-bar i{ height:100%; }
+.j-tl-tick{ position:absolute; top:30px; transform:translateX(-50%); font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:rgba(244,236,221,0.5); white-space:nowrap; }
+.j-tl-tick:first-of-type{ transform:none; }
+.j-tl-tick:last-of-type{ transform:translateX(-100%); }
+.j-tl-marker{
+  position:absolute; top:0; left:var(--pos, 100%);
+  transform:translateX(-50%);
+  transition:left 2s cubic-bezier(.65,0,.35,1);
+  display:flex; flex-direction:column; align-items:center;
+}
+.journey.quick .j-tl-marker{ transition-duration:0.4s; }
+.j-tl-marker b{
+  font-family:'IBM Plex Mono', monospace; font-size:10px; font-weight:600; color:#14111A;
+  background:var(--gold-2); border-radius:8px; padding:1px 6px; white-space:nowrap;
+}
+.j-tl-marker::after{ content:''; width:12px; height:12px; margin-top:2px; border-radius:50%; background:var(--gold-2); box-shadow:0 0 0 4px rgba(247,216,147,0.25), 0 0 16px var(--gold); }
+
+.j-nav{
+  position:absolute; left:0; right:0; bottom:0; z-index:3;
+  display:flex; align-items:center; gap:10px;
+  padding:0 24px calc(18px + var(--safe-bottom));
+  max-width:620px; margin:0 auto;
+}
+.j-prev{
+  width:52px; height:52px; flex:none; border-radius:50%; cursor:pointer;
+  background:var(--glass); border:1px solid var(--faint); color:var(--text);
+  display:flex; align-items:center; justify-content:center;
+}
+.j-prev svg, .j-next svg{ width:20px; height:20px; }
+.j-prev:disabled{ opacity:0.35; cursor:default; }
+.j-next{
+  flex:1; height:52px; border:0; border-radius:28px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:13px; letter-spacing:0.04em;
+  color:#14111A; background:linear-gradient(100deg, var(--gold-2), var(--era-c));
+}
+.j-next:active, .j-prev:active{ transform:scale(0.97); }
+
+@media (min-aspect-ratio: 1/1){
+  .j-scene{ background:radial-gradient(ellipse at 50% 30%, color-mix(in srgb, var(--era-c) 22%, transparent), transparent 70%), var(--bg); }
+  .j-scene .scene-svg{
+    position:absolute; top:-4%; bottom:-4%; left:0; right:0; inset-inline:0; height:108%; width:auto;
+    aspect-ratio:2 / 3; margin:0 auto;
+    -webkit-mask:linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+    mask:linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
+  }
+}
+
+/* ---------- condivisione ---------- */
 .share-sheet{ position:fixed; inset:0; z-index:48; display:flex; align-items:flex-end; justify-content:center; }
 .share-sheet[hidden]{ display:none; }
-.share-backdrop{ position:absolute; inset:0; background:rgba(10,8,6,0.6); }
+.share-backdrop{ position:absolute; inset:0; background:rgba(5,4,8,0.65); }
 .share-panel{
   position:relative; width:100%; max-width:480px;
-  background:#EDE6D6; color:var(--ink);
-  border-radius:16px 16px 0 0;
-  padding:18px 18px calc(16px + env(safe-area-inset-bottom));
-  box-shadow:0 -10px 30px rgba(0,0,0,0.45);
-  animation:sheetUp 0.22s ease;
+  background:#1C1826; color:var(--text);
+  border:1px solid var(--faint); border-bottom:0;
+  border-radius:22px 22px 0 0;
+  padding:20px 18px calc(16px + var(--safe-bottom));
+  box-shadow:0 -10px 40px rgba(0,0,0,0.6);
+  animation:sheetUp 0.25s cubic-bezier(.2,.8,.2,1);
 }
-@keyframes sheetUp{ from{ transform:translateY(30px); opacity:0; } to{ transform:none; opacity:1; } }
-.share-panel h2{ margin:0 0 12px; font-family:'Fraunces', serif; font-weight:650; font-size:20px; }
+@keyframes sheetUp{ from{ transform:translateY(40px); opacity:0; } to{ transform:none; opacity:1; } }
+.share-panel h2{ margin:0 0 14px; font-family:'Fraunces', serif; font-weight:700; font-size:21px; }
 .share-preview{
   display:block; width:92px; aspect-ratio:4/5; float:right; margin:0 0 8px 12px;
-  border-radius:4px; box-shadow:0 4px 12px rgba(0,0,0,0.25); background:#171310; object-fit:cover;
+  border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.5); background:var(--bg); object-fit:cover;
 }
 .share-option{
   width:100%; display:flex; align-items:center; gap:12px; text-align:left;
-  margin:0 0 8px; padding:12px; cursor:pointer;
-  background:rgba(255,255,255,0.45); border:1px solid var(--brass-faint); border-radius:10px;
-  font-family:'Lora', serif; color:var(--ink);
+  margin:0 0 8px; padding:13px; cursor:pointer;
+  background:rgba(244,236,221,0.06); border:1px solid var(--faint); border-radius:14px;
+  font-family:'Lora', serif; color:var(--text);
 }
-.share-option svg{ width:22px; height:22px; flex:none; color:var(--ink-soft); }
+.share-option svg{ width:22px; height:22px; flex:none; color:var(--gold-2); }
 .share-option strong{ display:block; font-size:15.5px; }
-.share-option small{ display:block; font-size:13px; color:var(--ink-soft); line-height:1.35; }
+.share-option small{ display:block; font-size:13px; color:var(--muted); line-height:1.35; }
 .share-option[aria-busy="true"]{ opacity:0.6; }
-.share-option:focus-visible, .share-cancel:focus-visible{ outline:2px solid #8B3A3A; outline-offset:2px; }
 .share-cancel{
   clear:both; width:100%; margin-top:4px; padding:10px; cursor:pointer;
-  background:none; border:0; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft);
+  background:none; border:0; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted);
 }
 
-/* avviso di nuova versione */
+/* ---------- avviso di nuova versione ---------- */
 .update-bar{
-  position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:45;
+  position:fixed; left:50%; bottom:calc(18px + var(--safe-bottom)); z-index:45;
   transform:translateX(-50%);
   width:calc(100% - 32px); max-width:420px;
   display:flex; align-items:center; gap:10px;
   padding:10px 10px 10px 16px;
-  background:#EDE6D6; color:#2B2620;
-  border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,0.5);
+  background:#F4ECDD; color:#1A1622;
+  border-radius:16px; box-shadow:0 10px 28px rgba(0,0,0,0.5);
   font-family:'IBM Plex Mono', monospace; font-size:11.5px; line-height:1.4;
 }
 .update-bar[hidden]{ display:none; }
 .update-bar .update-text{ flex:1; }
-.update-bar button{
-  border:0; cursor:pointer; font:inherit; border-radius:20px;
-}
-.update-bar .update-now{ background:#2B2620; color:#EDE6D6; padding:8px 14px; font-weight:600; }
-.update-bar .update-later{ background:transparent; color:#6B5F4E; padding:8px; font-size:16px; line-height:1; }
-.update-bar button:focus-visible{ outline:2px solid #8B3A3A; outline-offset:2px; }
+.update-bar button{ border:0; cursor:pointer; font:inherit; border-radius:20px; }
+.update-bar .update-now{ background:#1A1622; color:#F4ECDD; padding:8px 14px; font-weight:600; }
+.update-bar .update-later{ background:transparent; color:#5C5468; padding:8px; font-size:16px; line-height:1; }
 
-/* toast */
+/* ---------- avvisi brevi ---------- */
 .toast{
-  position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(10px);
-  background:#EDE6D6; color:#2B2620;
+  position:fixed; bottom:calc(28px + var(--safe-bottom)); left:50%; transform:translateX(-50%) translateY(10px);
+  background:#F4ECDD; color:#1A1622;
   font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:0.03em;
-  padding:9px 16px; border-radius:20px; box-shadow:0 8px 24px rgba(0,0,0,0.4);
+  padding:10px 16px; border-radius:20px; box-shadow:0 8px 24px rgba(0,0,0,0.45);
   opacity:0; transition:opacity 0.25s, transform 0.25s;
   z-index:50; pointer-events:none;
 }
@@ -561,7 +775,7 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
 <div class="topbar">
   <div class="topbar-left">
     <div class="brand">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>
       Cronoteca
     </div>
     <div class="filters">
@@ -631,6 +845,25 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
   <ul class="favs-list" id="searchList"></ul>
 </div>
 
+<div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="Viaggio nel tempo" tabindex="-1" hidden>
+  <div class="j-scene" id="jScene"></div>
+  <div class="j-warp" aria-hidden="true"><div class="j-rings"></div><div class="j-streaks" id="jStreaks"></div></div>
+  <div class="j-shade"></div>
+  <div class="j-top">
+    <div class="j-progress" id="jProgress" aria-hidden="true"></div>
+    <div class="j-toprow">
+      <span class="j-where" id="jWhere"></span>
+      <button type="button" class="j-close" id="jClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Torna al presente</button>
+    </div>
+  </div>
+  <div class="j-stage" id="jStage" aria-live="polite"></div>
+  <div class="j-timeline" id="jTimeline" aria-hidden="true"></div>
+  <div class="j-nav">
+    <button type="button" class="j-prev" id="jPrev" aria-label="Tappa precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="j-next" id="jNext"></button>
+  </div>
+</div>
+
 <div class="share-sheet" id="shareSheet" hidden>
   <div class="share-backdrop" data-close></div>
   <div class="share-panel" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
@@ -658,11 +891,11 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
 
 <script>
 const ERA_COLORS = {
-  antichita: '#B5622B',
-  medioevo: '#4A5D3A',
-  rinascimento: '#B8912B',
-  moderna: '#33465F',
-  contemporanea: '#8B3A3A'
+  antichita: '#E08A4E',
+  medioevo: '#8FB37A',
+  rinascimento: '#E3B64C',
+  moderna: '#7FA3D9',
+  contemporanea: '#E2716A'
 };
 const ERA_LABELS = {
   antichita: 'Antichità',
@@ -962,6 +1195,10 @@ const counterText = document.getElementById('counterText');
 const toast = document.getElementById('toast');
 const progressThumb = document.getElementById('progressThumb');
 
+function escapeHtml(str){
+  return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 function heartIcon(filled){
   return filled
     ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2 5 5.6 5 8 5 10 6.4 12 9c2-2.6 4-4 6.4-4C22 5 23.6 8.5 22 11.7 19.5 16.4 12 21 12 21z"/></svg>'
@@ -980,6 +1217,409 @@ function updateCounter(){
   const label = saved.size === 1 ? '1 salvata' : `${saved.size} salvate`;
   counterText.textContent = label;
   document.getElementById('openFavs').setAttribute('aria-label', `Apri la raccolta: ${label}`);
+}
+
+// ---------- anni come numeri ----------
+// Il campo year è scritto per le persone ("XVI sec.", "44 a.C.", "1914-1918"): per la linea
+// del tempo e il viaggio serve un numero (negativo prima di Cristo). Stessa logica di
+// year_span in scripts/check_facts.py; degli intervalli si prende il punto medio.
+const NOW_YEAR = new Date().getFullYear();
+const ERA_MID_YEAR = { antichita: -500, medioevo: 1000, rinascimento: 1500, moderna: 1700, contemporanea: 1950 };
+const NAMED_YEARS = {
+  'antico egitto': -2000, 'età repubblicana': -250, 'medioevo': 1000,
+  'seconda guerra mondiale': 1942, 'prima guerra mondiale': 1916, 'guerra fredda': 1965
+};
+const ROMAN_VAL = { I: 1, V: 5, X: 10, L: 50, C: 100, M: 1000 };
+function romanToInt(s){
+  let total = 0;
+  for (let i = 0; i < s.length; i++){
+    const v = ROMAN_VAL[s[i]];
+    total += (i + 1 < s.length && ROMAN_VAL[s[i + 1]] > v) ? -v : v;
+  }
+  return total;
+}
+function yearSpan(year){
+  const str = String(year || '');
+  const sign = /a\.\s?C/.test(str) ? -1 : 1;
+  const clean = str.replace(/\b[ad]\.\s?C\.?/g, ' ');
+  const vals = [];
+  const centuries = clean.match(/\b[IVXLC]+\b/g);
+  if (centuries && /sec|millennio/.test(str)){
+    const mult = /millennio/.test(str) ? 1000 : 100;
+    for (const r of centuries){
+      const c = romanToInt(r);
+      vals.push(sign * ((c - 1) * mult + 1), sign * c * mult);
+    }
+  } else {
+    (clean.match(/\b\d{1,5}\b/g) || []).forEach(n => vals.push(sign * Number(n)));
+  }
+  return vals.length ? [Math.min(...vals), Math.max(...vals)] : null;
+}
+function factYear(fact){
+  if (typeof fact.yearNum === 'number') return fact.yearNum;
+  const span = yearSpan(fact.year);
+  let y = span ? Math.round((span[0] + span[1]) / 2) : NAMED_YEARS[String(fact.year || '').toLowerCase().trim()];
+  if (typeof y !== 'number') y = ERA_MID_YEAR[fact.era] ?? 1500;
+  if (y === 0) y = 1; // l'anno zero non esiste
+  return y;
+}
+function formatYearNum(y){ return y < 0 ? `${-y} a.C.` : String(y); }
+
+// ---------- scene d'epoca ----------
+// Ogni curiosità ha la sua illustrazione, disegnata qui in SVG: l'ambientazione dipende
+// dall'epoca, l'oggetto in primo piano dal tema, e ora del giorno, colline, nuvole e
+// dettagli da un numero casuale ricavato dall'id (la stessa scheda ha sempre la stessa scena).
+function hashString(s){
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function seededRandom(seed){
+  let a = seed || 1;
+  return () => {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+// colori: cielo (alto, basso), astro, colline lontane, piano di mezzo, luce sul piano di mezzo, primo piano, luci
+const SCENE_PALETTES = {
+  antichita: {
+    giorno:   ['#7FB4D6', '#F6D9A8', '#FFF3D0', '#D9A574', '#B4703F', '#E6B27A', '#5C3420', '#FFD27A'],
+    tramonto: ['#3B2C5C', '#F08A4B', '#FFD08A', '#9C5B4E', '#6E3A2E', '#C8754A', '#2E1A16', '#FFC56B'],
+    notte:    ['#0D1028', '#3A2F5B', '#F4EBC8', '#3C3155', '#2A2140', '#4A3D66', '#120E1E', '#FFCF7A']
+  },
+  medioevo: {
+    giorno:   ['#93B4C9', '#E3E6D3', '#FFF8E0', '#9DB08A', '#5E7350', '#8FA57A', '#2C3A24', '#FFD27A'],
+    tramonto: ['#2F2E52', '#D9825E', '#FFCB8A', '#6A6A5C', '#43473A', '#7E7058', '#1C2018', '#FFC56B'],
+    notte:    ['#0A1220', '#26344A', '#E8ECF2', '#2A3646', '#1C2633', '#34465A', '#0C1117', '#FFC86B']
+  },
+  rinascimento: {
+    giorno:   ['#8DBBDC', '#F7E7C1', '#FFF6D8', '#C9B27A', '#A27A44', '#D8B57A', '#4E3A1E', '#FFD27A'],
+    tramonto: ['#45305A', '#F2A65A', '#FFE0A0', '#A0705A', '#74503A', '#D49A62', '#2E2014', '#FFC56B'],
+    notte:    ['#101530', '#3D3560', '#F6EFD2', '#3A3558', '#282440', '#4C4470', '#14111F', '#FFD07A']
+  },
+  moderna: {
+    giorno:   ['#7DA7CF', '#DCE6EC', '#FFF8E6', '#8FA2B5', '#4F6378', '#8AA0B6', '#1F2A36', '#FFD27A'],
+    tramonto: ['#2A2C55', '#E58C6A', '#FFD09A', '#6A6680', '#43435C', '#8A7690', '#181A2A', '#FFC56B'],
+    notte:    ['#070C1C', '#1F2E50', '#E9EEF8', '#24304A', '#182136', '#2E3E5E', '#0A0E18', '#FFD27A']
+  },
+  contemporanea: {
+    giorno:   ['#6FA3D6', '#E6EEF2', '#FFFBEA', '#A3AEB8', '#5F6C78', '#9AA8B5', '#22282E', '#FFE08A'],
+    tramonto: ['#2B2350', '#EE7D63', '#FFC88E', '#6E5A72', '#47394E', '#94657A', '#1A1420', '#FFD27A'],
+    notte:    ['#05060F', '#1A1840', '#F2F2FF', '#1E1F3A', '#14152A', '#2B2C52', '#08080F', '#FFD86B']
+  }
+};
+const SCENE_TIMES = ['giorno', 'tramonto', 'notte'];
+
+let sceneCounter = 0;
+
+function pathHills(rnd, baseY, amp, segments, w = 400, h = 600){
+  const pts = [];
+  for (let i = 0; i <= segments; i++){
+    pts.push([i * w / segments, baseY - amp * (0.35 + 0.65 * rnd())]);
+  }
+  let d = `M0 ${h} L0 ${pts[0][1].toFixed(1)}`;
+  for (let i = 1; i < pts.length; i++){
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    const mx = (x0 + x1) / 2;
+    d += ` C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  }
+  return d + ` L${w} ${h} Z`;
+}
+
+// --- monumenti di ogni epoca (base sull'orizzonte, y = base) ---
+function landmarkAntichita(rnd, P, base){
+  const kind = Math.floor(rnd() * 3);
+  let s = '';
+  if (kind === 0){ // piramidi
+    const n = 2 + Math.floor(rnd() * 2);
+    for (let i = 0; i < n; i++){
+      const cx = 90 + i * 115 + rnd() * 30, hgt = 150 - i * 32 + rnd() * 20, half = hgt * 0.95;
+      s += `<path d="M${cx - half} ${base} L${cx} ${base - hgt} L${cx + half} ${base} Z" fill="${P[4]}"/>`;
+      s += `<path d="M${cx} ${base - hgt} L${cx + half} ${base} L${cx + half * 0.25} ${base} Z" fill="${P[5]}" opacity="0.8"/>`;
+    }
+  } else if (kind === 1){ // tempio greco
+    const x = 70 + rnd() * 40, w = 230, top = base - 140;
+    s += `<rect x="${x - 10}" y="${base - 14}" width="${w + 20}" height="14" fill="${P[4]}"/>`;
+    s += `<rect x="${x - 4}" y="${base - 24}" width="${w + 8}" height="10" fill="${P[5]}"/>`;
+    const cols = 7;
+    for (let i = 0; i < cols; i++){
+      const cx = x + 10 + i * (w - 20) / (cols - 1);
+      s += `<rect x="${cx - 8}" y="${top + 28}" width="16" height="${base - 24 - top - 28}" fill="${P[4]}"/>`;
+      s += `<rect x="${cx - 8}" y="${top + 28}" width="5" height="${base - 24 - top - 28}" fill="${P[5]}" opacity="0.7"/>`;
+    }
+    s += `<rect x="${x - 6}" y="${top + 16}" width="${w + 12}" height="14" fill="${P[4]}"/>`;
+    s += `<path d="M${x - 10} ${top + 16} L${x + w / 2} ${top - 24} L${x + w + 10} ${top + 16} Z" fill="${P[5]}"/>`;
+    s += `<path d="M${x + 18} ${top + 10} L${x + w / 2} ${top - 12} L${x + w - 18} ${top + 10} Z" fill="${P[4]}" opacity="0.6"/>`;
+  } else { // anfiteatro ad archi
+    const x = 50 + rnd() * 30, w = 300, hgt = 130;
+    s += `<path d="M${x} ${base} L${x} ${base - hgt + 20} Q${x + w / 2} ${base - hgt - 25} ${x + w} ${base - hgt + 20} L${x + w} ${base} Z" fill="${P[4]}"/>`;
+    for (let row = 0; row < 3; row++){
+      const y = base - 12 - row * 38;
+      for (let i = 0; i < 9; i++){
+        const ax = x + 14 + i * 32;
+        s += `<path d="M${ax} ${y} L${ax} ${y - 18} A9 9 0 0 1 ${ax + 18} ${y - 18} L${ax + 18} ${y} Z" fill="${P[6]}" opacity="${0.55 - row * 0.1}"/>`;
+      }
+    }
+  }
+  // palme o cipressi bassi
+  for (let i = 0; i < 2; i++){
+    const px = rnd() < 0.5 ? 20 + rnd() * 50 : 330 + rnd() * 50, ph = 70 + rnd() * 40;
+    s += `<path d="M${px} ${base} q4 -${ph / 2} 2 -${ph}" stroke="${P[6]}" stroke-width="5" fill="none"/>`;
+    for (let k = 0; k < 5; k++){
+      const ang = -2.6 + k * 0.55;
+      s += `<path d="M${px + 2} ${base - ph} q${Math.cos(ang) * 22} ${Math.sin(ang) * 22 - 6} ${Math.cos(ang) * 40} ${Math.sin(ang) * 40 + 10}" stroke="${P[6]}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+    }
+  }
+  return s;
+}
+
+function landmarkMedioevo(rnd, P, base){
+  let s = '';
+  const x = 90 + rnd() * 60, w = 170;
+  const hill = `M${x - 80} ${base} Q${x + w / 2} ${base - 70} ${x + w + 80} ${base} Z`;
+  s += `<path d="${hill}" fill="${P[4]}"/>`;
+  const wallTop = base - 110;
+  s += `<rect x="${x}" y="${wallTop}" width="${w}" height="70" fill="${P[4]}"/>`;
+  for (let i = 0; i < 9; i++) s += `<rect x="${x + i * (w / 9) + 2}" y="${wallTop - 10}" width="${w / 9 - 8}" height="10" fill="${P[4]}"/>`;
+  const towers = [[x - 18, 130], [x + w - 18, 130], [x + w / 2 - 24, 175]];
+  towers.forEach(([tx, th], i) => {
+    const tw = i === 2 ? 48 : 36;
+    s += `<rect x="${tx}" y="${base - 40 - th}" width="${tw}" height="${th}" fill="${P[4]}"/>`;
+    s += `<rect x="${tx}" y="${base - 40 - th}" width="${tw * 0.3}" height="${th}" fill="${P[5]}" opacity="0.55"/>`;
+    s += `<path d="M${tx - 6} ${base - 40 - th} L${tx + tw / 2} ${base - 40 - th - (i === 2 ? 46 : 34)} L${tx + tw + 6} ${base - 40 - th} Z" fill="${P[6]}"/>`;
+    s += `<rect x="${tx + tw / 2 - 4}" y="${base - 40 - th + 26}" width="8" height="14" rx="4" fill="${P[7]}" class="glow-win"/>`;
+    if (i === 2){
+      const fy = base - 40 - th - 46;
+      s += `<path d="M${tx + tw / 2} ${fy} v-26" stroke="${P[6]}" stroke-width="2"/>`;
+      s += `<path class="flag" d="M${tx + tw / 2} ${fy - 26} l22 6 l-22 6 Z" fill="#B23A3A"/>`;
+    }
+  });
+  s += `<path d="M${x + w / 2 - 14} ${base - 40} v-26 a14 14 0 0 1 28 0 v26 Z" fill="${P[6]}"/>`;
+  // casette del borgo
+  for (let i = 0; i < 4; i++){
+    const hx = rnd() < 0.5 ? 10 + i * 22 : 300 + i * 22, hw = 20 + rnd() * 6, hh = 18 + rnd() * 8;
+    s += `<rect x="${hx}" y="${base - hh}" width="${hw}" height="${hh}" fill="${P[6]}"/><path d="M${hx - 3} ${base - hh} L${hx + hw / 2} ${base - hh - 12} L${hx + hw + 3} ${base - hh} Z" fill="${P[6]}"/>`;
+  }
+  return s;
+}
+
+function landmarkRinascimento(rnd, P, base){
+  let s = '';
+  // tetti della città
+  for (let i = 0; i < 12; i++){
+    const hx = i * 34 - 6 + rnd() * 8, hw = 34 + rnd() * 10, hh = 30 + rnd() * 40;
+    s += `<rect x="${hx}" y="${base - hh}" width="${hw}" height="${hh}" fill="${P[4]}"/>`;
+    s += `<path d="M${hx - 2} ${base - hh} L${hx + hw / 2} ${base - hh - 10} L${hx + hw + 2} ${base - hh} Z" fill="${P[5]}"/>`;
+    for (let k = 0; k < 2; k++) if (rnd() < 0.5) s += `<rect x="${hx + 7 + k * 14}" y="${base - hh + 10}" width="5" height="8" fill="${P[7]}" class="glow-win" opacity="0.8"/>`;
+  }
+  // cupola con lanterna
+  const cx = 150 + rnd() * 100, r = 62;
+  s += `<rect x="${cx - 78}" y="${base - 96}" width="156" height="60" fill="${P[4]}"/>`;
+  s += `<rect x="${cx - r}" y="${base - 126}" width="${r * 2}" height="32" fill="${P[5]}"/>`;
+  s += `<path d="M${cx - r} ${base - 126} Q${cx - r} ${base - 126 - r * 1.35} ${cx} ${base - 126 - r * 1.45} Q${cx + r} ${base - 126 - r * 1.35} ${cx + r} ${base - 126} Z" fill="#B5533A"/>`;
+  for (let k = -2; k <= 2; k++) s += `<path d="M${cx + k * 22} ${base - 126} Q${cx + k * 12} ${base - 126 - r * 1.1} ${cx} ${base - 126 - r * 1.42}" stroke="${P[0] === '#101530' ? '#5a3a40' : '#F3E3C8'}" stroke-width="2" fill="none" opacity="0.7"/>`;
+  s += `<rect x="${cx - 9}" y="${base - 126 - r * 1.45 - 24}" width="18" height="24" fill="${P[5]}"/><path d="M${cx - 11} ${base - 126 - r * 1.45 - 24} L${cx} ${base - 126 - r * 1.45 - 44} L${cx + 11} ${base - 126 - r * 1.45 - 24} Z" fill="${P[4]}"/>`;
+  // campanile
+  const bx = cx + (rnd() < 0.5 ? -120 : 100);
+  s += `<rect x="${bx}" y="${base - 210}" width="30" height="210" fill="${P[4]}"/><rect x="${bx}" y="${base - 210}" width="9" height="210" fill="${P[5]}" opacity="0.6"/>`;
+  s += `<rect x="${bx + 8}" y="${base - 196}" width="14" height="22" rx="7" fill="${P[6]}"/><path d="M${bx - 3} ${base - 210} h36 l-18 -26 Z" fill="${P[6]}"/>`;
+  // cipressi
+  for (let i = 0; i < 3; i++){
+    const tx = rnd() < 0.5 ? 14 + rnd() * 60 : 330 + rnd() * 60, th = 80 + rnd() * 50;
+    s += `<path d="M${tx} ${base} C${tx - 14} ${base - th * 0.5} ${tx - 6} ${base - th * 0.9} ${tx} ${base - th} C${tx + 6} ${base - th * 0.9} ${tx + 14} ${base - th * 0.5} ${tx} ${base} Z" fill="${P[6]}"/>`;
+  }
+  return s;
+}
+
+function landmarkModerna(rnd, P, base){
+  let s = '';
+  const kind = rnd() < 0.6 ? 'porto' : 'mulini';
+  if (kind === 'porto'){
+    // mare
+    s += `<rect x="0" y="${base - 6}" width="400" height="80" fill="${P[3]}" opacity="0.8"/>`;
+    for (let i = 0; i < 6; i++) s += `<path class="wave" d="M${rnd() * 360} ${base + 6 + i * 10} q10 -4 20 0 t20 0" stroke="${P[2]}" stroke-width="1.5" fill="none" opacity="0.5"/>`;
+    // veliero
+    const sx = 90 + rnd() * 120, sy = base + 4;
+    s += `<g class="bob"><path d="M${sx - 70} ${sy - 22} L${sx + 80} ${sy - 22} L${sx + 60} ${sy} L${sx - 55} ${sy} Z" fill="${P[6]}"/>`;
+    s += `<path d="M${sx + 80} ${sy - 22} L${sx + 100} ${sy - 36}" stroke="${P[6]}" stroke-width="3"/>`;
+    [[-35, 120], [10, 150], [52, 110]].forEach(([dx, mh]) => {
+      s += `<path d="M${sx + dx} ${sy - 22} v-${mh}" stroke="${P[6]}" stroke-width="3"/>`;
+      for (let k = 0; k < 3; k++){
+        const yy = sy - 30 - mh + 12 + k * (mh / 3.3), sw = 34 - k * 3;
+        s += `<path d="M${sx + dx - sw / 2} ${yy} Q${sx + dx} ${yy + 6} ${sx + dx + sw / 2} ${yy} L${sx + dx + sw / 2 + 2} ${yy + mh / 4} Q${sx + dx} ${yy + mh / 4 + 8} ${sx + dx - sw / 2 - 2} ${yy + mh / 4} Z" fill="${P[5]}"/>`;
+      }
+    });
+    s += `<path class="flag" d="M${sx + 10} ${sy - 172} l20 5 l-20 5 Z" fill="#B23A3A"/></g>`;
+    // faro
+    const lx = rnd() < 0.5 ? 330 : 30;
+    s += `<path d="M${lx - 16} ${base} L${lx - 9} ${base - 150} L${lx + 9} ${base - 150} L${lx + 16} ${base} Z" fill="${P[4]}"/>`;
+    for (let k = 0; k < 3; k++) s += `<path d="M${lx - 14 + k * 2.3} ${base - 30 - k * 40} h${28 - k * 4.6}" stroke="#B23A3A" stroke-width="10" opacity="0.8"/>`;
+    s += `<rect x="${lx - 11}" y="${base - 172}" width="22" height="22" fill="${P[7]}" class="glow-win"/><path d="M${lx - 14} ${base - 172} L${lx} ${base - 188} L${lx + 14} ${base - 172} Z" fill="${P[6]}"/>`;
+    s += `<path class="beam" d="M${lx} ${base - 161} L${lx + (lx > 200 ? -220 : 220)} ${base - 200} L${lx + (lx > 200 ? -220 : 220)} ${base - 130} Z" fill="${P[7]}" opacity="0.18"/>`;
+  } else {
+    for (let i = 0; i < 3; i++){
+      const mx = 70 + i * 120 + rnd() * 30, mh = 110 + rnd() * 30;
+      s += `<path d="M${mx - 18} ${base} L${mx - 10} ${base - mh} L${mx + 10} ${base - mh} L${mx + 18} ${base} Z" fill="${P[4]}"/>`;
+      s += `<path d="M${mx - 12} ${base - mh} L${mx} ${base - mh - 18} L${mx + 12} ${base - mh} Z" fill="${P[6]}"/>`;
+      s += `<g class="spin" style="transform-origin:${mx}px ${base - mh}px">`;
+      for (let k = 0; k < 4; k++) s += `<rect x="${mx - 4}" y="${base - mh - 62}" width="8" height="62" fill="${P[6]}" transform="rotate(${k * 90 + i * 20} ${mx} ${base - mh})"/><rect x="${mx + 4}" y="${base - mh - 58}" width="12" height="44" fill="${P[5]}" opacity="0.9" transform="rotate(${k * 90 + i * 20} ${mx} ${base - mh})"/>`;
+      s += `</g><circle cx="${mx}" cy="${base - mh}" r="5" fill="${P[6]}"/>`;
+    }
+  }
+  return s;
+}
+
+function landmarkContemporanea(rnd, P, base, time){
+  let s = '';
+  let x = -10;
+  while (x < 410){
+    const w = 26 + rnd() * 34, h = 60 + rnd() * 190;
+    const tall = h > 190;
+    s += `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${rnd() < 0.5 ? P[4] : P[5]}"/>`;
+    if (tall && rnd() < 0.6) s += `<path d="M${x + w / 2} ${base - h} v-30" stroke="${P[4]}" stroke-width="2"/><circle class="blink" cx="${x + w / 2}" cy="${base - h - 30}" r="2.5" fill="#FF5A5A"/>`;
+    // finestre
+    const lit = time === 'notte' ? 0.45 : time === 'tramonto' ? 0.25 : 0.06;
+    for (let wy = base - h + 8; wy < base - 10; wy += 12){
+      for (let wx = x + 5; wx < x + w - 6; wx += 9){
+        if (rnd() < lit) s += `<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="4" height="6" fill="${P[7]}" opacity="${(0.6 + rnd() * 0.4).toFixed(2)}"/>`;
+      }
+    }
+    x += w + 2 + rnd() * 6;
+  }
+  // ciminiere con fumo
+  for (let i = 0; i < 2; i++){
+    const cx = 40 + rnd() * 320;
+    s += `<path d="M${cx - 9} ${base} L${cx - 6} ${base - 150} L${cx + 6} ${base - 150} L${cx + 9} ${base} Z" fill="${P[6]}"/>`;
+    s += `<path d="M${cx - 6} ${base - 140} h12" stroke="#B23A3A" stroke-width="5"/>`;
+    for (let k = 0; k < 3; k++) s += `<circle class="smoke" style="animation-delay:${k * 1.3}s" cx="${cx + k * 8}" cy="${base - 162 - k * 14}" r="${9 + k * 5}" fill="${P[2]}" opacity="0.35"/>`;
+  }
+  return s;
+}
+
+// --- oggetto in primo piano, secondo il tema (base y = ground) ---
+function themeProp(theme, rnd, P, g){
+  const c = P[6], x = 300 + rnd() * 40;
+  switch (theme){
+    case 'scienza': // cannocchiale su treppiede
+      return `<g><path d="M${x} ${g - 62} l-30 62 M${x} ${g - 62} l30 62 M${x} ${g - 62} l4 62" stroke="${c}" stroke-width="4"/><g transform="rotate(-32 ${x} ${g - 66})"><rect x="${x - 56}" y="${g - 75}" width="96" height="16" rx="3" fill="${c}"/><rect x="${x + 36}" y="${g - 80}" width="18" height="26" rx="3" fill="${c}"/><rect x="${x - 66}" y="${g - 71}" width="12" height="8" fill="${c}"/></g><circle cx="${x}" cy="${g - 64}" r="6" fill="${P[5]}"/></g>`;
+    case 'tecnologia': { // ingranaggi
+      const gear = (cx, cy, r, n, cls) => {
+        let d = '';
+        for (let i = 0; i < n; i++){
+          const a = i / n * Math.PI * 2;
+          d += `<rect x="${cx - 5}" y="${cy - r - 9}" width="10" height="14" fill="${c}" transform="rotate(${a * 180 / Math.PI} ${cx} ${cy})"/>`;
+        }
+        return `<g class="${cls}" style="transform-origin:${cx}px ${cy}px">${d}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.35}" fill="${P[5]}"/></g>`;
+      };
+      return gear(x, g - 34, 30, 10, 'spin') + gear(x - 50, g - 18, 18, 7, 'spin-rev');
+    }
+    case 'arte': // cavalletto con quadro
+      return `<g><path d="M${x} ${g - 110} l-26 110 M${x} ${g - 110} l26 110 M${x} ${g - 110} l6 110" stroke="${c}" stroke-width="4"/><rect x="${x - 38}" y="${g - 96}" width="76" height="58" fill="${c}"/><rect x="${x - 32}" y="${g - 90}" width="64" height="46" fill="${P[5]}"/><path d="M${x - 32} ${g - 50} l18 -18 l14 12 l12 -16 l20 22 Z" fill="${P[4]}"/><circle cx="${x + 14}" cy="${g - 78}" r="6" fill="${P[7]}"/></g>`;
+    case 'cibo': // anfora e ciotola
+      return `<g><path d="M${x - 14} ${g - 92} h28 l-4 10 c22 10 26 46 8 70 l-6 12 h-24 l-6 -12 c-18 -24 -14 -60 8 -70 Z" fill="${c}"/><path d="M${x - 10} ${g - 80} c-16 0 -18 22 -6 26 M${x + 10} ${g - 80} c16 0 18 22 6 26" stroke="${c}" stroke-width="4" fill="none"/><path d="M${x - 70} ${g - 18} h48 a24 18 0 0 1 -48 0 Z" fill="${c}"/></g>`;
+    case 'guerre': // stendardi e lance
+      return `<g><path d="M${x - 20} ${g} L${x + 20} ${g - 120} M${x + 20} ${g} L${x - 20} ${g - 120}" stroke="${c}" stroke-width="4"/><path d="M${x + 20} ${g - 120} l-4 -14 l10 6 Z M${x - 20} ${g - 120} l-6 -12 l10 2 Z" fill="${c}"/><path d="M${x - 26} ${g - 52} h52 v26 a26 30 0 0 1 -52 0 Z" fill="${c}"/><path d="M${x} ${g - 50} v40 M${x - 18} ${g - 36} h36" stroke="${P[5]}" stroke-width="4"/><path class="flag" d="M${x - 50} ${g - 140} v140 M${x - 50} ${g - 140} h40 l-10 14 l10 14 h-40" stroke="${c}" stroke-width="3" fill="#8B3A3A"/></g>`;
+    case 'politica': // corona su colonna
+      return `<g><rect x="${x - 16}" y="${g - 70}" width="32" height="70" fill="${c}"/><rect x="${x - 24}" y="${g - 80}" width="48" height="12" fill="${c}"/><path d="M${x - 24} ${g - 84} l0 -30 l12 16 l12 -24 l12 24 l12 -16 l0 30 Z" fill="#C9A23A"/><circle cx="${x}" cy="${g - 112}" r="4" fill="#C9A23A"/></g>`;
+    case 'religione': // campanella e candele
+      return `<g><path d="M${x - 30} ${g} v-110 h60 v110 M${x - 36} ${g - 110} l36 -30 l36 30" stroke="${c}" stroke-width="5" fill="none"/><path class="swing" style="transform-origin:${x}px ${g - 104}px" d="M${x - 18} ${g - 62} c0 -40 36 -40 36 0 l6 8 h-48 Z" fill="${c}"/><circle cx="${x}" cy="${g - 48}" r="5" fill="${c}"/></g>`;
+    case 'esplorazioni': // mappamondo
+      return `<g><path d="M${x - 30} ${g} h60 M${x} ${g} v-22" stroke="${c}" stroke-width="5"/><circle cx="${x}" cy="${g - 62}" r="38" fill="${c}"/><path d="M${x - 38} ${g - 62} h76 M${x} ${g - 100} c-24 20 -24 56 0 76 M${x} ${g - 100} c24 20 24 56 0 76" stroke="${P[5]}" stroke-width="2.5" fill="none"/><path d="M${x - 44} ${g - 62} a44 44 0 0 1 88 0" stroke="${c}" stroke-width="4" fill="none" transform="rotate(-20 ${x} ${g - 62})"/></g>`;
+    case 'economia': // bilancia e monete
+      return `<g><path d="M${x} ${g} v-110 M${x - 22} ${g} h44 M${x - 50} ${g - 100} h100" stroke="${c}" stroke-width="5"/><path d="M${x - 50} ${g - 100} l-16 40 h32 Z M${x + 50} ${g - 100} l-16 40 h32 Z" stroke="${c}" stroke-width="2" fill="none"/><path d="M${x - 70} ${g - 60} a20 10 0 0 0 40 0 Z M${x + 30} ${g - 60} a20 10 0 0 0 40 0 Z" fill="${c}"/>${[0, 1, 2, 3].map(k => `<ellipse cx="${x - 80}" cy="${g - 6 - k * 7}" rx="16" ry="5" fill="#C9A23A" stroke="${c}"/>`).join('')}</g>`;
+    case 'vita': // lanterna su palo
+      return `<g><path d="M${x} ${g} v-120 h24" stroke="${c}" stroke-width="5" fill="none"/><path d="M${x + 24} ${g - 120} v8" stroke="${c}" stroke-width="2"/><path d="M${x + 14} ${g - 112} h20 l-4 30 h-12 Z" fill="${c}"/><rect x="${x + 18}" y="${g - 106}" width="12" height="18" fill="${P[7]}" class="glow-win"/><circle cx="${x + 24}" cy="${g - 97}" r="26" fill="${P[7]}" opacity="0.14" class="glow-win"/></g>`;
+    case 'miti': { // serpente marino tra le onde
+      return `<g>${[0, 1, 2].map(k => `<path d="M${x - 90 + k * 40} ${g} a18 26 0 0 1 36 0" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/>`).join('')}<path d="M${x + 30} ${g} c0 -40 10 -70 34 -74 c12 -2 16 8 8 12 c-10 4 -18 20 -18 62" fill="${c}"/><circle cx="${x + 62}" cy="${g - 70}" r="2.5" fill="${P[7]}"/></g>`;
+    }
+    default: // clessidra
+      return `<g><path d="M${x - 30} ${g - 104} h60 M${x - 30} ${g} h60" stroke="${c}" stroke-width="7"/><path d="M${x - 24} ${g - 100} v96 M${x + 24} ${g - 100} v96" stroke="${c}" stroke-width="4"/><path d="M${x - 17} ${g - 98} h34 L${x + 3} ${g - 52} L${x + 17} ${g - 6} h-34 L${x - 3} ${g - 52} Z" fill="${P[5]}" stroke="${c}" stroke-width="3"/><path d="M${x - 9} ${g - 80} h18 L${x} ${g - 58} Z M${x - 13} ${g - 7} h26 L${x} ${g - 26} Z" fill="${P[7]}"/><path d="M${x} ${g - 52} v24" stroke="${P[7]}" stroke-width="1.5"/></g>`;
+  }
+}
+
+// costellazione per i miti: linee tra stelle nel cielo
+function constellation(rnd){
+  const pts = Array.from({ length: 6 }, (_, i) => [70 + i * 48 + rnd() * 20, 70 + rnd() * 80]);
+  return `<g class="twinkle" opacity="0.8"><path d="M${pts.map(p => p.map(n => n.toFixed(0)).join(' ')).join(' L')}" stroke="#F6EFD2" stroke-width="0.8" fill="none" opacity="0.5"/>${pts.map(p => `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="2.2" fill="#FFF8DC"/>`).join('')}</g>`;
+}
+
+function sceneSvg(fact, opts = {}){
+  const rnd = seededRandom(hashString(fact.id || fact.title || 'x'));
+  const era = SCENE_PALETTES[fact.era] ? fact.era : 'moderna';
+  const time = opts.time || SCENE_TIMES[Math.floor(rnd() * 3)];
+  const P = SCENE_PALETTES[era][time];
+  const uid = 's' + (++sceneCounter);
+  const theme = (fact.themes && fact.themes[0]) || null;
+  const horizon = 420;
+
+  let sky = '';
+  if (time === 'notte'){
+    for (let i = 0; i < 70; i++){
+      const r = rnd() < 0.15 ? 1.6 : 0.8;
+      sky += `<circle cx="${(rnd() * 400).toFixed(0)}" cy="${(rnd() * 330).toFixed(0)}" r="${r}" fill="#FFF8E8" opacity="${(0.4 + rnd() * 0.6).toFixed(2)}"${rnd() < 0.3 ? ' class="twinkle" style="animation-delay:' + (rnd() * 3).toFixed(1) + 's"' : ''}/>`;
+    }
+  }
+  const sunX = 60 + rnd() * 280;
+  const sunY = time === 'giorno' ? 110 + rnd() * 60 : time === 'tramonto' ? 300 + rnd() * 50 : 90 + rnd() * 70;
+  const sunR = time === 'notte' ? 22 : time === 'tramonto' ? 46 : 30;
+  sky += `<circle cx="${sunX}" cy="${sunY}" r="${sunR * 4}" fill="url(#${uid}g)"/>`;
+  sky += `<circle cx="${sunX}" cy="${sunY}" r="${sunR}" fill="${P[2]}"/>`;
+  if (time === 'notte') sky += `<circle cx="${sunX + sunR * 0.45}" cy="${sunY - sunR * 0.2}" r="${sunR * 0.9}" fill="${P[0]}" opacity="0.92"/>`;
+  if (theme === 'miti') sky += constellation(rnd);
+
+  let clouds = '';
+  const nClouds = time === 'notte' ? 2 : 3 + Math.floor(rnd() * 3);
+  for (let i = 0; i < nClouds; i++){
+    const cx = rnd() * 400, cy = 60 + rnd() * 220, w = 50 + rnd() * 70;
+    clouds += `<g class="drift" style="animation-duration:${(40 + rnd() * 40).toFixed(0)}s;animation-delay:-${(rnd() * 40).toFixed(0)}s" opacity="${time === 'notte' ? 0.25 : 0.7}"><ellipse cx="${cx}" cy="${cy}" rx="${w}" ry="${w * 0.22}" fill="${time === 'giorno' ? '#FFFFFF' : P[2]}"/><ellipse cx="${cx + w * 0.25}" cy="${cy - w * 0.12}" rx="${w * 0.5}" ry="${w * 0.22}" fill="${time === 'giorno' ? '#FFFFFF' : P[2]}"/></g>`;
+  }
+  let birds = '';
+  if (time !== 'notte'){
+    for (let i = 0; i < 4; i++){
+      const bx = 40 + rnd() * 320, by = 120 + rnd() * 140;
+      birds += `<path class="bird" style="animation-delay:-${(rnd() * 2).toFixed(1)}s" d="M${bx.toFixed(0)} ${by.toFixed(0)} q6 -6 12 0 q6 -6 12 0" stroke="${P[6]}" stroke-width="1.8" fill="none"/>`;
+    }
+  }
+
+  const far = `<path d="${pathHills(rnd, horizon - 40, 90, 5)}" fill="${P[3]}"/>`;
+  const landmarks = { antichita: landmarkAntichita, medioevo: landmarkMedioevo, rinascimento: landmarkRinascimento, moderna: landmarkModerna, contemporanea: landmarkContemporanea };
+  const mid = landmarks[era](rnd, P, horizon, time);
+  const ground = horizon + 50;
+  const near = `<path d="${pathHills(rnd, ground, 30, 4)}" fill="${P[6]}"/>` + themeProp(theme, rnd, P, ground + 8);
+
+  return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-time="${time}">
+<defs><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset="0.75" stop-color="${P[1]}"/></linearGradient>
+<radialGradient id="${uid}g"><stop offset="0" stop-color="${P[2]}" stop-opacity="0.55"/><stop offset="1" stop-color="${P[2]}" stop-opacity="0"/></radialGradient>
+<linearGradient id="${uid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[1]}" stop-opacity="0"/><stop offset="1" stop-color="${P[1]}" stop-opacity="0.55"/></linearGradient></defs>
+<rect width="400" height="600" fill="url(#${uid}s)"/>
+<g class="l-sky">${sky}${clouds}${birds}</g>
+<g class="l-far">${far}<rect y="${horizon - 120}" width="400" height="140" fill="url(#${uid}h)"/></g>
+<g class="l-mid">${mid}</g>
+<g class="l-near">${near}<rect y="${ground + 30}" width="400" height="200" fill="${P[6]}"/></g>
+</svg>`;
+}
+
+const travelIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>';
+const nextIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+// le scene si disegnano solo per le schede vicine a quella che si sta guardando
+const sceneObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const box = entry.target;
+    sceneObserver.unobserve(box);
+    const fact = findFact(box.dataset.id);
+    if (fact && !box.firstElementChild) box.innerHTML = sceneSvg(fact);
+  });
+}, { rootMargin: '150% 0px' });
+
+function yearBigHtml(fact){
+  const long = String(fact.year).length > 6;
+  return `<span class="year-big${long ? ' long' : ''}" data-id="${fact.id}"></span>`;
 }
 
 function themeTagsHtml(fact){
@@ -1001,21 +1641,24 @@ function buildSlide(fact, i){
   const isSaved = saved.has(fact.id);
   const fromWiki = fact.source === 'wikipedia';
 
+  slide.style.setProperty('--era-c', color);
   slide.innerHTML = `
-    <div class="card" style="--tabtop:${ERA_TABTOP[fact.era] || 40}px">
-      <button type="button" class="tab" style="background:${color}" data-era="${fact.era}" aria-label="${currentEra === fact.era ? 'Mostra tutte le epoche' : 'Mostra solo ' + eraLabel}">${eraLabel}</button>
+    <div class="scene" data-id="${fact.id}" role="button" tabindex="-1" aria-label="Viaggia nel tempo"></div>
+    <div class="card">
       <div class="head-row">
-        <span class="era-label">${eraLabel}</span>
+        <button type="button" class="tab" data-era="${fact.era}" aria-label="${currentEra === fact.era ? 'Mostra tutte le epoche' : 'Mostra solo ' + eraLabel}">${eraLabel}</button>
         ${themeTagsHtml(fact)}
       </div>
-      <h2 class="title"></h2>
-      <p class="body-text"></p>
+      ${yearBigHtml(fact)}
+      <h2 class="title" data-id="${fact.id}"></h2>
+      <p class="body-text" data-id="${fact.id}"></p>
       ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Fonte: Wikipedia, CC BY-SA</span></div>` : ''}
       <div class="foot-row">
         <span class="year"></span>
+        <button type="button" class="travel" data-id="${fact.id}">${travelIcon}<span>Viaggia<span class="travel-year"> nel ${escapeHtml(String(fact.year))}</span></span></button>
         <div class="actions">
           <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
-          <button type="button" class="actionbtn share" data-id="${fact.id}">${shareIcon}<span>condividi</span></button>
+          <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
         </div>
       </div>
     </div>
@@ -1024,6 +1667,8 @@ function buildSlide(fact, i){
   slide.querySelector('.title').textContent = fact.title;
   slide.querySelector('.body-text').textContent = fact.text;
   slide.querySelector('.year').textContent = fact.year;
+  slide.querySelector('.year-big').textContent = fact.year;
+  sceneObserver.observe(slide.querySelector('.scene'));
   return slide;
 }
 
@@ -1041,7 +1686,7 @@ const viewObserver = new IntersectionObserver((entries) => {
         readTimers.set(el, setTimeout(() => { readTimers.delete(el); markRead(el.dataset.id); }, READ_AFTER_MS));
       }
       const fact = findFact(entry.target.dataset.id);
-      if (fact && progressThumb) progressThumb.style.background = ERA_COLORS[fact.era] || '#8C7A54';
+      if (fact && progressThumb){ progressThumb.style.background = ERA_COLORS[fact.era] || '#E9B95B'; progressThumb.style.color = progressThumb.style.background; }
       const hintEl = document.querySelector('.hint');
       if (hintEl && entry.target !== feed.firstElementChild){
         hintEl.style.opacity = '0';
@@ -1546,7 +2191,7 @@ function copyToClipboard(text){
 // verticale di chat e social) e condivisa come file PNG; dove il sistema non accetta file
 // l'immagine si scarica.
 const IMG_W = 1080, IMG_H = 1350;
-const IMG_FONTS = ['650 64px Fraunces', '400 38px Lora', '400 30px "IBM Plex Mono"', '600 30px "IBM Plex Mono"'];
+const IMG_FONTS = ['650 64px Fraunces', '800 120px Fraunces', '400 38px Lora', '400 30px "IBM Plex Mono"', '600 30px "IBM Plex Mono"'];
 
 function wrapText(ctx, text, maxWidth){
   const lines = [];
@@ -1572,112 +2217,111 @@ function roundRect(ctx, x, y, w, h, r){
   ctx.closePath();
 }
 
+function loadSceneImage(fact, w, h){
+  const svg = sceneSvg(fact).replace('<svg class="scene-svg"', `<svg width="${w}" height="${h}"`);
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
 async function drawFactImage(fact){
   try {
-    await Promise.all(IMG_FONTS.map(f => document.fonts.load(f, fact.title + fact.text)));
+    await Promise.all(IMG_FONTS.map(f => document.fonts.load(f, fact.title + fact.text + fact.year)));
   } catch (e) { /* senza i caratteri dell'app si usano quelli di sistema */ }
   const canvas = document.createElement('canvas');
   canvas.width = IMG_W; canvas.height = IMG_H;
   const ctx = canvas.getContext('2d');
-  const color = ERA_COLORS[fact.era] || '#8C7A54';
+  const color = ERA_COLORS[fact.era] || '#E9B95B';
   const eraLabel = ERA_LABELS[fact.era] || fact.era;
-
-  // sfondo scuro con la stessa luce soffusa dell'app
-  ctx.fillStyle = '#171310';
+  const BG = '#0D0B12';
+  ctx.fillStyle = BG;
   ctx.fillRect(0, 0, IMG_W, IMG_H);
-  const glow = ctx.createRadialGradient(200, 200, 0, 200, 200, 700);
-  glow.addColorStop(0, 'rgba(255,255,255,0.06)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glow; ctx.fillRect(0, 0, IMG_W, IMG_H);
 
-  // la scheda
-  const cx = 80, cy = 90, cw = IMG_W - 160, ch = IMG_H - 220;
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 24;
-  ctx.fillStyle = '#EDE6D6';
-  roundRect(ctx, cx, cy, cw, ch, 6); ctx.fill();
-  ctx.restore();
-  ctx.fillStyle = 'rgba(0,0,0,0.05)'; // trama a puntini della carta
-  for (let y = cy + 8; y < cy + ch; y += 14) for (let x = cx + 8; x < cx + cw; x += 14){
-    ctx.beginPath(); ctx.arc(x, y, 1.1, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.strokeStyle = 'rgba(140,122,84,0.35)'; ctx.lineWidth = 2;
-  roundRect(ctx, cx, cy, cw, ch, 6); ctx.stroke();
-  ctx.fillStyle = '#171310'; // i due fori da schedario
-  for (const hx of [cx + 56, cx + 100]){ ctx.beginPath(); ctx.arc(hx, cy + 40, 11, 0, Math.PI * 2); ctx.fill(); }
+  // la scena in alto, che sfuma nel fondo scuro
+  const sceneH = 860;
+  const img = await loadSceneImage(fact, IMG_W, sceneH);
+  if (img) ctx.drawImage(img, 0, 0, IMG_W, sceneH);
+  const fade = ctx.createLinearGradient(0, 0, 0, sceneH);
+  fade.addColorStop(0, 'rgba(13,11,18,0.35)');
+  fade.addColorStop(0.18, 'rgba(13,11,18,0)');
+  fade.addColorStop(0.5, 'rgba(13,11,18,0)');
+  fade.addColorStop(0.82, 'rgba(13,11,18,0.85)');
+  fade.addColorStop(1, BG);
+  ctx.fillStyle = fade;
+  ctx.fillRect(0, 0, IMG_W, sceneH);
 
-  // linguetta dell'epoca sul bordo destro
-  ctx.font = '600 26px "IBM Plex Mono", monospace';
-  const tabText = eraLabel.toUpperCase().split('').join(String.fromCharCode(8202));
-  const tabLen = ctx.measureText(tabText).width + 56;
-  const tabTop = cy + 120;
-  ctx.fillStyle = color;
-  roundRect(ctx, cx + cw - 2, tabTop, 52, tabLen, 8); ctx.fill();
-  ctx.save();
-  ctx.translate(cx + cw + 24, tabTop + 28);
-  ctx.rotate(Math.PI / 2);
-  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
-  ctx.fillText(tabText, 0, 0);
-  ctx.restore();
-
-  const left = cx + 70, innerW = cw - 150;
-  let y = cy + 110;
+  // marchio in alto
+  ctx.fillStyle = '#F4ECDD';
+  ctx.font = '650 40px Fraunces, Georgia, serif';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#6B5F4E';
-  ctx.font = '400 30px "IBM Plex Mono", monospace';
-  ctx.fillText(eraLabel, left, y);
-  y += 30;
-  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(140,122,84,0.45)'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(left + innerW, y); ctx.stroke();
-  ctx.setLineDash([]);
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 16;
+  ctx.fillText('Cronoteca', 72, 104);
+  ctx.shadowBlur = 0;
 
-  // titolo e testo: si rimpiccioliscono finché non entrano nello spazio della scheda
-  const footerTop = cy + ch - 150;
-  let titleSize = 68, bodySize = 40, titleLines, bodyLines, titleLH, bodyLH;
+  const left = 72, innerW = IMG_W - 144;
+  // pastiglia dell'epoca
+  ctx.font = '600 26px "IBM Plex Mono", monospace';
+  const pill = eraLabel.toUpperCase();
+  const pillW = ctx.measureText(pill).width + 44;
+  let y = 640;
+  ctx.fillStyle = color;
+  roundRect(ctx, left, y, pillW, 48, 24); ctx.fill();
+  ctx.fillStyle = '#14111A';
+  ctx.fillText(pill, left + 22, y + 34);
+  y += 48;
+
+  // anno grande, con lo stesso oro sfumato dell'app
+  const yearStr = String(fact.year);
+  let yearSize = yearStr.length > 6 ? 104 : 168;
+  ctx.font = `800 ${yearSize}px Fraunces, Georgia, serif`;
+  while (ctx.measureText(yearStr).width > innerW && yearSize > 60){ yearSize -= 6; ctx.font = `800 ${yearSize}px Fraunces, Georgia, serif`; }
+  y += yearSize * 0.92 + 14;
+  const gold = ctx.createLinearGradient(0, y - yearSize, 0, y);
+  gold.addColorStop(0, '#F7D893'); gold.addColorStop(1, color);
+  ctx.fillStyle = gold;
+  ctx.fillText(yearStr, left - 4, y);
+
+  // titolo e testo: si rimpiccioliscono finché non entrano
+  const footerTop = IMG_H - 130;
+  let titleSize = 64, bodySize = 38, titleLines, bodyLines, titleLH, bodyLH;
   for (;;){
     ctx.font = `650 ${titleSize}px Fraunces, Georgia, serif`;
     titleLines = wrapText(ctx, fact.title, innerW);
-    titleLH = titleSize * 1.16;
+    titleLH = titleSize * 1.15;
     ctx.font = `400 ${bodySize}px Lora, Georgia, serif`;
     bodyLines = wrapText(ctx, fact.text, innerW);
-    bodyLH = bodySize * 1.55;
-    const needed = 60 + titleLines.length * titleLH + 34 + bodyLines.length * bodyLH;
+    bodyLH = bodySize * 1.5;
+    const needed = 26 + titleLines.length * titleLH + 18 + bodyLines.length * bodyLH;
     if (y + needed <= footerTop || bodySize <= 22) break;
     bodySize -= 2;
-    if (titleSize > 46) titleSize -= 2;
+    if (titleSize > 44) titleSize -= 2;
   }
-  y += 50 + titleSize * 0.9;
-  ctx.fillStyle = '#2B2620';
+  y += 26 + titleSize * 0.9;
+  ctx.fillStyle = '#F4ECDD';
   ctx.font = `650 ${titleSize}px Fraunces, Georgia, serif`;
   for (const line of titleLines){ ctx.fillText(line, left, y); y += titleLH; }
-  y += 34 - titleLH + bodySize * 1.25;
-  ctx.fillStyle = '#3a332a';
+  y += 18 - titleLH + bodySize * 1.2;
+  ctx.fillStyle = 'rgba(244,236,221,0.75)';
   ctx.font = `400 ${bodySize}px Lora, Georgia, serif`;
   for (const line of bodyLines){
-    if (y > footerTop) break; // testo lunghissimo: meglio tagliare che uscire dalla scheda
+    if (y > footerTop) break; // testo lunghissimo: meglio tagliare che uscire dall'immagine
     ctx.fillText(line, left, y); y += bodyLH;
   }
 
-  // piede: anno, fonte se viene da Wikipedia, nome dell'app
-  ctx.setLineDash([8, 8]); ctx.strokeStyle = 'rgba(140,122,84,0.45)';
-  ctx.beginPath(); ctx.moveTo(left, footerTop + 40); ctx.lineTo(left + innerW, footerTop + 40); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#6B5F4E';
-  ctx.font = '400 32px "IBM Plex Mono", monospace';
-  ctx.fillText(fact.year, left, footerTop + 100);
-  if (fact.source === 'wikipedia'){
-    ctx.font = '400 22px "IBM Plex Mono", monospace';
-    ctx.fillText('Fonte: Wikipedia, CC BY-SA', left, footerTop + 132);
-  }
-  ctx.font = '600 26px "IBM Plex Mono", monospace';
+  // piede
+  ctx.strokeStyle = 'rgba(244,236,221,0.18)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(left, footerTop + 30); ctx.lineTo(left + innerW, footerTop + 30); ctx.stroke();
+  ctx.font = '400 24px "IBM Plex Mono", monospace';
+  ctx.fillStyle = 'rgba(244,236,221,0.6)';
+  ctx.fillText(fact.source === 'wikipedia' ? 'Fonte: Wikipedia, CC BY-SA' : 'Un viaggio nel tempo con Cronoteca', left, footerTop + 80);
   ctx.textAlign = 'right';
-  ctx.fillText('CRONOTECA', left + innerW, footerTop + 100);
-  ctx.textAlign = 'left';
-
-  // sotto la scheda, sul fondo scuro
-  ctx.fillStyle = 'rgba(237,230,214,0.6)';
-  ctx.font = '400 26px "IBM Plex Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.fillText('curiosità storiche', IMG_W / 2, IMG_H - 60);
+  ctx.fillStyle = '#F7D893';
+  ctx.font = '600 24px "IBM Plex Mono", monospace';
+  ctx.fillText('CRONOTECA', left + innerW, footerTop + 80);
   ctx.textAlign = 'left';
   return canvas;
 }
@@ -1728,7 +2372,7 @@ function closeShareSheet(fromPopState){
   if (shareSheet.hidden) return false;
   shareSheet.hidden = true;
   shareSheetId = null;
-  if (!fromPopState && history.state && history.state.share) history.back();
+  if (!fromPopState && history.state && history.state.share) popOwnState();
   if (shareSheetOpener && document.contains(shareSheetOpener)) shareSheetOpener.focus({ preventScroll: true });
   return true;
 }
@@ -1816,12 +2460,426 @@ function handleCardActions(e){
     setThemeFilter(currentTheme === tag.dataset.theme ? null : tag.dataset.theme); return;
   }
   if (e.target.closest('.today-other')){ nextToday(); return; }
+  const go = e.target.closest('.travel, .fav-thumb, .slide .scene, .slide .title, .slide .body-text, .slide .year-big');
+  if (go){ openJourney(go.dataset.id, go); return; }
   const saveBtn = e.target.closest('.save');
   if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
   const shareBtn = e.target.closest('.share');
   if (shareBtn){ openShareSheet(shareBtn.dataset.id, shareBtn); return; }
 }
 feed.addEventListener('click', handleCardActions);
+
+// ---------- viaggio nel tempo ----------
+// Toccando una curiosità si parte: gli anni scorrono all'indietro (o in avanti) fino alla
+// data, poi la curiosità si racconta a tappe sopra la sua scena. Alla fine si può
+// proseguire verso altre curiosità dello stesso periodo o dello stesso tema: ogni salto
+// è un nuovo viaggio, e il percorso fatto resta segnato.
+const ERA_INTROS = {
+  antichita: 'Imperi, città-stato e grandi civiltà: la scrittura è giovane e la storia comincia a essere raccontata.',
+  medioevo: 'Castelli, monasteri e mercanti: l\'Europa si riorganizza, mentre tra Bisanzio, il mondo islamico e l\'Asia viaggiano idee e merci.',
+  rinascimento: 'Botteghe, corti e cantieri: si riscoprono gli antichi, arriva la stampa e le navi aprono nuove rotte.',
+  moderna: 'Navigatori, scienziati e rivoluzioni: il mondo si allarga, si misura e cambia le sue regole.',
+  contemporanea: 'Fabbriche, ferrovie, radio e schermi: il tempo accelera e la storia arriva fino a noi.'
+};
+// linea del tempo: scala logaritmica sugli anni trascorsi, così il Novecento non è schiacciato
+const TL_START = -3500;
+const TL_SEGMENTS = [[-3500, 476, 'antichita'], [476, 1400, 'medioevo'], [1400, 1600, 'rinascimento'], [1600, 1850, 'moderna'], [1850, NOW_YEAR, 'contemporanea']];
+const TL_TICKS = [[-3000, '3000 a.C.'], [1000, '1000'], [1500, '1500'], [1900, '1900'], [NOW_YEAR, 'oggi']];
+function timelinePos(year){
+  const span = Math.log10(1 + (NOW_YEAR - TL_START) / 10);
+  const ago = Math.max(0, NOW_YEAR - Math.max(TL_START, Math.min(NOW_YEAR, year)));
+  return (1 - Math.log10(1 + ago / 10) / span) * 100;
+}
+// inquadrature della scena, una per tappa: la "camera" si sposta mentre si va avanti
+const CAMERA = [
+  { kx: '0%', ky: '0%', ks: 1.02, l: 0 },
+  { kx: '0%', ky: '-2%', ks: 1.08, l: 0 },
+  { kx: '-3%', ky: '-4%', ks: 1.14, l: 1 },
+  { kx: '3%', ky: '-3%', ks: 1.12, l: 2 },
+  { kx: '-2%', ky: '-6%', ks: 1.2, l: 3 },
+  { kx: '2%', ky: '-2%', ks: 1.06, l: 4 }
+];
+
+const journeyEl = document.getElementById('journey');
+const jScene = document.getElementById('jScene');
+const jStage = document.getElementById('jStage');
+const jProgress = document.getElementById('jProgress');
+const jWhere = document.getElementById('jWhere');
+const jTimeline = document.getElementById('jTimeline');
+const jPrev = document.getElementById('jPrev');
+const jNext = document.getElementById('jNext');
+const jClose = document.getElementById('jClose');
+let journey = null;
+const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+(function buildTimeline(){
+  const bar = TL_SEGMENTS.map(([a, b, era]) =>
+    `<i style="width:${(timelinePos(b) - timelinePos(a)).toFixed(2)}%;background:${ERA_COLORS[era]}"></i>`).join('');
+  const ticks = TL_TICKS.map(([y, label]) => `<span class="j-tl-tick" style="left:${timelinePos(y).toFixed(2)}%">${label}</span>`).join('');
+  jTimeline.innerHTML = `<div class="j-tl-bar">${bar}</div>${ticks}<div class="j-tl-marker" id="jMarker"><b></b></div>`;
+  const streaks = document.getElementById('jStreaks');
+  let html = '';
+  for (let i = 0; i < 28; i++) html += `<i style="--a:${(i * 360 / 28).toFixed(0)}deg;animation-delay:-${(i * 0.37 % 0.9).toFixed(2)}s"></i>`;
+  streaks.innerHTML = html;
+})();
+const jMarker = document.getElementById('jMarker');
+
+function journeyPool(){
+  return ALL_SEEDS.length ? ALL_SEEDS : FACTS.concat(SEEN_FACTS);
+}
+
+// il testo diviso in frasi, raggruppate in tappe da leggere con calma
+function storyChunks(text){
+  const parts = String(text).split(/(?<=[.!?…»"”])\s+(?=[A-ZÀ-ÖØ-Ý«"“(0-9])/);
+  const sentences = [];
+  for (const part of parts){
+    // "44 a.C. Cesare…": dopo a.C./d.C. o un'iniziale non finisce la frase
+    if (sentences.length && /(\b[ad]\.\s?C\.|\b[A-Z]\.)$/.test(sentences[sentences.length - 1])) sentences[sentences.length - 1] += ' ' + part;
+    else sentences.push(part);
+  }
+  const chunks = [];
+  for (const sentence of sentences){
+    const last = chunks[chunks.length - 1];
+    if (last && last.join(' ').length + sentence.length < 230) last.push(sentence);
+    else chunks.push([sentence]);
+  }
+  // un'ultima frase cortissima si unisce alla tappa prima
+  if (chunks.length > 1 && chunks[chunks.length - 1].join(' ').length < 70){
+    const tail = chunks.pop();
+    chunks[chunks.length - 1].push(...tail);
+  }
+  return chunks;
+}
+
+function yearsBetween(from, to){
+  // nessun anno zero: dal 1 a.C. al 1 d.C. passa un anno
+  let d = to - from;
+  if (from < 0 && to > 0) d -= 1; else if (from > 0 && to < 0) d += 1;
+  return d;
+}
+// una data è precisa se è un anno solo ("1912", "44 a.C."), non un secolo o un intervallo
+function isPreciseYear(fact){ return /^\d{1,4}( a\.C\.)?$/.test(String(fact.year).trim()); }
+function deltaLabel(fromFact, toFact){
+  const d = yearsBetween(factYear(fromFact), factYear(toFact));
+  const n = Math.abs(d);
+  const precise = isPreciseYear(fromFact) && isPreciseYear(toFact);
+  if (precise && d === 0) return 'stesso anno';
+  if (!precise && n <= 30) return 'stesso periodo';
+  const amount = n === 1 ? 'un anno' : (precise ? '' : 'circa ') + n.toLocaleString('it-IT') + ' anni';
+  return `${amount} ${d < 0 ? 'prima' : 'dopo'}`;
+}
+
+function nearbyFacts(fact){
+  const y = factYear(fact);
+  const visited = new Set(journey ? journey.trail : []);
+  return journeyPool()
+    .filter(f => f.id !== fact.id && f.title !== fact.title && !visited.has(f.id))
+    .map(f => ({ f, d: Math.abs(factYear(f) - y) + (hashString(f.id + fact.id) % 7) / 10 }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, 3)
+    .map(x => x.f);
+}
+
+function nextStops(fact){
+  const theme = fact.themes && fact.themes[0];
+  const visited = new Set(journey ? journey.trail : []);
+  const sameKind = f => theme ? (f.themes && f.themes.includes(theme)) : f.era === fact.era;
+  const list = journeyPool().filter(f => sameKind(f) && f.id !== fact.id && !visited.has(f.id));
+  const y = factYear(fact);
+  let before = null, after = null;
+  for (const f of list){
+    const fy = factYear(f);
+    if (fy <= y && (!before || fy > factYear(before))) before = f;
+    if (fy > y && (!after || fy < factYear(after))) after = f;
+  }
+  // e un salto a sorpresa, lontano nel tempo
+  const others = journeyPool().filter(f => f.era !== fact.era && !visited.has(f.id));
+  const distant = others.filter(f => Math.abs(factYear(f) - y) >= 400);
+  const far = distant.length ? distant : others;
+  const surprise = far.length ? far[hashString(fact.id + (journey ? journey.trail.length : 0)) % far.length] : null;
+  return { theme, before, after, surprise };
+}
+
+function buildSteps(fact){
+  const steps = [{ type: 'warp' }, { type: 'arrive' }];
+  const chunks = storyChunks(fact.text);
+  chunks.forEach((c, i) => steps.push({ type: 'story', sentences: c, part: i, parts: chunks.length }));
+  const near = nearbyFacts(fact);
+  if (near.length) steps.push({ type: 'meanwhile', facts: near });
+  steps.push({ type: 'next', ...nextStops(fact) });
+  return steps;
+}
+
+function hopHtml(f, from, label){
+  const color = ERA_COLORS[f.era] || '#E9B95B';
+  label = label || String(f.year);
+  let delta = deltaLabel(from, f);
+  if (/circa/.test(label)) delta = delta.replace(/^circa /, '');
+  return `<li><button type="button" class="j-hop" data-hop="${f.id}" style="--hop-c:${color}">
+    <span class="j-hop-thumb">${sceneSvg(f)}</span>
+    <span class="j-hop-body"><span class="j-hop-meta">${escapeHtml(label)} · ${escapeHtml(delta)}</span>
+    <span class="j-hop-title">${escapeHtml(f.title)}</span></span>
+    ${nextIcon.replace('<svg ', '<svg class="j-hop-go" ')}
+  </button></li>`;
+}
+
+function yearHtml(y){
+  return y < 0 ? `${-y}<small>a.C.</small>` : String(y);
+}
+
+function setCamera(index){
+  const cam = CAMERA[Math.min(index, CAMERA.length - 1)];
+  const svg = jScene.lastElementChild;
+  if (!svg) return;
+  svg.style.setProperty('--kx', cam.kx);
+  svg.style.setProperty('--ky', cam.ky);
+  svg.style.setProperty('--ks', cam.ks);
+  // parallasse: i piani più vicini si spostano di più
+  [['l-far', 3], ['l-mid', 7], ['l-near', 14]].forEach(([cls, k]) => {
+    const g = svg.querySelector('.' + cls);
+    if (g) g.style.transform = `translateX(${(-cam.l * k + (index % 2 ? k : 0)).toFixed(0)}px)`;
+  });
+}
+
+function renderStep(dir = 1){
+  const { fact, steps, index } = journey;
+  const step = steps[index];
+  const color = ERA_COLORS[fact.era] || '#E9B95B';
+  journeyEl.style.setProperty('--era-c', color);
+  jProgress.innerHTML = steps.map((_, i) => `<i class="${i <= index ? 'done' : ''}"></i>`).join('');
+  jWhere.innerHTML = `<span class="era-dot"></span><span></span>`;
+  jWhere.lastElementChild.textContent = `${ERA_LABELS[fact.era] || ''} · ${fact.year}`;
+  journeyEl.classList.toggle('dim', step.type !== 'warp' && step.type !== 'arrive');
+  jPrev.disabled = index <= 1;
+  const last = index === steps.length - 1;
+  jNext.innerHTML = step.type === 'warp' ? 'Salta' + nextIcon
+    : last ? travelIcon + 'Torna al presente' : 'Avanti' + nextIcon;
+  jNext.setAttribute('aria-label', step.type === 'warp' ? 'Salta il viaggio' : last ? 'Torna al presente' : 'Tappa successiva');
+  setCamera(index);
+
+  const el = document.createElement('div');
+  el.className = 'j-step' + (dir < 0 ? ' back' : '');
+  const fromYear = factYear(fact);
+  if (step.type === 'warp'){
+    el.classList.add('j-warp-step');
+    el.innerHTML = `<p class="j-kicker">Viaggio nel tempo in corso</p>
+      <span class="j-counter" id="jCounter">${yearHtml(journey.fromYear)}</span>
+      <p class="j-dest"></p>`;
+    el.querySelector('.j-dest').textContent = `Destinazione: ${ERA_LABELS[fact.era] || ''}, ${fact.year}`;
+  } else if (step.type === 'arrive'){
+    const long = String(fact.year).length > 6;
+    el.innerHTML = `<p class="j-kicker">${/^[\dIVXLC]/.test(String(fact.year)) ? 'Benvenuto nel' : 'Sei arrivato'}</p>
+      <p class="j-year${long ? ' long' : ''}"></p>
+      <h2 class="j-title"></h2>
+      <p class="j-intro"></p>`;
+    el.querySelector('.j-year').textContent = fact.year;
+    el.querySelector('.j-title').textContent = fact.title;
+    el.querySelector('.j-intro').textContent = ERA_INTROS[fact.era] || '';
+  } else if (step.type === 'story'){
+    el.innerHTML = `<p class="j-kicker">${step.parts > 1 ? `Il racconto · ${step.part + 1} di ${step.parts}` : 'Il racconto'}</p><p class="j-story${step.part ? ' cont' : ''}"></p>`;
+    const p = el.querySelector('.j-story');
+    step.sentences.forEach((t, i) => {
+      const span = document.createElement('span');
+      span.className = 's';
+      span.style.animationDelay = (0.15 + i * 0.55) + 's';
+      span.textContent = t + ' ';
+      p.appendChild(span);
+    });
+  } else if (step.type === 'meanwhile'){
+    const close = step.facts.every(f => Math.abs(factYear(f) - fromYear) <= 60);
+    el.innerHTML = `<p class="j-kicker">${close ? 'Intanto, nello stesso periodo' : 'Più o meno in quei tempi'}</p>
+      <p class="j-sub">Tocca una curiosità per spostarti lì: il viaggio continua.</p>
+      <ul class="j-hops">${step.facts.map(f => hopHtml(f, fact)).join('')}</ul>`;
+  } else {
+    const themeName = step.theme ? THEME_LABELS[step.theme] : ERA_LABELS[fact.era];
+    let hops = '';
+    if (step.before) hops += hopHtml(step.before, fact, 'Indietro · ' + step.before.year);
+    if (step.after) hops += hopHtml(step.after, fact, 'Avanti · ' + step.after.year);
+    if (step.surprise) hops += hopHtml(step.surprise, fact, 'A sorpresa · ' + step.surprise.year);
+    const isSaved = saved.has(fact.id);
+    el.innerHTML = `<p class="j-kicker">Prossime fermate</p>
+      <p class="j-sub"></p>
+      <ul class="j-hops">${hops}</ul>
+      <div class="j-actions">
+        <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
+        <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
+        ${fact.wiki ? wikiLinkHtml(fact) : ''}
+      </div>
+      ${journey.trail.length > 1 ? '<p class="j-trail"></p>' : ''}`;
+    el.querySelector('.j-sub').textContent = `Sul filo «${themeName}», prima e dopo questa curiosità.`;
+    const trail = el.querySelector('.j-trail');
+    if (trail){
+      trail.innerHTML = 'Il tuo viaggio: ' + journey.trail.map(id => {
+        const f = findFact(id);
+        return f ? `<b>${escapeHtml(String(f.year))}</b>` : '';
+      }).filter(Boolean).join(' → ');
+    }
+  }
+  jStage.replaceChildren(el);
+}
+
+function runWarp(fromYear, toYear){
+  cancelAnimationFrame(journey.raf);
+  clearTimeout(journey.warpTimer);
+  journeyEl.classList.add('warping');
+  const distance = Math.abs(toYear - fromYear);
+  const duration = REDUCED_MOTION ? 300 : Math.min(2600, 1300 + Math.log10(distance + 1) * 380);
+  jMarker.style.transitionDuration = duration + 'ms';
+  jMarker.style.setProperty('--pos', timelinePos(toYear).toFixed(2) + '%');
+  jMarker.firstElementChild.textContent = formatYearNum(toYear);
+  const start = performance.now();
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const frame = (now) => {
+    const t = Math.min(1, (now - start) / duration);
+    let y = Math.round(fromYear + (toYear - fromYear) * ease(t));
+    if (y === 0) y = toYear < 0 ? -1 : 1;
+    const counter = document.getElementById('jCounter');
+    if (counter) counter.innerHTML = yearHtml(t >= 1 ? toYear : y);
+    if (t < 1){ journey.raf = requestAnimationFrame(frame); return; }
+    journeyEl.classList.remove('warping');
+    journey.warpTimer = setTimeout(() => { if (journey && journey.index === 0) goToStep(1); }, REDUCED_MOTION ? 200 : 650);
+  };
+  journey.raf = requestAnimationFrame(frame);
+}
+
+function stopWarp(){
+  if (!journey) return;
+  cancelAnimationFrame(journey.raf);
+  clearTimeout(journey.warpTimer);
+  journeyEl.classList.remove('warping');
+  jMarker.style.transitionDuration = '0.3s';
+}
+
+function goToStep(i){
+  if (!journey) return;
+  const n = journey.steps.length;
+  if (i >= n){ closeJourney(false); return; }
+  if (i < 1 || i === journey.index) return;
+  if (journey.index === 0) stopWarp();
+  const dir = i > journey.index ? 1 : -1;
+  journey.index = i;
+  renderStep(dir);
+}
+
+function setJourneyScene(fact){
+  const old = jScene.lastElementChild;
+  jScene.insertAdjacentHTML('beforeend', sceneSvg(fact));
+  if (old) old.remove();
+}
+
+const journeyInert = [];
+function openJourney(id, opener){
+  const fact = findFact(id);
+  if (!fact) return;
+  if (journey) closeJourney(true);
+  journey = { fact, steps: [], index: 0, trail: [fact.id], fromYear: NOW_YEAR, opener: opener || document.activeElement };
+  journey.steps = buildSteps(fact);
+  setJourneyScene(fact);
+  // il cerchio d'apertura parte dal pulsante toccato
+  if (opener && opener.getBoundingClientRect){
+    const r = opener.getBoundingClientRect();
+    journeyEl.style.setProperty('--ox', (r.left + r.width / 2) + 'px');
+    journeyEl.style.setProperty('--oy', (r.top + r.height / 2) + 'px');
+  }
+  jMarker.style.transitionDuration = '0s';
+  jMarker.style.setProperty('--pos', '100%');
+  journeyEl.hidden = false;
+  journeyEl.classList.add('opening');
+  // tutto il resto della pagina resta fermo sotto il viaggio
+  journeyInert.length = 0;
+  document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search').forEach(el => {
+    journeyInert.push([el, el.inert]);
+    el.inert = true;
+  });
+  history.pushState({ journey: true }, '');
+  markRead(fact.id);
+  renderStep();
+  void jMarker.offsetWidth; // la barra parte da "oggi"
+  runWarp(NOW_YEAR, factYear(fact));
+  jNext.focus({ preventScroll: true });
+}
+journeyEl.addEventListener('animationend', (e) => { if (e.target === journeyEl) journeyEl.classList.remove('opening'); });
+
+function travelTo(id){
+  const fact = findFact(id);
+  if (!journey || !fact) return;
+  stopWarp();
+  const from = factYear(journey.fact);
+  journey.fact = fact;
+  journey.trail.push(fact.id);
+  journey.fromYear = from;
+  journey.index = 0;
+  journey.steps = buildSteps(fact);
+  setJourneyScene(fact);
+  markRead(fact.id);
+  renderStep();
+  runWarp(from, factYear(fact));
+  jNext.focus({ preventScroll: true });
+}
+
+function closeJourney(fromPopState){
+  if (!journey) return false;
+  stopWarp();
+  const opener = journey.opener;
+  journey = null;
+  journeyEl.hidden = true;
+  journeyEl.classList.remove('warping', 'dim', 'opening');
+  jStage.replaceChildren();
+  journeyInert.forEach(([el, was]) => { el.inert = was; });
+  journeyInert.length = 0;
+  if (!fromPopState && history.state && history.state.journey) popOwnState();
+  if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+  return true;
+}
+
+jNext.addEventListener('click', () => {
+  if (!journey) return;
+  if (journey.index === 0){ goToStep(1); return; }
+  goToStep(journey.index + 1);
+});
+jPrev.addEventListener('click', () => { if (journey) goToStep(journey.index - 1); });
+jClose.addEventListener('click', () => closeJourney(false));
+jStage.addEventListener('click', (e) => {
+  const hop = e.target.closest('[data-hop]');
+  if (hop){ travelTo(hop.dataset.hop); return; }
+  const saveBtn = e.target.closest('.save');
+  if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
+  const shareBtn = e.target.closest('.share');
+  if (shareBtn){ openShareSheet(shareBtn.dataset.id, shareBtn); return; }
+});
+
+// tocchi e gesti: a destra avanti, a sinistra indietro, come le storie; si può anche trascinare
+let swipe = null;
+journeyEl.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('button, a')) return;
+  swipe = { x: e.clientX, y: e.clientY, t: Date.now() };
+});
+journeyEl.addEventListener('pointerup', (e) => {
+  if (!swipe || !journey) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  const quick = Date.now() - swipe.t < 500;
+  swipe = null;
+  if (e.target.closest('button, a')) return;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){
+    if (dx < 0) jNext.click(); else jPrev.click();
+  } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && quick){
+    if (e.clientX < window.innerWidth * 0.3 && journey.index > 1) jPrev.click();
+    else if (journey.index < journey.steps.length - 1) jNext.click();
+  }
+});
+journeyEl.addEventListener('pointercancel', () => { swipe = null; });
+journeyEl.addEventListener('keydown', (e) => {
+  if (!journey) return;
+  if (e.key === 'ArrowRight'){ e.preventDefault(); jNext.click(); }
+  else if (e.key === 'ArrowLeft'){ e.preventDefault(); jPrev.click(); }
+  else if (e.key === 'Tab'){
+    // il fuoco resta dentro il viaggio
+    const items = Array.from(journeyEl.querySelectorAll('button:not(:disabled), a[href]'));
+    const i = items.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0){ e.preventDefault(); items[items.length - 1].focus(); }
+    else if (!e.shiftKey && i === items.length - 1){ e.preventDefault(); items[0].focus(); }
+  }
+});
 
 // ---------- schermata preferiti ----------
 const favsEl = document.getElementById('favs');
@@ -1841,15 +2899,17 @@ function buildFavItem(fact, isSaved = true){
   const li = document.createElement('li');
   li.className = 'fav';
   li.dataset.id = fact.id;
-  li.style.setProperty('--era', ERA_COLORS[fact.era] || '#8C7A54');
+  li.style.setProperty('--era', ERA_COLORS[fact.era] || '#E9B95B');
   li.innerHTML = `
+    <button type="button" class="fav-thumb" data-id="" aria-label="Viaggia nel tempo">${sceneSvg(fact)}</button>
     <div class="fav-meta"><span class="fav-era"></span><span class="fav-year"></span></div>
     <h3 class="fav-title"></h3>
     <p class="fav-text" tabindex="0" role="button" aria-expanded="false"></p>
     ${wikiLinkHtml(fact)}
     <div class="fav-foot">
+      <button type="button" class="travel" data-id="">${travelIcon}<span>Viaggia</span></button>
       <button type="button" class="actionbtn save" data-id=""></button>
-      <button type="button" class="actionbtn share" data-id="">${shareIcon}<span>condividi</span></button>
+      <button type="button" class="actionbtn share" data-id="" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
     </div>`;
   li.querySelector('.fav-era').textContent = (ERA_LABELS[fact.era] || fact.era) +
     (fact.source === 'wikipedia' ? ' · Wikipedia' : '');
@@ -1896,19 +2956,27 @@ function closeFavs(fromPopState){
   favsEl.setAttribute('aria-hidden', 'true');
   feed.inert = false;
   progressTrackEl.inert = false;
-  if (!fromPopState && history.state && history.state.favs) history.back();
+  if (!fromPopState && history.state && history.state.favs) popOwnState();
   openFavsBtn.focus({ preventScroll: true });
 }
 
 openFavsBtn.addEventListener('click', openFavs);
 closeFavsBtn.addEventListener('click', () => closeFavs(false));
+// Ogni pannello aggiunge un passo alla cronologia, così il tasto indietro lo chiude.
+// Quando lo si chiude in altro modo quel passo si toglie con history.back(): il popstate
+// che ne segue va ignorato, altrimenti chiuderebbe anche il pannello sottostante.
+let ownPops = 0;
+function popOwnState(){ ownPops++; history.back(); }
 window.addEventListener('popstate', () => {
+  if (ownPops > 0){ ownPops--; return; }
   if (closeShareSheet(true)) return; // il tasto indietro chiude prima il menu di condivisione
+  if (closeJourney(true)) return;    // poi il viaggio, tornando dove si era
   closeFavs(true); closeSearch(true);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!shareSheet.hidden){ closeShareSheet(false); return; }
+  if (journey){ closeJourney(false); return; }
   if (favsOpen) closeFavs(false);
   if (searchOpen) closeSearch(false);
 });
@@ -2069,7 +3137,7 @@ function closeSearch(fromPopState){
   searchEl.setAttribute('aria-hidden', 'true');
   feed.inert = false;
   progressTrackEl.inert = false;
-  if (!fromPopState && history.state && history.state.search) history.back();
+  if (!fromPopState && history.state && history.state.search) popOwnState();
   openSearchBtn.focus({ preventScroll: true });
 }
 
@@ -2086,7 +3154,7 @@ setupCardList(searchList);
 
 function showLoadError(){
   const slide = document.createElement('section');
-  slide.className = 'slide in-view';
+  slide.className = 'slide message-slide in-view';
   slide.innerHTML = `
     <div class="card">
       <h2 class="title">Archivio non disponibile</h2>
