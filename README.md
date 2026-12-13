@@ -5,6 +5,7 @@
 - `facts.json` — le curiosità locali, una per riga (vedi sotto come aggiungerne)
 - `manifest.json` — rende l'app installabile come PWA
 - `sw.js` — service worker per funzionamento offline di base
+- `fonts/` — i caratteri dell'app (Fraunces, Lora, IBM Plex Mono), inclusi nella cartella così funzionano anche offline; sono sotto licenza SIL Open Font License, il testo è nei file `OFL-*.txt`
 - `icons/` — icone dell'app: `icon.svg` è il disegno originale, i PNG si rigenerano da lì con `node scripts/make_icons.js` (dopo `npm ci`)
 - `scripts/check_facts.py` — controlla la struttura di `facts.json`
 - `scripts/check_wiki_links.py` — verifica che le voci di Wikipedia indicate esistano
@@ -31,6 +32,8 @@ Le curiosità stanno in `facts.json`, un oggetto per riga:
 - **Viaggia nel…** (o un tocco sulla scena o sul titolo) fa partire il viaggio. Gli anni scorrono da oggi fino alla data della curiosità, mentre il segnalino si sposta sulla linea del tempo. Poi la curiosità si racconta a tappe, come le storie: tocco a destra o a sinistra, trascinamento, frecce della tastiera.
 - Le ultime tappe portano ad altre curiosità: *Intanto, nello stesso periodo* (le più vicine nel tempo) e *Prossime fermate* (prima e dopo sullo stesso tema, più un salto a sorpresa lontano nel tempo). Ogni salto è un nuovo viaggio e il percorso fatto resta segnato. Il tasto indietro, Esc o «Torna al presente» riportano dove si era.
 - Le tappe vengono solo dai dati di `facts.json` (testo, anno, epoca, temi): per una curiosità nuova non serve scrivere altro. Per la linea del tempo l'anno scritto («XVI sec.», «44 a.C.», «1914-1918») diventa un numero, il punto medio dell'intervallo. Le date scritte a parole («Guerra Fredda») stanno in `NAMED_YEARS`; se non si riconosce niente si usa il centro dell'epoca.
+- Il **passaporto del viaggiatore** (l'icona accanto alla ricerca) raccoglie un timbro per ogni epoca e tema visitati in un viaggio, che sale di livello a 10 e 25 curiosità, i contatori (viaggi, curiosità visitate, salto più lungo, anni percorsi) e una decina di traguardi, come «Tremila anni in un balzo». Propone anche un viaggio verso un'epoca o un tema mai visti. I dati restano sul telefono (`cronoteca-passport-v1`) e finiscono nel backup; importandolo si uniscono a quelli già presenti. I traguardi stanno in `ACHIEVEMENTS` in `index.html`.
+- Per restare leggero anche dopo centinaia di schede, il feed disegna la scena solo vicino allo schermo e la toglie quando la scheda è lontana; tornandoci la scena si ridisegna uguale.
 
 ## Link alle schede e aggiornamenti
 - Il tasto «condividi» chiede se mandare **testo e link** o un'**immagine**: la scena della curiosità con anno, titolo e testo, in formato verticale 1080×1350, adatta a chat e storie. Dove il telefono non accetta file da condividere (per esempio su molti computer), l'immagine viene scaricata.

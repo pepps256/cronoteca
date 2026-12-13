@@ -1,6 +1,6 @@
 // Cambia questo numero a ogni rilascio: alla prossima apertura il nuovo service worker
 // si installa, cancella la cache vecchia e i file aggiornati arrivano agli utenti.
-const CACHE_NAME = 'cronoteca-v6';
+const CACHE_NAME = 'cronoteca-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -10,7 +10,19 @@ const APP_SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png'
+  './icons/apple-touch-icon.png',
+  './fonts/fraunces-latin-ext.woff2',
+  './fonts/fraunces-latin.woff2',
+  './fonts/lora-italic-latin-ext.woff2',
+  './fonts/lora-italic-latin.woff2',
+  './fonts/lora-latin-ext.woff2',
+  './fonts/lora-latin.woff2',
+  './fonts/plexmono-400-latin-ext.woff2',
+  './fonts/plexmono-400-latin.woff2',
+  './fonts/plexmono-500-latin-ext.woff2',
+  './fonts/plexmono-500-latin.woff2',
+  './fonts/plexmono-600-latin-ext.woff2',
+  './fonts/plexmono-600-latin.woff2'
 ];
 
 self.addEventListener('install', (event) => {
