@@ -2854,7 +2854,12 @@ function quizPool(){
 // il testo della curiosità senza gli indizi sulla data: anni, secoli, numeri romani
 const QUIZ_MASK_I = new RegExp([
   "\\d[\\d.]*\\s*[ad]\\.\\s?C\\.",
-  "(?<![\\d.,])\\d{3,4}(?![\\d.,]\\d)",
+  // anni di quattro cifre (anche «1990-91»), ma non numeri come 1936,27 o 11 000
+  "(?<![\\d.,]|\\d[\\s\\u00A0\\u202F])\\d{4}(?:[-–]\\d{2,4})?(?!\\d)(?![.,]\\d)(?![\\s\\u00A0\\u202F]\\d{3}\\b)",
+  // tre cifre solo dove sembrano un anno: «nel 476», «dell'800», «il 711»
+  "(?<=(?:\\b(?:nel|del|dal|al|il|anno|verso|entro|tra|fra|e|dopo|prima)\\s|['’]))\\d{3}(?:[-–]\\d{2,3})?(?!\\d)(?![.,]\\d)",
+  // distanze nel tempo che permettono di fare il conto: «circa 500 anni prima di Colombo»
+  "(?<![\\d.,])\\d{2,4}(?=\\s+anni\\s+(?:prima|dopo|più\\s+tardi)\\b)",
   "\\b(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|\\w+esim)[oa]\\s+secol[oi]",
   "\\b(?:duecent|trecent|quattrocent|cinquecent|seicent|settecent|ottocent|novecent)\\w*",
   "\\banni\\s+(?:dieci|venti|trenta|quaranta|cinquanta|sessanta|settanta|ottanta|novanta)\\b",

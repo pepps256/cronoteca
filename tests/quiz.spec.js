@@ -185,8 +185,12 @@ test('nel testo da indovinare anni, secoli e numeri romani sono nascosti', async
       'Nel XIV secolo e nel Cinquecento, sotto Federico II',
       'Negli anni Venti e nel ventesimo secolo',
       'Tra 50.000 persone, 7 giorni e mille dubbi',
+      'Valeva 1936,27 lire, a 11 000 metri, congelava a 100 gradi',
+      'Creato nel 1990-91, circa 500 anni prima di Colombo, nell\'800 e il 711',
     ];
-    const pool = quizPool().filter(f => /(?<![\d.])\d{3,4}(?![\d.])|\b[IVX]{2,}\b|[ad]\.C\./.test(plain(maskedQuizText(f.text))));
+    // resta un anno se si vedono quattro cifre di fila, o tre cifre dopo «nel», «del», «il»…
+    const yearLike = /(?<![\d.,]|\d\s)\d{4}(?![\d.,]|\s\d{3})|\b(?:nel|del|dal|al|il)\s\d{3}\b|\b[IVX]{2,}\b|[ad]\.C\./;
+    const pool = quizPool().filter(f => yearLike.test(plain(maskedQuizText(f.text))));
     return { masked: cases.map(c => plain(maskedQuizText(c))), leaks: pool.map(f => f.id), escaped: maskedQuizText('<b>1500</b>') };
   });
   expect(out.masked[0]).toBe('Fondata nel •••• sul Palatino');
@@ -196,6 +200,8 @@ test('nel testo da indovinare anni, secoli e numeri romani sono nascosti', async
   // i numeri che non sono date restano
   expect(out.masked[4]).toContain('50.000');
   expect(out.masked[4]).toContain('7 giorni');
+  expect(out.masked[5]).toBe('Valeva 1936,27 lire, a 11 000 metri, congelava a 100 gradi');
+  expect(out.masked[6]).toBe('Creato nel ••••, circa •••• anni prima di Colombo, nell\'•••• e il ••••');
   expect(out.leaks).toEqual([]);
   expect(out.escaped).not.toContain('<b>');
 });
