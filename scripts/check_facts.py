@@ -16,7 +16,7 @@ import os
 import re
 import sys
 
-# Tenere allineati con ERA_LABELS e THEME_LABELS in index.html
+# Tenere allineati con ERA_LABELS e THEME_LABELS in app.js
 ERAS = {'antichita', 'medioevo', 'rinascimento', 'moderna', 'contemporanea'}
 THEMES = {'scienza', 'tecnologia', 'arte', 'cibo', 'guerre', 'politica',
           'religione', 'esplorazioni', 'economia', 'vita', 'miti'}
