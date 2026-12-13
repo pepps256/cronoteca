@@ -21,7 +21,7 @@ ERAS = {'antichita', 'medioevo', 'rinascimento', 'moderna', 'contemporanea'}
 THEMES = {'scienza', 'tecnologia', 'arte', 'cibo', 'guerre', 'politica',
           'religione', 'esplorazioni', 'economia', 'vita', 'miti'}
 REQUIRED = ('id', 'era', 'year', 'title', 'text')
-OPTIONAL = ('themes', 'wiki', 'day')
+OPTIONAL = ('themes', 'wiki', 'day', 'place')
 MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio',
           'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
 DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -191,6 +191,17 @@ def main(argv):
                     d = 1 if said.group(1) == '1°' else int(said.group(1))
                     if (MONTHS.index(said.group(2)) + 1, d) != (int(m.group(1)), int(m.group(2))):
                         report('error', f'{label}: "day" è {day} ma il testo dice «{said.group(0)}»', line, path)
+
+        # luogo: {"name": "Roma", "lat": 41.89, "lon": 12.49}, serve per la mappa
+        place = f.get('place')
+        if place is not None:
+            ok = (isinstance(place, dict) and set(place) == {'name', 'lat', 'lon'}
+                  and isinstance(place['name'], str) and place['name'].strip()
+                  and all(isinstance(place[k], (int, float)) and not isinstance(place[k], bool) for k in ('lat', 'lon')))
+            if not ok:
+                report('error', f'{label}: "place" deve essere {{"name": "Roma", "lat": 41.89, "lon": 12.49}}', line, path)
+            elif not (-90 <= place['lat'] <= 90 and -180 <= place['lon'] <= 180):
+                report('error', f'{label}: coordinate di "place" fuori scala (lat da -90 a 90, lon da -180 a 180)', line, path)
 
     if base:
         try:

@@ -25,6 +25,11 @@ test('feed, menu e pannelli', async ({ page }) => {
     await page.waitForTimeout(400);
     await expectNoViolations(page, panel);
     if (panel === '#explore'){
+      await page.click('#tabMap');
+      await expect(page.locator('#mapList .map-place').first()).toBeVisible();
+      await expectNoViolations(page, panel);
+      await page.locator('#mapList .map-place').first().click();
+      await expectNoViolations(page, panel);
       await page.click('#tabPaths');
       await expectNoViolations(page, panel);
     }

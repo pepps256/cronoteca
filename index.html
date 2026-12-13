@@ -62,7 +62,7 @@
     <button type="button" class="icon-btn" id="openSearch" aria-haspopup="dialog" aria-controls="search" aria-label="Cerca tra le curiosità">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     </button>
-    <button type="button" class="icon-btn" id="openExplore" aria-haspopup="dialog" aria-controls="explore" aria-label="Esplora: linea del tempo e percorsi">
+    <button type="button" class="icon-btn" id="openExplore" aria-haspopup="dialog" aria-controls="explore" aria-label="Esplora: linea del tempo, mappa e percorsi">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18"/><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="13" cy="12" r="2" fill="currentColor"/><path d="M18 7v10"/></svg>
     </button>
     <button type="button" class="icon-btn" id="openQuiz" aria-haspopup="dialog" aria-controls="quiz" aria-label="Gioca a Indovina l'anno">
@@ -127,6 +127,7 @@
       <h2 class="favs-title" id="exploreTitle">Esplora la storia</h2>
       <div class="ex-tabs" role="tablist" aria-label="Modi di esplorare">
         <button type="button" role="tab" id="tabTl" data-tab="tl" aria-controls="tlPanel" aria-selected="true">Linea del tempo</button>
+        <button type="button" role="tab" id="tabMap" data-tab="map" aria-controls="mapPanel" aria-selected="false" tabindex="-1">Mappa</button>
         <button type="button" role="tab" id="tabPaths" data-tab="paths" aria-controls="pathsPanel" aria-selected="false" tabindex="-1">Percorsi a tema</button>
       </div>
     </div>
@@ -148,6 +149,13 @@
       </div>
     </div>
     <div class="tl-list" id="tlList"></div>
+  </div>
+  <div class="ex-panel map-panel" id="mapPanel" role="tabpanel" aria-labelledby="tabMap" hidden>
+    <div class="map-top">
+      <div class="map-views" id="mapViews" role="group" aria-label="Zona della mappa"></div>
+      <div class="map-box" id="mapBox" aria-hidden="true"></div>
+    </div>
+    <div class="map-list" id="mapList"></div>
   </div>
   <div class="ex-panel pp-body" id="pathsPanel" role="tabpanel" aria-labelledby="tabPaths" hidden></div>
 </div>

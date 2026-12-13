@@ -319,6 +319,16 @@ button.counter{ pointer-events:auto; cursor:pointer; }
   font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;
   color:var(--accent);
 }
+.year-meta{ display:flex; align-items:center; flex-wrap:wrap; gap:2px 12px; margin:4px 0 -2px; min-height:24px; }
+.year-meta .year-day{ margin:0; }
+.place-chip{
+  display:inline-flex; align-items:center; gap:4px; min-height:24px; min-width:0; max-width:100%; padding:0; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.02em;
+  color:var(--muted); background:none; border:0; border-bottom:1px dotted var(--faint);
+}
+.place-chip span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.place-chip svg{ width:14px; height:14px; flex:none; color:var(--accent); }
+.place-chip:hover, .place-chip:focus-visible{ color:var(--text); }
 .title{
   font-family:'Fraunces', serif; font-weight:650;
   font-size:25px; line-height:1.18;
@@ -1056,6 +1066,51 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .path-go svg{ width:14px; height:14px; }
 .j-path-next .j-hop{ border-color:var(--gold-2); box-shadow:0 0 0 1px var(--gold-2), 0 8px 24px -10px var(--gold); }
 .j-kicker-2{ margin-top:18px; }
+
+/* ---------- esplora: mappa ---------- */
+.map-panel{ display:flex; flex-direction:column; }
+.map-top{ padding:12px 14px 10px; border-bottom:1px solid var(--faint); }
+.map-views{ display:flex; gap:6px; justify-content:center; margin-bottom:10px; }
+.map-views button{
+  cursor:pointer; border-radius:14px; padding:4px 11px; min-height:28px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted);
+  background:transparent; border:1px solid var(--faint);
+}
+.map-views button[aria-pressed="true"]{ color:var(--text); border-color:var(--accent); font-weight:600; }
+.map-box{
+  max-width:640px; margin:0 auto; aspect-ratio:16 / 10; max-height:40vh; border-radius:14px; overflow:hidden;
+  background:rgb(var(--ink) / 0.04); border:1px solid var(--faint); cursor:pointer;
+}
+.map-svg{ display:block; width:100%; height:100%; }
+.map-svg .land, .j-mini .land{ fill:rgb(var(--ink) / 0.2); stroke:rgb(var(--ink) / 0.32); stroke-width:0.06; }
+.map-dot{ fill:var(--c); fill-opacity:0.55; stroke:var(--bg); }
+.map-dot.v{ fill-opacity:0.9; }
+.map-dot.sel{ fill-opacity:1; stroke:var(--text); }
+.map-ring{ fill:none; stroke:var(--gold-2); }
+.map-list{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 14px calc(24px + var(--safe-bottom)); }
+.map-list > *{ max-width:560px; margin-left:auto; margin-right:auto; }
+.map-intro{ margin:0 auto 12px; font-size:13.5px; line-height:1.5; color:var(--muted); }
+.map-count{ display:block; margin-top:4px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--accent); }
+.map-places{ list-style:none; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+.map-place{
+  display:inline-flex; align-items:center; gap:7px; cursor:pointer; min-height:32px; padding:0 10px;
+  border-radius:16px; border:1px solid var(--faint); background:rgb(var(--ink) / 0.04); color:var(--text);
+  font-family:'Fraunces', serif; font-size:14px;
+}
+.map-place::before{ content:''; width:8px; height:8px; border-radius:50%; background:var(--c); flex:none; }
+.map-place-c{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--muted); }
+.map-place:hover, .map-place:focus-visible{ background:rgb(var(--ink) / 0.09); }
+.map-place-h{ display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; margin-bottom:10px; }
+.map-place-h .map-back{ flex-basis:100%; justify-content:flex-start; width:max-content; }
+.map-place-name{ margin:0; font-family:'Fraunces', serif; font-weight:650; font-size:20px; color:var(--accent); }
+.map-place-n{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); }
+.map-list .tl-rows{ margin-left:12px; }
+.j-place{ display:flex; align-items:center; gap:12px; margin-top:16px; }
+.j-mini{ width:112px; height:63px; flex:none; border-radius:10px; background:rgb(var(--ink) / 0.06); border:1px solid var(--faint); }
+.j-mini-pin{ fill:var(--accent); stroke:var(--bg); stroke-width:0.4; }
+.j-mini-ring{ fill:none; stroke:var(--accent); stroke-width:0.4; opacity:0.7; }
+.j-place-t{ font-family:'Fraunces', serif; font-size:16px; }
+.j-place-t .src-k{ margin-right:4px; }
 
 /* ---------- condivisione ---------- */
 .share-sheet{ position:fixed; inset:0; z-index:48; display:flex; align-items:flex-end; justify-content:center; }
