@@ -518,6 +518,22 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 }
 .tool-btn svg{ width:13px; height:13px; }
 .tool-btn:active{ transform:scale(0.95); }
+.backup-dialog{
+  width:min(92vw, 420px); padding:18px; border-radius:18px;
+  background:rgba(24,20,32,0.98); color:var(--text); border:1px solid var(--faint);
+  box-shadow:0 18px 40px rgba(0,0,0,0.6);
+}
+.backup-dialog::backdrop{ background:rgba(8,6,12,0.6); }
+.backup-title{ margin:0 0 6px; font-family:'Fraunces', serif; font-weight:650; font-size:19px; }
+.backup-note{ margin:0 0 12px; font-size:14px; line-height:1.5; color:var(--muted); }
+.backup-text{
+  width:100%; resize:vertical; padding:10px; border-radius:12px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; line-height:1.4;
+  color:var(--text); background:rgba(244,236,221,0.06); border:1px solid var(--faint);
+}
+.backup-actions{ display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.backup-actions [hidden]{ display:none; }
+.backup-main{ background:var(--gold-2); color:#14111A; border-color:var(--gold-2); font-weight:600; }
 .favs-hint{ flex-basis:100%; margin:2px 0 0; font-family:'IBM Plex Mono', monospace; font-size:10px; line-height:1.5; color:rgba(244,236,221,0.5); }
 
 /* ---------- passaporto ---------- */
@@ -1074,6 +1090,16 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Importa backup
     </button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <dialog class="backup-dialog" id="backupDialog" aria-labelledby="backupTitle">
+      <h2 class="backup-title" id="backupTitle"></h2>
+      <p class="backup-note" id="backupNote"></p>
+      <textarea class="backup-text" id="backupText" rows="7" spellcheck="false" aria-labelledby="backupTitle"></textarea>
+      <div class="backup-actions">
+        <button type="button" class="tool-btn" id="backupFile" hidden>Scegli un file</button>
+        <button type="button" class="tool-btn" id="backupClose">Chiudi</button>
+        <button type="button" class="tool-btn backup-main" id="backupMain"></button>
+      </div>
+    </dialog>
     <p class="favs-hint">Il backup contiene le schede salvate, quelle già lette e il passaporto: serve per non perderle se cancelli i dati del browser o cambi telefono.</p>
   </div>
   <ul class="favs-list" id="favsList"></ul>
@@ -2790,6 +2816,10 @@ async function shareFactImage(id){
       // altrimenti si scarica, come sotto
     }
   }
+  if (EMBEDDED){
+    showToast('Qui non si possono scaricare immagini: apri Cronoteca nel browser o installata per salvarla');
+    return;
+  }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url; a.download = file.name;
@@ -3428,6 +3458,7 @@ window.addEventListener('popstate', () => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
+  if (backupDialog.open) return; // la finestra del backup si chiude da sola, il resto resta
   if (!shareSheet.hidden){ closeShareSheet(false); return; }
   if (journey){ closeJourney(false); return; }
   if (quiz){ closeQuiz(false); return; }
@@ -4549,7 +4580,10 @@ function exportBackup(){
     app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(),
     saved: savedList(), read: Array.from(readIds), passport: passportForBackup(), quiz: quizStats
   };
-  const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
+  const json = JSON.stringify(data, null, 1);
+  // dentro un'altra pagina (come l'anteprima su claude.ai) il browser può non permettere di scaricare file
+  if (EMBEDDED){ openBackupDialog('export', json); return; }
+  const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -4585,8 +4619,11 @@ function importBackupData(data){
 }
 
 async function importBackup(file){
+  return importBackupText(await file.text());
+}
+function importBackupText(text){
   try {
-    const { added, readAdded, tripsAdded } = importBackupData(JSON.parse(await file.text()));
+    const { added, readAdded, tripsAdded } = importBackupData(JSON.parse(text));
     updateCounter();
     document.querySelectorAll('.save[data-id]').forEach(btn => setSaveButtonState(btn, saved.has(btn.dataset.id)));
     if (favsOpen) renderFavs();
@@ -4594,14 +4631,56 @@ async function importBackup(file){
     else if (!added && !readAdded) showToast('Passaporto aggiornato dal backup');
     else showToast(`Importate ${added === 1 ? '1 scheda salvata' : added + ' schede salvate'}` +
       (readAdded ? ` e ${readAdded} lette` : ''));
+    return true;
   } catch (e) {
-    console.error('Backup non importato', e);
-    showToast('File non valido: scegli un backup di Cronoteca');
+    console.warn('Backup non importato', e);
+    showToast('Backup non valido: serve quello esportato da Cronoteca');
+    return false;
   }
 }
 
+// ---------- backup come testo, quando i file non si possono scaricare ----------
+const EMBEDDED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+const backupDialog = document.getElementById('backupDialog');
+const backupText = document.getElementById('backupText');
+const backupMain = document.getElementById('backupMain');
+let backupMode = 'export';
+function openBackupDialog(mode, json){
+  backupMode = mode;
+  const exporting = mode === 'export';
+  document.getElementById('backupTitle').textContent = exporting ? 'Backup come testo' : 'Importa un backup';
+  document.getElementById('backupNote').textContent = exporting
+    ? 'Qui il browser non permette di scaricare file. Copia questo testo e conservalo (per esempio in una nota o in un file .json): con «Importa backup» lo rimetti al suo posto.'
+    : 'Incolla qui il testo di un backup di Cronoteca, oppure scegli il file.';
+  backupText.value = exporting ? json : '';
+  backupText.readOnly = exporting;
+  backupMain.textContent = exporting ? 'Copia' : 'Importa';
+  document.getElementById('backupFile').hidden = exporting;
+  backupDialog.showModal();
+  if (exporting){ backupText.focus(); backupText.select(); backupText.scrollTop = 0; } else backupText.focus();
+}
+backupMain.addEventListener('click', async () => {
+  if (backupMode === 'export'){
+    try {
+      await navigator.clipboard.writeText(backupText.value);
+      showToast('Backup copiato');
+      backupDialog.close();
+    } catch (e) {
+      // anche gli appunti possono essere bloccati: il testo resta selezionato da copiare a mano
+      backupText.focus(); backupText.select();
+      showToast('Non riesco a copiare: il testo è selezionato, copialo tu');
+    }
+  } else if (backupText.value.trim()){
+    if (importBackupText(backupText.value)) backupDialog.close();
+  }
+});
+document.getElementById('backupClose').addEventListener('click', () => backupDialog.close());
+document.getElementById('backupFile').addEventListener('click', () => { backupDialog.close(); importFile.click(); });
+
 document.getElementById('exportBackup').addEventListener('click', exportBackup);
-document.getElementById('importBackup').addEventListener('click', () => importFile.click());
+document.getElementById('importBackup').addEventListener('click', () => {
+  if (EMBEDDED) openBackupDialog('import'); else importFile.click();
+});
 importFile.addEventListener('change', () => {
   const file = importFile.files && importFile.files[0];
   importFile.value = ''; // così si può reimportare lo stesso file
