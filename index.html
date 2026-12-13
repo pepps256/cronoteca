@@ -838,7 +838,13 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .q-lead{ margin:0 0 12px; font-size:17px; line-height:1.6; color:var(--text); }
 .q-note{ margin:0; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); }
 .q-diff{ margin:6px 0 0; font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--gold-2); }
-.q-text{ margin:0; font-size:16px; line-height:1.6; color:var(--muted); }
+.q-text{ margin:0; font-size:16px; line-height:1.6; color:rgba(244,236,221,0.82); text-shadow:0 1px 10px rgba(13,11,18,0.9); }
+.q-text-guess{ margin:0 0 12px; font-size:15px; line-height:1.55; }
+.q-mask{
+  display:inline-block; padding:0 5px; border-radius:6px; line-height:1.3;
+  font-family:'IBM Plex Mono', monospace; font-size:0.8em; letter-spacing:0.1em;
+  color:var(--gold-2); background:rgba(232,196,122,0.16); vertical-align:0.05em;
+}
 .q-of{ margin:6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--gold-2); }
 .q-recap{ list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:8px; }
 .q-recap li{ display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; }
@@ -3734,6 +3740,33 @@ function quizPool(){
       !/\d/.test(f.title) && !/\b[IVXLC]{2,}\b/.test(f.title);
   });
 }
+// il testo della curiosità senza gli indizi sulla data: anni, secoli, numeri romani
+const QUIZ_MASK_I = new RegExp([
+  "\\d[\\d.]*\\s*[ad]\\.\\s?C\\.",
+  "(?<![\\d.,])\\d{3,4}(?![\\d.,]\\d)",
+  "\\b(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|\\w+esim)[oa]\\s+secol[oi]",
+  "\\b(?:duecent|trecent|quattrocent|cinquecent|seicent|settecent|ottocent|novecent)\\w*",
+  "\\banni\\s+(?:dieci|venti|trenta|quaranta|cinquanta|sessanta|settanta|ottanta|novanta)\\b",
+  "['’]\\d{2}\\b"
+].join('|'), 'gi');
+const QUIZ_MASK_R = /\b[IVXL]+\s+(?:secol[oi]|sec\.)|\b[IVXL]{2,}\b|\b[ad]\.\s?C\./g;
+function maskedQuizText(text){
+  const ranges = [];
+  for (const re of [QUIZ_MASK_I, QUIZ_MASK_R]){
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(text))) ranges.push([m.index, m.index + m[0].length]);
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  let html = '', at = 0;
+  for (const [a, b] of ranges){
+    if (b <= at) continue;
+    html += escapeHtml(text.slice(at, a)) +
+      `<span class="q-mask"><span aria-hidden="true">••••</span><span class="sr-only">data nascosta</span></span>`;
+    at = b;
+  }
+  return html + escapeHtml(text.slice(at));
+}
 function pickQuizFacts(rand){
   const pool = quizPool();
   const eras = Object.keys(ERA_LABELS);
@@ -3880,7 +3913,7 @@ function renderQuiz(){
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
   qWhere.textContent = quiz.mode === 'daily' ? 'Indovina l\'anno · sfida di oggi' : 'Indovina l\'anno · partita libera';
-  quizEl.classList.toggle('dim', phase !== 'guess');
+  quizEl.classList.add('dim');
   const pool = quizPool();
   const sceneFact = round ? round.fact : (quiz.rounds[quiz.rounds.length - 1] || {}).fact ||
     pool[hashString(dateKey(new Date())) % pool.length];
@@ -3921,6 +3954,7 @@ function renderQuizGuess(round){
   qStage.innerHTML = `<div class="j-step">
     <p class="j-kicker">Curiosità ${quiz.index + 1} di ${quiz.rounds.length} · ${escapeHtml(ERA_LABELS[fact.era])}${themes ? ' · ' + escapeHtml(themes) : ''}</p>
     <h2 class="j-title">${escapeHtml(fact.title)}</h2>
+    <p class="q-text q-text-guess">${maskedQuizText(fact.text)}</p>
     <p class="q-ask">${wide ? 'Quando? Qui la data è un periodo: va bene qualsiasi anno al suo interno.' : 'In che anno?'}</p>
     <p class="j-year q-guess-year" id="qGuessYear" aria-hidden="true"></p>
   </div>`;

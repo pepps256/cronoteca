@@ -22,10 +22,11 @@ test('la sfida di oggi: cinque curiosità, una per epoca, uguali a ogni apertura
   expect(new Set(rounds.map(r => r.era)).size).toBe(5);
   // il titolo non deve suggerire l'anno
   rounds.forEach(r => expect(r.title).not.toMatch(/\d/));
-  // si vede il titolo, non l'anno né il testo
+  // si vedono titolo e testo, ma non l'anno
   await expect(quizEl.locator('.j-title')).toHaveText(rounds[0].title);
   const fact = await page.evaluate(id => findFact(id), rounds[0].id);
-  await expect(quizEl.locator('.q-text')).toHaveCount(0);
+  await expect(quizEl.locator('.q-text')).toBeVisible();
+  await expect(quizEl.locator('.q-text')).not.toContainText(fact.year);
   await expect(quizEl.locator('.j-kicker')).not.toContainText(fact.year);
 
   // riaprendo, la sfida è la stessa
@@ -172,4 +173,29 @@ test('i punteggi del gioco finiscono nel backup e si uniscono', async ({ page })
   });
   expect(merged).toMatchObject({ games: 5, best: 2500, exact: 4, streak: 1, bestStreak: 2, lastDaily: '2026-03-10' });
   expect(merged.best_extra).toBeUndefined();
+});
+
+test('nel testo da indovinare anni, secoli e numeri romani sono nascosti', async ({ page }) => {
+  await openApp(page);
+  const out = await page.evaluate(() => {
+    const plain = html => { const d = document.createElement('div'); d.innerHTML = html; d.querySelectorAll('.sr-only').forEach(e => e.remove()); return d.textContent; };
+    const cases = [
+      'Fondata nel 753 a.C. sul Palatino',
+      'Venduta dal 1886 in farmacia',
+      'Nel XIV secolo e nel Cinquecento, sotto Federico II',
+      'Negli anni Venti e nel ventesimo secolo',
+      'Tra 50.000 persone, 7 giorni e mille dubbi',
+    ];
+    const pool = quizPool().filter(f => /(?<![\d.])\d{3,4}(?![\d.])|\b[IVX]{2,}\b|[ad]\.C\./.test(plain(maskedQuizText(f.text))));
+    return { masked: cases.map(c => plain(maskedQuizText(c))), leaks: pool.map(f => f.id), escaped: maskedQuizText('<b>1500</b>') };
+  });
+  expect(out.masked[0]).toBe('Fondata nel •••• sul Palatino');
+  expect(out.masked[1]).toBe('Venduta dal •••• in farmacia');
+  expect(out.masked[2]).toBe('Nel •••• e nel ••••, sotto Federico ••••');
+  expect(out.masked[3]).toBe('Negli •••• e nel ••••');
+  // i numeri che non sono date restano
+  expect(out.masked[4]).toContain('50.000');
+  expect(out.masked[4]).toContain('7 giorni');
+  expect(out.leaks).toEqual([]);
+  expect(out.escaped).not.toContain('<b>');
 });
