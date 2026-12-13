@@ -490,6 +490,26 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
 }
 .search .favs-list{ padding-top:12px; }
 
+/* avviso di nuova versione */
+.update-bar{
+  position:fixed; left:50%; bottom:calc(18px + env(safe-area-inset-bottom)); z-index:45;
+  transform:translateX(-50%);
+  width:calc(100% - 32px); max-width:420px;
+  display:flex; align-items:center; gap:10px;
+  padding:10px 10px 10px 16px;
+  background:#EDE6D6; color:#2B2620;
+  border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,0.5);
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; line-height:1.4;
+}
+.update-bar[hidden]{ display:none; }
+.update-bar .update-text{ flex:1; }
+.update-bar button{
+  border:0; cursor:pointer; font:inherit; border-radius:20px;
+}
+.update-bar .update-now{ background:#2B2620; color:#EDE6D6; padding:8px 14px; font-weight:600; }
+.update-bar .update-later{ background:transparent; color:#6B5F4E; padding:8px; font-size:16px; line-height:1; }
+.update-bar button:focus-visible{ outline:2px solid #8B3A3A; outline-offset:2px; }
+
 /* toast */
 .toast{
   position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(10px);
@@ -575,6 +595,12 @@ a.wiki-source:focus-visible{ outline:2px solid var(--brass); outline-offset:2px;
   </div>
   <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
   <ul class="favs-list" id="searchList"></ul>
+</div>
+
+<div class="update-bar" id="updateBar" role="status" aria-live="polite" hidden>
+  <span class="update-text">È disponibile una nuova versione di Cronoteca</span>
+  <button type="button" class="update-now" id="updateNow">Aggiorna</button>
+  <button type="button" class="update-later" id="updateLater" aria-label="Più tardi">✕</button>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite">Copiato negli appunti</div>
@@ -1200,6 +1226,70 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('.topbar-left')) MENUS.forEach(m => closeMenu(m, false));
 });
 
+// ---------- scheda arrivata da un link condiviso (?scheda=f-123) ----------
+// Chi apre il link trova quella curiosità in cima al feed, con un'etichetta che lo spiega.
+// Le schede di Wikipedia si ricostruiscono dal loro id (giorno, anno, posizione), se nel
+// frattempo Wikipedia non ha cambiato l'elenco di quel giorno.
+const SHARED_PARAM = 'scheda';
+const sharedId = new URLSearchParams(location.search).get(SHARED_PARAM);
+let sharedFact = null;
+
+async function loadSharedWikiFact(id){
+  const m = /^wiki-(\d\d)(\d\d)-/.exec(id);
+  if (!m || !wikiEnabled) return null;
+  try {
+    const day = await fetchWikiDay(Number(m[1]), Number(m[2]));
+    return day.find(f => f.id === id) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildSharedSlide(fact){
+  const slide = buildSlide(fact, 1);
+  slide.classList.add('shared-slide');
+  const badge = document.createElement('div');
+  badge.className = 'today-badge';
+  badge.innerHTML = '<span>Curiosità condivisa con te</span>';
+  const card = slide.querySelector('.card');
+  card.insertBefore(badge, card.querySelector('.head-row'));
+  return slide;
+}
+
+// mette una scheda in cima al feed; quella condivisa resta sempre la prima
+function pinSlide(slide){
+  const shared = feed.querySelector('.shared-slide');
+  const before = shared && shared !== slide ? shared.nextElementSibling : feed.firstElementChild;
+  if (before === feed.firstElementChild){
+    const hint = before && before.querySelector('.hint');
+    if (hint) slide.appendChild(hint); // il suggerimento "scorri" resta sulla prima scheda
+  }
+  feed.insertBefore(slide, before);
+  if (slide === feed.firstElementChild) feed.scrollTop = 0; // il browser terrebbe ferma la scheda che si stava guardando
+  viewObserver.observe(slide);
+  updateProgressOnScroll();
+}
+
+async function showSharedFact(){
+  if (!sharedId) return;
+  // il parametro si toglie dall'indirizzo: ricaricando si torna al feed normale
+  history.replaceState(history.state, '', location.pathname + location.hash);
+  sharedFact = ALL_SEEDS.find(f => f.id === sharedId) || null;
+  if (sharedFact){
+    // non deve ricomparire più avanti nello stesso feed
+    FACTS = FACTS.filter(f => f.id !== sharedId);
+    SEEN_FACTS = SEEN_FACTS.filter(f => f.id !== sharedId);
+  } else {
+    sharedFact = await loadSharedWikiFact(sharedId);
+  }
+  if (!sharedFact){
+    showToast('La curiosità condivisa non è più disponibile');
+    return;
+  }
+  if (currentEra || currentTheme || feed.scrollTop > 5) return;
+  pinSlide(buildSharedSlide(sharedFact));
+}
+
 // ---------- oggi nella storia ----------
 // In cima al feed, una scheda con un fatto accaduto in questo giorno, presa da Wikipedia.
 // Compare solo senza filtri e solo se si è ancora in cima (non sposta chi sta già leggendo).
@@ -1230,15 +1320,10 @@ function buildTodaySlide(fact){
 
 function showTodaySlide(){
   if (!todayFacts.length || currentEra || currentTheme) return;
-  if (feed.querySelector('.today-slide') || !feed.firstElementChild || feed.scrollTop > 5) return;
-  const slide = buildTodaySlide(todayFacts[todayIdx]);
-  const first = feed.firstElementChild;
-  const hint = first.querySelector('.hint');
-  if (hint) slide.appendChild(hint); // il suggerimento "scorri" resta sulla prima scheda
-  feed.insertBefore(slide, first);
-  feed.scrollTop = 0; // il browser terrebbe ferma la scheda che si stava guardando: si torna in cima
-  viewObserver.observe(slide);
-  updateProgressOnScroll();
+  if (feed.querySelector('.today-slide') || !feed.firstElementChild) return;
+  // sotto una scheda condivisa si può sempre aggiungere; in cima solo se non si sta già leggendo
+  if (!feed.querySelector('.shared-slide') && feed.scrollTop > 5) return;
+  pinSlide(buildTodaySlide(todayFacts[todayIdx]));
 }
 
 function nextToday(){
@@ -1363,7 +1448,8 @@ const favsShown = new Map();
 
 function findFact(id){
   return saved.get(id) || favsShown.get(id) || FACTS.find(f => f.id === id) || SEEN_FACTS.find(f => f.id === id) ||
-    todayFacts.find(f => f.id === id) || ALL_SEEDS.find(f => f.id === id);
+    todayFacts.find(f => f.id === id) || ALL_SEEDS.find(f => f.id === id) ||
+    (sharedFact && sharedFact.id === id ? sharedFact : undefined);
 }
 
 function setSaveButtonState(btn, isSaved){
@@ -1400,13 +1486,18 @@ function copyToClipboard(text){
 
 // Sul telefono apre il menu di condivisione del sistema (WhatsApp, Messaggi, ecc.);
 // dove non c'è, o se il sistema lo rifiuta, copia il testo negli appunti.
+function factUrl(id){
+  return location.origin + location.pathname + '?' + SHARED_PARAM + '=' + encodeURIComponent(id);
+}
+
 function shareFact(id){
   const fact = findFact(id);
   if (!fact) return;
   const text = `${fact.title} (${fact.year}) — ${fact.text}`;
   const data = { title: fact.title, text };
-  // il link all'app solo se è aperta direttamente da un indirizzo web (non da file né dentro un riquadro)
-  if (/^https?:$/.test(location.protocol) && window.top === window) data.url = location.origin + location.pathname;
+  // il link solo se l'app è aperta direttamente da un indirizzo web (non da file né dentro un riquadro):
+  // porta proprio a questa scheda, che chi lo apre trova in cima al feed
+  if (/^https?:$/.test(location.protocol) && window.top === window) data.url = factUrl(fact.id);
   const fullText = data.url ? `${text}\n\nDa Cronoteca: ${data.url}` : text;
 
   if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))){
@@ -1632,7 +1723,7 @@ function normalizeText(str){
 function searchPool(){
   // l'archivio completo più le schede di Wikipedia già arrivate in questa visita
   const seen = new Set();
-  return ALL_SEEDS.concat(FACTS, todayFacts).filter(f => !seen.has(f.id) && seen.add(f.id));
+  return ALL_SEEDS.concat(FACTS, todayFacts, sharedFact ? [sharedFact] : []).filter(f => !seen.has(f.id) && seen.add(f.id));
 }
 function runSearch(){
   const q = normalizeText(searchInput.value.trim());
@@ -1712,6 +1803,74 @@ function showLoadError(){
   slide.querySelector('#retryLoad').addEventListener('click', () => location.reload());
 }
 
+// ---------- avviso di nuova versione ----------
+// L'app installata sul telefono può restare aperta per giorni. Ogni tanto (al ritorno
+// sull'app e ogni mezz'ora) si scarica di nuovo la pagina e la si confronta con quella
+// in uso: se è cambiata compare l'invito ad aggiornare.
+const UPDATE_CHECK_EVERY = 30 * 60 * 1000;
+const updateBar = document.getElementById('updateBar');
+let pageFingerprint = null;
+let lastUpdateCheck = 0;
+let updateFound = false;
+
+function fingerprint(text){
+  let h = 2166136261; // FNV-1a: basta a capire se il file è cambiato
+  for (let i = 0; i < text.length; i++){
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16) + ':' + text.length;
+}
+const PAGE_URL = location.pathname; // senza ?scheda=…
+
+async function fetchPageFingerprint(){
+  // Accept: text/html perché il service worker la tratti come pagina (prima la rete) e non
+  // la serva dalla propria cache, dove c'è proprio la versione in uso
+  const res = await fetch(PAGE_URL, { cache: 'no-store', headers: { Accept: 'text/html' } });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  return fingerprint(await res.text());
+}
+
+// la versione in uso: quella appena scaricata dalla rete, oppure, se si è partiti senza
+// rete, la copia nella cache del service worker da cui è stata caricata la pagina
+async function initUpdateCheck(){
+  if (!/^https?:$/.test(location.protocol)) return;
+  try {
+    pageFingerprint = await fetchPageFingerprint();
+  } catch (e) {
+    try {
+      const cached = window.caches && await caches.match(PAGE_URL, { ignoreSearch: true });
+      if (cached) pageFingerprint = fingerprint(await cached.text());
+    } catch (err) { /* niente cache: si riprova più tardi */ }
+  }
+  lastUpdateCheck = Date.now();
+  setInterval(() => { if (document.visibilityState === 'visible') checkForUpdate(); }, UPDATE_CHECK_EVERY);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - lastUpdateCheck > 5 * 60 * 1000) checkForUpdate();
+  });
+}
+
+async function checkForUpdate(){
+  if (updateFound) return false;
+  lastUpdateCheck = Date.now();
+  let current;
+  try {
+    current = await fetchPageFingerprint();
+  } catch (e) {
+    return false; // offline: si riprova al prossimo giro
+  }
+  if (!pageFingerprint){ pageFingerprint = current; return false; }
+  if (current === pageFingerprint) return false;
+  updateFound = true;
+  updateBar.hidden = false;
+  return true;
+}
+
+document.getElementById('updateNow').addEventListener('click', () => location.reload());
+document.getElementById('updateLater').addEventListener('click', () => {
+  updateBar.hidden = true; // ricompare solo alla prossima apertura dell'app
+});
+
 // ---------- init ----------
 (async function init(){
   wikiQueue = buildWikiQueue();
@@ -1757,7 +1916,9 @@ function showLoadError(){
     }
   }
   renderNextBatch();
+  await showSharedFact();
   todayReady.then(showTodaySlide);
+  initUpdateCheck();
 
   if ('serviceWorker' in navigator){
     navigator.serviceWorker.register('sw.js').catch(() => {

@@ -14,6 +14,7 @@ test('apre il menu di condivisione del telefono', async ({ page }) => {
   expect(shared).toHaveLength(1);
   expect(shared[0].title).toBe(fact.title);
   expect(shared[0].text).toContain(fact.text);
+  expect(new URL(shared[0].url).searchParams.get('scheda')).toBe(id);
 });
 
 test('senza menu di condivisione copia negli appunti', async ({ page }) => {
