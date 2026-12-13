@@ -1,0 +1,68 @@
+const { test, expect, openApp } = require('./fixtures');
+const AxeBuilder = require('@axe-core/playwright').default;
+
+// Controllo automatico di accessibilità (axe-core): regole WCAG 2.1 A e AA e buone pratiche
+async function expectNoViolations(page, include){
+  let axe = new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']);
+  if (include) axe = axe.include(include);
+  const { violations } = await axe.analyze();
+  const summary = violations.map(v => `${v.id} (${v.impact}): ${v.help} → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' ; ')}`);
+  expect(summary).toEqual([]);
+}
+
+test('feed, menu e pannelli', async ({ page }) => {
+  await openApp(page);
+  await page.waitForTimeout(600); // le schede entrano con una dissolvenza
+  await expectNoViolations(page);
+  for (const [btn, panel] of [['#openSearch', '#search'], ['#openFavs', '#favs'], ['#openPassport', '#passport'], ['#openExplore', '#explore']]){
+    await page.click(btn);
+    await expect(page.locator(panel)).toBeVisible();
+    await page.waitForTimeout(400);
+    await expectNoViolations(page, panel);
+    if (panel === '#explore'){
+      await page.click('#tabPaths');
+      await expectNoViolations(page, panel);
+    }
+    await page.keyboard.press('Escape');
+    await expect(page.locator(panel)).toBeHidden();
+  }
+});
+
+test('gioco e viaggio nel tempo', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  await page.waitForTimeout(600);
+  await expectNoViolations(page, '#quiz');
+  await page.click('[data-q="free"]');
+  await page.waitForTimeout(700);
+  await expectNoViolations(page, '#quiz');
+  await page.click('#qConfirm');
+  await page.waitForTimeout(700);
+  await expectNoViolations(page, '#quiz');
+  await page.click('#qClose');
+
+  const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
+  await page.click(`#feed .travel[data-id="${id}"]`);
+  await expect(page.locator('#journey .j-year')).toBeVisible({ timeout: 8000 });
+  await page.waitForTimeout(600);
+  await expectNoViolations(page, '#journey');
+  // fino alle tappe collegate
+  for (let i = 0; i < 8 && !(await page.locator('#journey .j-hop').count()); i++) await page.click('#jNext');
+  await page.waitForTimeout(600);
+  await expectNoViolations(page, '#journey');
+});
+
+test.describe('con «riduci animazioni»', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('il salto nel tempo è quasi immediato e le scene restano ferme', async ({ page }) => {
+    await openApp(page);
+    // le animazioni delle scene durano un istante e poi restano ferme
+    await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#feed .slide.in-view .scene-svg *')]
+      .flatMap(e => e.getAnimations()).filter(a => a.playState === 'running').length)).toBe(0);
+    const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
+    const t0 = Date.now();
+    await page.click(`#feed .travel[data-id="${id}"]`);
+    await expect(page.locator('#journey .j-year')).toBeVisible();
+    expect(Date.now() - t0).toBeLessThan(1500);
+  });
+});

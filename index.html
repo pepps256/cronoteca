@@ -106,7 +106,7 @@ body:has(#journey:not([hidden])) .travel::after, body:has(#quiz:not([hidden])) .
   pointer-events:none;
 }
 .brand{
-  display:flex; align-items:center; gap:8px;
+  display:flex; align-items:center; gap:8px; margin:0;
   font-family:'Fraunces', serif; font-weight:700; font-size:17px; letter-spacing:0.01em;
   color:var(--text);
   text-shadow:0 1px 8px rgba(0,0,0,0.5);
@@ -1012,12 +1012,12 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 </head>
 <body>
 
-<div class="topbar">
+<header class="topbar">
   <div class="topbar-left">
-    <div class="brand">
+    <h1 class="brand">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>
       Cronoteca
-    </div>
+    </h1>
     <div class="filters">
       <button type="button" class="era-filter" id="eraFilter" aria-haspopup="true" aria-expanded="false" aria-controls="eraMenu">
         <span class="era-dot all" id="eraFilterDot" aria-hidden="true"></span>
@@ -1048,13 +1048,13 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
     </button>
     <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText"><span class="cnt-n">0</span><span class="cnt-w"> salvate</span></span></button>
   </div>
-</div>
+</header>
 
 <div class="progress-track" id="progressTrack">
   <div class="progress-thumb" id="progressThumb"></div>
 </div>
 
-<div class="feed" id="feed"></div>
+<main class="feed" id="feed" aria-label="Curiosità"></main>
 
 <div class="favs" id="favs" role="dialog" aria-modal="true" aria-labelledby="favsTitle" aria-hidden="true">
   <div class="favs-head">
@@ -3043,7 +3043,7 @@ function renderStep(dir = 1){
   const last = index === steps.length - 1;
   jNext.innerHTML = step.type === 'warp' ? 'Salta' + nextIcon
     : last ? travelIcon + 'Torna al presente' : 'Avanti' + nextIcon;
-  jNext.setAttribute('aria-label', step.type === 'warp' ? 'Salta il viaggio' : last ? 'Torna al presente' : 'Tappa successiva');
+  jNext.setAttribute('aria-label', step.type === 'warp' ? 'Salta il viaggio' : last ? 'Torna al presente' : 'Avanti: tappa successiva');
   setCamera(index);
 
   const el = document.createElement('div');

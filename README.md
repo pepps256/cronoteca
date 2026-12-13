@@ -51,7 +51,7 @@ Su GitHub girano da sole due GitHub Action:
 - **Controllo curiosità**, a ogni modifica di `facts.json` e una volta al mese:
   - *Struttura di facts.json*: vedi la sezione qui sopra;
   - *Link a Wikipedia*: chiede a Wikipedia se ogni voce del campo `wiki` esiste. Una voce inesistente fa diventare rosso il controllo, e per correggerla viene proposto il risultato di ricerca più vicino; una pagina di disambiguazione dà solo un avviso. Se Wikipedia non risponde il controllo viene saltato, senza diventare rosso.
-- **Prove automatiche**, a ogni push e pull request: aprono l'app in un browser vero (Chromium) e provano feed, filtri per epoca e tema, curiosità lette, preferiti, «Oggi nella storia», ricerca, backup, condivisione come testo e come immagine, viaggio nel tempo (tappe, salti, chiusura, anni e scene di tutte le curiosità), link alle singole schede e avviso di nuova versione. Wikipedia è simulata, così le prove non dipendono dalla rete. Ci sono anche le prove dei due script di controllo.
+- **Prove automatiche**, a ogni push e pull request: aprono l'app in un browser vero (Chromium) e provano feed, filtri per epoca e tema, curiosità lette, preferiti, «Oggi nella storia», ricerca, backup, condivisione come testo e come immagine, viaggio nel tempo (tappe, salti, chiusura, anni e scene di tutte le curiosità), link alle singole schede e avviso di nuova versione. Wikipedia è simulata, così le prove non dipendono dalla rete. Un controllo di accessibilità (axe-core, regole WCAG 2.1 AA) passa su feed, pannelli, gioco e viaggio, e una prova verifica che con «riduci animazioni» il salto nel tempo sia quasi immediato e le scene stiano ferme. Ci sono anche le prove dei due script di controllo.
 
 Per lanciarle sul computer (servono Node.js e Python 3):
 
