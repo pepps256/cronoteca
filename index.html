@@ -884,6 +884,16 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .q-review{ margin:4px 0 0; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); }
 .q-review-learned{ color:#9FD8A8; }
 .q-review-link{ color:var(--gold-2); }
+.q-topic{ margin-top:16px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; }
+.q-topic label{ font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--muted); }
+.q-topic select{
+  min-height:40px; padding:0 34px 0 14px; border-radius:20px; cursor:pointer; max-width:100%;
+  font:inherit; font-size:14px; color:var(--text); background:var(--glass-solid);
+  border:1px solid var(--faint); appearance:none; -webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23F4ECDD' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 14px center;
+}
+.q-topic select option, .q-topic select optgroup{ background:#1B1724; color:#F4ECDD; }
 .o-invite{
   margin-top:18px; padding:12px 14px; border-radius:16px;
   border:1px solid var(--faint); background:rgba(244,236,221,0.05);
@@ -3876,6 +3886,37 @@ const qWhere = document.getElementById('qWhere');
 const qClose = document.getElementById('qClose');
 const openQuizBtn = document.getElementById('openQuiz');
 let quiz = null;
+// argomento delle partite libere: '' (tutto), 'era:medioevo', 'tema:cibo'
+let quizTopic = '';
+function topicMatch(topic){
+  const [kind, key] = (topic || '').split(':');
+  if (kind === 'era') return f => f.era === key;
+  if (kind === 'tema') return f => (f.themes || []).includes(key);
+  return () => true;
+}
+function topicLabel(topic){
+  const [kind, key] = (topic || '').split(':');
+  return kind === 'era' ? ERA_LABELS[key] || '' : kind === 'tema' ? THEME_LABELS[key] || '' : '';
+}
+function freeLabel(main){
+  return (main ? 'Gioca una partita libera' : 'oppure gioca una partita libera') + (quizTopic ? ': ' + topicLabel(quizTopic) : '');
+}
+function quizTopicSelect(){
+  const pool = quizPool();
+  const option = (value, label) => {
+    const n = pool.filter(topicMatch(value)).length;
+    const off = n < QUIZ_ROUNDS;
+    return `<option value="${value}"${value === quizTopic ? ' selected' : ''}${off ? ' disabled' : ''}>${escapeHtml(label)}${off ? ' (poche curiosità)' : ''}</option>`;
+  };
+  return `<div class="q-topic">
+    <label for="qTopic">Partita libera su</label>
+    <select id="qTopic">
+      <option value=""${quizTopic ? '' : ' selected'}>tutte le epoche e i temi</option>
+      <optgroup label="Epoche">${Object.entries(ERA_LABELS).map(([k, v]) => option('era:' + k, v)).join('')}</optgroup>
+      <optgroup label="Temi">${Object.entries(THEME_LABELS).map(([k, v]) => option('tema:' + k, v)).join('')}</optgroup>
+    </select>
+  </div>`;
+}
 const quizInert = [];
 
 function emptyQuizStats(){
@@ -3970,8 +4011,8 @@ function maskedQuizText(text){
   }
   return html + escapeHtml(text.slice(at));
 }
-function pickQuizFacts(rand){
-  const pool = quizPool();
+function pickQuizFacts(rand, topic){
+  const pool = quizPool().filter(topicMatch(topic));
   const eras = Object.keys(ERA_LABELS);
   for (let i = eras.length - 1; i > 0; i--){
     const j = Math.floor(rand() * (i + 1));
@@ -4130,7 +4171,8 @@ function startQuiz(mode){
     quiz.phase = 'guess';
     renderQuiz();
     return;
-  } else facts = pickQuizFacts(rand);
+  } else facts = pickQuizFacts(rand, mode === 'free' ? quizTopic : '');
+  quiz.topic = mode === 'free' ? quizTopic : '';
   quiz.mode = mode;
   quiz.date = today;
   quiz.rounds = facts.map(fact => ({ fact, guess: null, err: null, points: 0, review: '' }));
@@ -4156,7 +4198,7 @@ function renderQuiz(){
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
   qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine'
-    : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera');
+    : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
   quizEl.classList.add('dim');
   const pool = quizPool();
   const sceneFact = round ? round.fact : (quiz.rounds[quiz.rounds.length - 1] || {}).fact ||
@@ -4182,6 +4224,7 @@ function renderQuizIntro(){
       ? `<p class="q-lead">Oggi hai fatto <b>${quizStats.daily.score.toLocaleString('it-IT')}</b> punti su ${(QUIZ_ROUNDS * 1000).toLocaleString('it-IT')} ${quizStats.daily.marks.map(quizMark).join('')}<br>Domani arriva una sfida nuova: intanto puoi giocare libero.</p>`
       : `<p class="q-lead">Cinque curiosità, una per epoca, con le date coperte. Leggile, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
     ${record}
+    ${quizTopicSelect()}
     <div class="o-invite">
       <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
       <button type="button" class="tool-btn" data-q="order">Gioca a Metti in ordine</button>
@@ -4189,9 +4232,9 @@ function renderQuizIntro(){
   </div>`;
   const review = reviewLabel();
   qDock.innerHTML = (done
-    ? `<div class="q-row"><button type="button" class="j-next q-main" data-q="free">Gioca una partita libera</button></div>`
+    ? `<div class="q-row"><button type="button" class="j-next q-main" data-q="free">${freeLabel(true)}</button></div>`
     : `<div class="q-row"><button type="button" class="j-next q-main" data-q="daily">Inizia la sfida</button></div>
-       <button type="button" class="q-link" data-q="free">oppure gioca una partita libera</button>`) +
+       <button type="button" class="q-link" data-q="free">${freeLabel(false)}</button>`) +
     (review ? `<button type="button" class="q-link q-review-link" data-q="review">${review}</button>` : '');
   qDock.querySelector('.q-main').focus({ preventScroll: true });
 }
@@ -4358,6 +4401,12 @@ function updateOrderPicks(){
   check.disabled = missing > 0;
   check.textContent = missing ? (missing === 1 ? 'Ne manca una' : `Ne mancano ${missing}`) : 'Controlla';
 }
+qStage.addEventListener('change', (e) => {
+  if (e.target.id !== 'qTopic') return;
+  quizTopic = e.target.value;
+  const free = qDock.querySelector('[data-q="free"]');
+  if (free) free.textContent = freeLabel(free.classList.contains('q-main'));
+});
 qStage.addEventListener('click', (e) => {
   if (quiz && e.target.closest('.o-invite [data-q="order"]')){ startQuiz('order'); return; }
   const card = e.target.closest('.o-card');
@@ -4492,7 +4541,7 @@ function renderQuizEnd(){
 async function shareQuizResult(){
   const when = quiz.mode === 'daily'
     ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
-    : quiz.mode === 'order' ? 'Partita' : 'Partita libera';
+    : quiz.mode === 'order' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
   const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
   const url = location.origin + location.pathname + '?gioco';
   if (navigator.share){

@@ -328,3 +328,34 @@ test('il record di Metti in ordine finisce nel backup e si unisce', async ({ pag
   // un record impossibile non supera il massimo della partita
   expect(merged).toMatchObject({ orderGames: 5, orderBest: 5000 });
 });
+
+test('partita libera su un\'epoca o un tema: solo curiosità di quell\'argomento', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  const select = page.locator('#qTopic');
+  await expect(select).toHaveValue('');
+  await select.selectOption('era:medioevo');
+  await expect(page.locator('#qDock [data-q="free"]')).toHaveText('oppure gioca una partita libera: Medioevo');
+  await page.click('#qDock [data-q="free"]');
+  await expect(page.locator('#qWhere')).toHaveText("Indovina l'anno · partita libera · Medioevo");
+  const eras = await page.evaluate(() => quiz.rounds.map(r => r.fact.era));
+  expect(eras).toEqual(Array(5).fill('medioevo'));
+
+  // il tema resta scelto per le partite successive
+  await page.click('#qClose');
+  await page.click('#openQuiz');
+  await expect(page.locator('#qTopic')).toHaveValue('era:medioevo');
+  await page.locator('#qTopic').selectOption('tema:cibo');
+  await page.click('#qDock [data-q="free"]');
+  const facts = await page.evaluate(() => quiz.rounds.map(r => ({ themes: r.fact.themes, id: r.fact.id })));
+  expect(facts).toHaveLength(5);
+  facts.forEach(f => expect(f.themes).toContain('cibo'));
+  expect(new Set(facts.map(f => f.id)).size).toBe(5);
+
+  // la sfida di oggi non cambia con l'argomento scelto
+  await page.click('#qClose');
+  await page.click('#openQuiz');
+  await page.click('[data-q="daily"]');
+  await expect(page.locator('#qWhere')).toHaveText("Indovina l'anno · sfida di oggi");
+  expect(new Set(await page.evaluate(() => quiz.rounds.map(r => r.fact.era))).size).toBe(5);
+});
