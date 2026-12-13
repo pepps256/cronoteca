@@ -845,6 +845,9 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   font-family:'IBM Plex Mono', monospace; font-size:0.8em; letter-spacing:0.1em;
   color:var(--gold-2); background:rgba(232,196,122,0.16); vertical-align:0.05em;
 }
+.q-review{ margin:4px 0 0; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); }
+.q-review-learned{ color:#9FD8A8; }
+.q-review-link{ color:var(--gold-2); }
 .q-of{ margin:6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--gold-2); }
 .q-recap{ list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:8px; }
 .q-recap li{ display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; }
@@ -3063,6 +3066,8 @@ function stopWarp(){
   cancelAnimationFrame(journey.raf);
   clearTimeout(journey.warpTimer);
   journeyEl.classList.remove('warping');
+  // la corsa del segnalino già partita non si accorcia cambiando la durata: la si porta subito alla fine
+  if (jMarker.getAnimations) jMarker.getAnimations().forEach(a => a.finish());
   jMarker.style.transitionDuration = '0.3s';
 }
 
@@ -3608,7 +3613,7 @@ function renderPassport(){
     <section class="pp-quiz">
       <h3 class="pp-h">Indovina l'anno</h3>
       <p>${quizStats.games
-        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}`
+        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}`
         : 'Sai quando è successo? Cinque curiosità, una per epoca: trascina il segnalino sulla linea del tempo.'}</p>
       <button type="button" class="tool-btn pp-play">${quizStats.daily && quizStats.daily.date === dateKey(new Date()) ? 'Gioca una partita libera' : 'Gioca la sfida di oggi'}</button>
     </section>
@@ -3669,6 +3674,8 @@ loadPassport();
 // La sfida di oggi è uguale per tutti (scelta a partire dalla data); poi si gioca libero.
 const QUIZ_KEY = 'cronoteca-quiz-v1';
 const QUIZ_ROUNDS = 5;
+const QUIZ_REVIEW_BELOW = 400; // sotto questi punti (🟧 e 🟥) la curiosità va nel ripasso
+const QUIZ_REVIEW_MAX = 60;
 const quizEl = document.getElementById('quiz');
 const qScene = document.getElementById('qScene');
 const qStage = document.getElementById('qStage');
@@ -3681,7 +3688,7 @@ let quiz = null;
 const quizInert = [];
 
 function emptyQuizStats(){
-  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null };
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [] };
 }
 let quizStats = emptyQuizStats();
 function cleanQuizStats(raw){
@@ -3697,6 +3704,9 @@ function cleanQuizStats(raw){
   if (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score))){
     q.daily = { date: d.date, score: Math.max(0, Math.min(QUIZ_ROUNDS * 1000, Math.floor(Number(d.score)))),
       marks: Array.isArray(d.marks) ? d.marks.filter(m => Number.isFinite(m)).slice(0, QUIZ_ROUNDS) : [] };
+  }
+  if (Array.isArray(raw.review)){
+    q.review = [...new Set(raw.review.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, QUIZ_REVIEW_MAX);
   }
   return q;
 }
@@ -3717,6 +3727,7 @@ function mergeQuizStats(raw){
   ['games', 'best', 'exact', 'bestStreak'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
   if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
   if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
+  quizStats.review = [...new Set([...quizStats.review, ...other.review])].slice(0, QUIZ_REVIEW_MAX);
   persistQuizStats();
   return JSON.stringify(quizStats) === before ? 0 : 1;
 }
@@ -3848,6 +3859,26 @@ function quizTimelineHtml(){
   return `<div class="j-tl-bar">${bar}</div>${ticks}`;
 }
 
+// le curiosità sbagliate da ripassare (solo quelle che esistono ancora e possono stare nel gioco)
+function reviewFacts(){
+  const pool = new Set(quizPool().map(f => f.id));
+  return quizStats.review.filter(id => pool.has(id)).map(findFact).filter(Boolean);
+}
+function reviewLabel(){
+  const n = reviewFacts().length;
+  return n ? `Ripassa gli errori (${n})` : '';
+}
+function updateReview(round){
+  const id = round.fact.id;
+  const had = quizStats.review.includes(id);
+  quizStats.review = quizStats.review.filter(x => x !== id);
+  if (round.points < QUIZ_REVIEW_BELOW){
+    quizStats.review.unshift(id);
+    quizStats.review.length = Math.min(quizStats.review.length, QUIZ_REVIEW_MAX);
+    round.review = had ? 'again' : 'added';
+  } else if (had) round.review = 'learned';
+}
+
 function openQuiz(opener){
   if (!quizPool().length){ showToast('Le curiosità non sono ancora pronte'); return; }
   if (quiz) return;
@@ -3888,9 +3919,19 @@ function closeQuiz(fromPopState){
 function startQuiz(mode){
   const today = dateKey(new Date());
   const rand = mode === 'daily' ? seededRandom(hashString('indovina-' + today)) : Math.random;
+  let facts;
+  if (mode === 'review'){
+    // le più vecchie nel ripasso prima, in ordine sparso
+    facts = reviewFacts().slice(-QUIZ_ROUNDS);
+    for (let i = facts.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [facts[i], facts[j]] = [facts[j], facts[i]];
+    }
+    if (!facts.length){ quiz.phase = 'intro'; renderQuiz(); return; }
+  } else facts = pickQuizFacts(rand);
   quiz.mode = mode;
   quiz.date = today;
-  quiz.rounds = pickQuizFacts(rand).map(fact => ({ fact, guess: null, err: null, points: 0 }));
+  quiz.rounds = facts.map(fact => ({ fact, guess: null, err: null, points: 0, review: '' }));
   quiz.index = 0;
   quiz.phase = 'guess';
   quiz.guess = yearAtPos(50);
@@ -3912,7 +3953,7 @@ function renderQuiz(){
   qProgress.innerHTML = quiz.rounds.length
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
-  qWhere.textContent = quiz.mode === 'daily' ? 'Indovina l\'anno · sfida di oggi' : 'Indovina l\'anno · partita libera';
+  qWhere.textContent = 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera');
   quizEl.classList.add('dim');
   const pool = quizPool();
   const sceneFact = round ? round.fact : (quiz.rounds[quiz.rounds.length - 1] || {}).fact ||
@@ -3939,10 +3980,12 @@ function renderQuizIntro(){
       : `<p class="q-lead">Cinque curiosità, una per epoca. Guarda la scena e il titolo, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
     ${record}
   </div>`;
-  qDock.innerHTML = done
+  const review = reviewLabel();
+  qDock.innerHTML = (done
     ? `<div class="q-row"><button type="button" class="j-next q-main" data-q="free">Gioca una partita libera</button></div>`
     : `<div class="q-row"><button type="button" class="j-next q-main" data-q="daily">Inizia la sfida</button></div>
-       <button type="button" class="q-link" data-q="free">oppure gioca una partita libera</button>`;
+       <button type="button" class="q-link" data-q="free">oppure gioca una partita libera</button>`) +
+    (review ? `<button type="button" class="q-link q-review-link" data-q="review">${review}</button>` : '');
   qDock.querySelector('.q-main').focus({ preventScroll: true });
 }
 
@@ -3952,7 +3995,7 @@ function renderQuizGuess(round){
   const wide = span[1] > span[0];
   const themes = (fact.themes || []).map(t => THEME_SHORT[t] || t).join(' · ');
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">Curiosità ${quiz.index + 1} di ${quiz.rounds.length} · ${escapeHtml(ERA_LABELS[fact.era])}${themes ? ' · ' + escapeHtml(themes) : ''}</p>
+    <p class="j-kicker">${quiz.mode === 'review' ? 'Ripasso' : 'Curiosità'} ${quiz.index + 1} di ${quiz.rounds.length} · ${escapeHtml(ERA_LABELS[fact.era])}${themes ? ' · ' + escapeHtml(themes) : ''}</p>
     <h2 class="j-title">${escapeHtml(fact.title)}</h2>
     <p class="q-text q-text-guess">${maskedQuizText(fact.text)}</p>
     <p class="q-ask">${wide ? 'Quando? Qui la data è un periodo: va bene qualsiasi anno al suo interno.' : 'In che anno?'}</p>
@@ -4000,12 +4043,19 @@ function confirmGuess(){
   round.guess = quiz.guess;
   round.err = quizError(round.fact, round.guess);
   round.points = quizPoints(round.fact, round.err);
-  if (round.err === 0) quizStats.exact++;
+  if (round.err === 0 && quiz.mode !== 'review') quizStats.exact++;
+  updateReview(round);
+  persistQuizStats();
   markRead(round.fact.id);
   quiz.phase = 'reveal';
   renderQuiz();
 }
 
+const REVIEW_NOTES = {
+  added: 'Finisce tra gli errori da ripassare.',
+  again: 'Resta tra gli errori da ripassare.',
+  learned: 'Imparata: esce dal ripasso.'
+};
 function renderQuizReveal(round){
   const fact = round.fact;
   const last = quiz.index === quiz.rounds.length - 1;
@@ -4013,6 +4063,7 @@ function renderQuizReveal(round){
     <p class="j-kicker">${quizVerdict(round.err, round.points)} · +${round.points.toLocaleString('it-IT')} punti</p>
     <p class="j-year${String(fact.year).length > 5 ? ' long' : ''}">${escapeHtml(fact.year)}</p>
     <p class="q-diff">${differenceText(round.guess, fact, round.err)}</p>
+    ${round.review ? `<p class="q-review q-review-${round.review}">${REVIEW_NOTES[round.review]}</p>` : ''}
     <h2 class="j-title">${escapeHtml(fact.title)}</h2>
     <p class="q-text">${escapeHtml(fact.text)}</p>
   </div>`;
@@ -4035,6 +4086,13 @@ function renderQuizReveal(round){
 function finishQuiz(){
   const total = quiz.rounds.reduce((s, r) => s + r.points, 0);
   quiz.total = total;
+  if (quiz.mode === 'review'){
+    // il ripasso non conta per record, partite e giorni di fila
+    persistQuizStats();
+    quiz.phase = 'end';
+    renderQuiz();
+    return;
+  }
   quizStats.games++;
   quiz.record = total > quizStats.best && quizStats.games > 1;
   quizStats.best = Math.max(quizStats.best, total);
@@ -4055,21 +4113,33 @@ function finishQuiz(){
 function renderQuizEnd(){
   const total = quiz.total;
   const daily = quiz.mode === 'daily';
+  const reviewing = quiz.mode === 'review';
+  const learned = quiz.rounds.filter(r => r.review === 'learned').length;
+  const left = reviewFacts().length;
+  const reviewNote = reviewing
+    ? `<p class="q-note">${learned ? (learned === 1 ? 'Una imparata' : `${learned} imparate`) : 'Nessuna imparata stavolta'} · ${left ? (left === 1 ? 'ne resta una da ripassare' : `ne restano ${left} da ripassare`) : 'non resta niente da ripassare'}.</p>`
+    : '';
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">${daily ? 'Sfida di oggi' : 'Partita libera'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-kicker">${daily ? 'Sfida di oggi' : reviewing ? 'Ripasso' : 'Partita libera'}${quiz.record ? ' · nuovo record!' : ''}</p>
     <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
     <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
     <ol class="q-recap">${quiz.rounds.map(r => `<li>
       <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
-      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.year)} · hai detto ${escapeHtml(formatYearNum(r.guess))}</small></span>
+      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.year)} · hai detto ${escapeHtml(formatYearNum(r.guess))}${r.review === 'learned' ? ' · imparata' : r.review ? ' · da ripassare' : ''}</small></span>
       <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
     </li>`).join('')}</ol>
     ${daily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
+    ${reviewNote}
   </div>`;
-  qDock.innerHTML = `<div class="q-row">
+  const review = reviewLabel();
+  qDock.innerHTML = reviewing
+    ? `<div class="q-row">
+      <button type="button" class="j-next q-main" data-q="${left ? 'review' : 'free'}">${left ? 'Continua il ripasso' : 'Gioca una partita libera'}</button>
+    </div>${left ? '<button type="button" class="q-link" data-q="free">oppure gioca una partita libera</button>' : ''}`
+    : `<div class="q-row">
       <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
       <button type="button" class="j-next q-main" data-q="free">${daily ? 'Gioca una partita libera' : 'Gioca ancora'}</button>
-    </div>`;
+    </div>${review ? `<button type="button" class="q-link q-review-link" data-q="review">${review}</button>` : ''}`;
   qDock.querySelector('.q-main').focus({ preventScroll: true });
 }
 
@@ -4097,7 +4167,7 @@ qDock.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-q]');
   if (!btn) return;
   const action = btn.dataset.q;
-  if (action === 'daily' || action === 'free') startQuiz(action);
+  if (action === 'daily' || action === 'free' || action === 'review') startQuiz(action);
   else if (action === 'next'){
     if (quiz.index < quiz.rounds.length - 1){
       quiz.index++;

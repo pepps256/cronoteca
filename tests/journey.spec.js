@@ -173,3 +173,19 @@ test('gli anni scritti a parole diventano numeri', async ({ page }) => {
     .map(year => factYear({ year, era: 'moderna' })));
   expect(ys).toEqual([-44, 1551, 1916, -2500, 51, 1965, 1500]);
 });
+
+test('saltando il viaggio il segnalino arriva subito all\'anno della curiosità', async ({ page }) => {
+  await openApp(page);
+  const id = await firstId(page);
+  await page.click(`#feed .travel[data-id="${id}"]`);
+  await page.waitForTimeout(200);
+  await page.click('#jNext'); // «Salta»
+  await page.waitForTimeout(150);
+  const where = await page.evaluate(() => {
+    const m = document.getElementById('jMarker');
+    const bar = m.parentElement.getBoundingClientRect();
+    const r = m.getBoundingClientRect();
+    return { at: (r.left + r.width / 2 - bar.left) / bar.width * 100, want: parseFloat(m.style.getPropertyValue('--pos')) };
+  });
+  expect(Math.abs(where.at - where.want)).toBeLessThan(1);
+});

@@ -199,3 +199,49 @@ test('nel testo da indovinare anni, secoli e numeri romani sono nascosti', async
   expect(out.leaks).toEqual([]);
   expect(out.escaped).not.toContain('<b>');
 });
+
+test('gli errori vanno nel ripasso, e indovinandoli escono', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  // senza errori non c'è il ripasso
+  await expect(page.locator('[data-q="review"]')).toHaveCount(0);
+  await page.click('[data-q="free"]');
+  // la prima molto lontana, le altre giuste
+  const first = await currentFact(page);
+  await answer(page, first.num > 0 ? -2900 : 2000);
+  await expect(page.locator('#quiz .q-review')).toHaveText('Finisce tra gli errori da ripassare.');
+  for (let i = 1; i < 5; i++){
+    await page.click('[data-q="next"]');
+    await answer(page, (await currentFact(page)).num);
+    await expect(page.locator('#quiz .q-review')).toHaveCount(0);
+  }
+  await page.click('[data-q="next"]');
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(stats.review).toEqual([first.id]);
+  expect(stats.games).toBe(1);
+  const best = stats.best;
+
+  // il ripasso ripropone l'errore; indovinato, esce, e non conta come partita
+  await page.click('[data-q="review"]');
+  await expect(page.locator('#qWhere')).toContainText('ripasso');
+  expect((await currentFact(page)).id).toBe(first.id);
+  await expect(page.locator('#quiz .q-text')).toBeVisible();
+  await answer(page, first.num);
+  await expect(page.locator('#quiz .q-review')).toHaveText('Imparata: esce dal ripasso.');
+  await page.click('[data-q="next"]');
+  await expect(page.locator('#quiz .q-note')).toContainText('non resta niente da ripassare');
+  await expect(page.locator('[data-q="review"]')).toHaveCount(0);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(after.review).toEqual([]);
+  expect(after.games).toBe(1);
+  expect(after.best).toBe(best);
+});
+
+test('il ripasso finisce nel backup e si unisce, senza voci strane', async ({ page }) => {
+  await openApp(page, { 'cronoteca-quiz-v1': { games: 1, review: ['f-1', 'f-2'] } });
+  const merged = await page.evaluate(() => {
+    mergeQuizStats({ review: ['f-2', 'f-3', 42, '<b>'] });
+    return JSON.parse(localStorage.getItem('cronoteca-quiz-v1')).review;
+  });
+  expect(merged).toEqual(['f-1', 'f-2', 'f-3']);
+});
