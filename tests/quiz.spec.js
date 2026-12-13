@@ -1,0 +1,175 @@
+const { test, expect, openApp } = require('./fixtures');
+
+// risponde a una manche scegliendo l'anno dato (senza trascinare: si usa lo stato del gioco)
+async function answer(page, year){
+  await expect(page.locator('#qConfirm')).toBeVisible();
+  await page.evaluate(y => { quiz.guess = y; updateGuess(true); }, year);
+  await page.click('#qConfirm');
+}
+async function currentFact(page){
+  return page.evaluate(() => { const r = quiz.rounds[quiz.index]; return { id: r.fact.id, year: r.fact.year, num: factYear(r.fact) }; });
+}
+
+test('la sfida di oggi: cinque curiosità, una per epoca, uguali a ogni apertura', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  const quizEl = page.locator('#quiz');
+  await expect(quizEl).toBeVisible();
+  await expect(quizEl.locator('.j-title')).toHaveText('La sfida di oggi');
+  await page.click('[data-q="daily"]');
+  const rounds = await page.evaluate(() => quiz.rounds.map(r => ({ id: r.fact.id, era: r.fact.era, title: r.fact.title })));
+  expect(rounds).toHaveLength(5);
+  expect(new Set(rounds.map(r => r.era)).size).toBe(5);
+  // il titolo non deve suggerire l'anno
+  rounds.forEach(r => expect(r.title).not.toMatch(/\d/));
+  // si vede il titolo, non l'anno né il testo
+  await expect(quizEl.locator('.j-title')).toHaveText(rounds[0].title);
+  const fact = await page.evaluate(id => findFact(id), rounds[0].id);
+  await expect(quizEl.locator('.q-text')).toHaveCount(0);
+  await expect(quizEl.locator('.j-kicker')).not.toContainText(fact.year);
+
+  // riaprendo, la sfida è la stessa
+  await page.click('#qClose');
+  await expect(quizEl).toBeHidden();
+  await page.click('#openQuiz');
+  await page.click('[data-q="daily"]');
+  const again = await page.evaluate(() => quiz.rounds.map(r => r.fact.id));
+  expect(again).toEqual(rounds.map(r => r.id));
+});
+
+test('punti: anno giusto 1000, più lontano meno punti; alla fine il risultato resta', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  await page.click('[data-q="daily"]');
+  const quizEl = page.locator('#quiz');
+
+  // prima manche: l'anno esatto (per un secolo o un intervallo va bene qualsiasi anno dentro)
+  let f = await currentFact(page);
+  await answer(page, f.num);
+  await expect(quizEl.locator('.j-kicker')).toHaveText('Centrato! · +1000 punti');
+  await expect(quizEl.locator('.j-year')).toHaveText(f.year);
+  await expect(quizEl.locator('.q-text')).toBeVisible();
+  await page.click('[data-q="next"]');
+
+  // seconda manche: un po' lontano, meno di 1000 ma più di 0
+  f = await currentFact(page);
+  const span = await page.evaluate(y => yearSpan(y), f.year);
+  await answer(page, span[1] >= 2000 ? span[0] - 10 : span[1] + 10);
+  const pts = await page.evaluate(() => quiz.rounds[1].points);
+  expect(pts).toBeGreaterThan(0);
+  expect(pts).toBeLessThan(1000);
+  await expect(quizEl.locator('.q-diff')).toContainText('10 anni');
+  await page.click('[data-q="next"]');
+
+  // le altre: lontanissimo
+  for (let i = 2; i < 5; i++){
+    f = await currentFact(page);
+    await answer(page, f.num > 0 ? -3000 : 2000);
+    await page.click('[data-q="next"]');
+  }
+  await expect(quizEl.locator('.q-recap li')).toHaveCount(5);
+  const total = await page.evaluate(() => quiz.total);
+  expect(total).toBe(1000 + pts + (await page.evaluate(() => quiz.rounds.slice(2).reduce((s, r) => s + r.points, 0))));
+  await expect(quizEl.locator('.q-total')).toHaveText(total.toLocaleString('it-IT'));
+
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(stats.games).toBe(1);
+  expect(stats.best).toBe(total);
+  expect(stats.exact).toBe(1);
+  expect(stats.streak).toBe(1);
+  expect(stats.daily.score).toBe(total);
+  // il traguardo del passaporto
+  const passport = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-passport-v1')));
+  expect(passport.done).toContain('occhio');
+  await expect(page.locator('#toast')).toContainText('Occhio per le date');
+
+  // riaprendo, la sfida di oggi risulta fatta e si può giocare libero
+  await page.click('#qClose');
+  await page.click('#openQuiz');
+  await expect(quizEl.locator('.j-title')).toHaveText('Sfida di oggi completata');
+  await expect(quizEl.locator('.q-lead')).toContainText(total.toLocaleString('it-IT'));
+  await page.click('[data-q="free"]');
+  await expect(page.locator('#qConfirm')).toBeVisible();
+  await expect(page.locator('#qWhere')).toContainText('partita libera');
+});
+
+test('il segnalino si trascina e i pulsanti spostano l\'anno, saltando l\'anno zero', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  await page.click('[data-q="daily"]');
+  const dial = await page.locator('.q-dial').boundingBox();
+  await page.mouse.click(dial.x + dial.width * 0.98, dial.y + 24);
+  const right = await page.evaluate(() => quiz.guess);
+  expect(right).toBeGreaterThan(1950);
+  await expect(page.locator('#qConfirm')).toHaveText(`Conferma ${right}`);
+  await page.mouse.click(dial.x + dial.width * 0.02, dial.y + 24);
+  expect(await page.evaluate(() => quiz.guess)).toBeLessThan(-2000);
+
+  await page.evaluate(() => { quiz.guess = 1950; updateGuess(true); });
+  await page.click('#qMinus');
+  await expect(page.locator('#qGuessYear')).toHaveText('1949');
+  await page.click('#qPlus');
+  await page.click('#qPlus');
+  await expect(page.locator('#qGuessYear')).toHaveText('1951');
+  // l'anno zero non esiste; lontano nel passato i pulsanti spostano di 10 anni
+  expect(await page.evaluate(() => [addYears(1, -1), addYears(-1, 1), addYears(2, -10), quizStep(-500), quizStep(1900)]))
+    .toEqual([-1, 1, -9, 10, 1]);
+  // con la tastiera: Invio conferma
+  await page.locator('#qRange').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-q="next"]')).toBeVisible();
+});
+
+test('dalla risposta si parte per il viaggio e si torna al gioco; indietro chiude il gioco', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  await page.click('[data-q="daily"]');
+  await page.click('#qConfirm');
+  const id = await page.evaluate(() => quiz.rounds[0].fact.id);
+  await page.click('[data-q="travel"]');
+  await expect(page.locator('#journey')).toBeVisible();
+  expect(await page.evaluate(() => journey.fact.id)).toBe(id);
+  await page.goBack();
+  await expect(page.locator('#journey')).toBeHidden();
+  await expect(page.locator('#quiz')).toBeVisible();
+  await expect(page.locator('[data-q="travel"]')).toBeFocused();
+  await page.goBack();
+  await expect(page.locator('#quiz')).toBeHidden();
+  await expect(page.locator('#openQuiz')).toBeFocused();
+});
+
+test('il risultato si condivide come testo con i quadratini', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(page);
+  await page.evaluate(() => { delete Navigator.prototype.share; });
+  await page.click('#openQuiz');
+  await page.click('[data-q="daily"]');
+  for (let i = 0; i < 5; i++){ await page.click('#qConfirm'); await page.click('[data-q="next"]'); }
+  await page.click('[data-q="share"]');
+  await expect(page.locator('#toast')).toHaveText('Risultato copiato: incollalo dove vuoi');
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('Indovina l\'anno');
+  expect(text).toMatch(/[🟩🟨🟧🟥]{5}/u);
+  expect(text).toContain('?gioco');
+});
+
+test('il link ?gioco apre direttamente il gioco, e il passaporto ne mostra i numeri', async ({ page }) => {
+  await openApp(page, { 'cronoteca-quiz-v1': { games: 3, best: 3200, exact: 2, streak: 1, bestStreak: 3, lastDaily: '2026-01-01' } });
+  await page.goto('/?gioco');
+  await expect(page.locator('#quiz')).toBeVisible();
+  await page.click('#qClose');
+  await page.click('#openPassport');
+  await expect(page.locator('#passport .pp-quiz')).toContainText('3 partite · record 3200 punti · 2 anni centrati');
+  await page.click('#passport .pp-play');
+  await expect(page.locator('#quiz')).toBeVisible();
+});
+
+test('i punteggi del gioco finiscono nel backup e si uniscono', async ({ page }) => {
+  await openApp(page, { 'cronoteca-quiz-v1': { games: 2, best: 2500, exact: 1, streak: 2, bestStreak: 2, lastDaily: '2026-03-02' } });
+  const merged = await page.evaluate(() => {
+    mergeQuizStats({ games: 5, best: 1800, exact: 4, streak: 1, bestStreak: 1, lastDaily: '2026-03-10', best_extra: 'x' });
+    return JSON.parse(localStorage.getItem('cronoteca-quiz-v1'));
+  });
+  expect(merged).toMatchObject({ games: 5, best: 2500, exact: 4, streak: 1, bestStreak: 2, lastDaily: '2026-03-10' });
+  expect(merged.best_extra).toBeUndefined();
+});

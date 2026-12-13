@@ -179,6 +179,10 @@ button{ font:inherit; color:inherit; }
 }
 .counter .dot-heart{color:var(--heart); font-size:13px; line-height:1;}
 button.counter{ pointer-events:auto; cursor:pointer; }
+@media (max-width: 440px){
+  .counter .cnt-w{ display:none; }
+  .counter{ padding:0 11px; }
+}
 
 /* ---------- barra laterale: la linea del tempo del feed ---------- */
 .progress-track{
@@ -788,6 +792,60 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   }
 }
 
+/* ---------- gioco: indovina l'anno ---------- */
+.quiz{ z-index:41; --era-c:var(--gold); }
+.quiz .j-shade{ transition:background 0.6s; }
+.quiz.dim .j-shade{ background:linear-gradient(to bottom, rgba(13,11,18,0.75), rgba(13,11,18,0.6) 30%, rgba(13,11,18,0.93) 60%, rgba(13,11,18,0.98)); }
+.q-stage{ bottom:calc(158px + var(--safe-bottom)); }
+.q-dock{
+  position:absolute; left:0; right:0; bottom:0; z-index:3;
+  display:flex; flex-direction:column; gap:12px;
+  padding:0 24px calc(18px + var(--safe-bottom));
+  max-width:620px; margin:0 auto;
+}
+.q-row{ display:flex; align-items:center; gap:10px; }
+.q-main{ flex:1; }
+.q-main svg{ width:18px; height:18px; }
+.q-step{ font-family:'IBM Plex Mono', monospace; font-size:24px; line-height:1; }
+.q-link{
+  align-self:center; background:none; border:0; padding:4px 8px; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); text-decoration:underline; text-underline-offset:3px;
+}
+.q-dial{ position:relative; height:48px; }
+.q-dial .j-tl-marker{ transition:none; pointer-events:none; }
+.q-dial .q-mark-guess b{ background:var(--text); }
+.q-dial .q-mark-guess::after{ background:var(--text); box-shadow:0 0 0 4px rgba(244,236,221,0.25); }
+.q-reveal .q-mark-guess b{ background:rgba(244,236,221,0.85); }
+.q-reveal .q-mark-guess::after{ background:transparent; border:2px solid var(--text); box-shadow:none; }
+.q-reveal .q-mark-truth{ animation:qDrop 0.5s cubic-bezier(.2,.8,.2,1) both; z-index:1; }
+@keyframes qDrop{ from{ opacity:0; transform:translate(-50%, -14px); } to{ opacity:1; transform:translateX(-50%); } }
+.q-gap{ position:absolute; top:20px; height:4px; background:repeating-linear-gradient(90deg, var(--text) 0 4px, transparent 4px 8px); opacity:0.8; }
+.q-range{
+  position:absolute; left:-12px; right:-12px; top:0; width:calc(100% + 24px); height:48px; margin:0;
+  opacity:0; cursor:grab; touch-action:none;
+}
+.q-range:active{ cursor:grabbing; }
+.q-dial:has(.q-range:focus-visible){ outline:2px solid var(--gold-2); outline-offset:6px; border-radius:8px; }
+.q-ask{ margin:0 0 8px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--gold-2); }
+.q-guess-year{ background:none; color:var(--text); -webkit-background-clip:border-box; background-clip:border-box; }
+.q-lead{ margin:0 0 12px; font-size:17px; line-height:1.6; color:var(--text); }
+.q-note{ margin:0; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); }
+.q-diff{ margin:6px 0 0; font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--gold-2); }
+.q-text{ margin:0; font-size:16px; line-height:1.6; color:var(--muted); }
+.q-of{ margin:6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--gold-2); }
+.q-recap{ list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:8px; }
+.q-recap li{ display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; }
+.q-recap-title{ font-family:'Fraunces', serif; font-weight:600; font-size:15px; line-height:1.25; }
+.q-recap-title small{ display:block; font-family:'IBM Plex Mono', monospace; font-weight:400; font-size:10.5px; color:var(--muted); margin-top:2px; }
+.q-recap-pts{ font-family:'IBM Plex Mono', monospace; font-size:13px; font-weight:600; color:var(--gold-2); font-variant-numeric:tabular-nums; }
+.pp-quiz{
+  margin-bottom:22px; padding:14px; border-radius:16px;
+  border:1px solid var(--faint); background:linear-gradient(180deg, rgba(244,236,221,0.07), rgba(244,236,221,0.03));
+}
+.pp-quiz .pp-h{ margin-bottom:4px; }
+.pp-quiz p{ margin:0 0 12px; font-size:13.5px; line-height:1.5; color:var(--muted); }
+.pp-quiz .tool-btn{ font-size:11.5px; }
+
 /* ---------- condivisione ---------- */
 .share-sheet{ position:fixed; inset:0; z-index:48; display:flex; align-items:flex-end; justify-content:center; }
 .share-sheet[hidden]{ display:none; }
@@ -878,10 +936,13 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
     <button type="button" class="icon-btn" id="openSearch" aria-haspopup="dialog" aria-controls="search" aria-label="Cerca tra le curiosità">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     </button>
+    <button type="button" class="icon-btn" id="openQuiz" aria-haspopup="dialog" aria-controls="quiz" aria-label="Gioca a Indovina l'anno">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>
+    </button>
     <button type="button" class="icon-btn" id="openPassport" aria-haspopup="dialog" aria-controls="passport" aria-label="Apri il passaporto del viaggiatore">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M9 16.5h6"/></svg>
     </button>
-    <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0 salvate</span></button>
+    <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText"><span class="cnt-n">0</span><span class="cnt-w"> salvate</span></span></button>
   </div>
 </div>
 
@@ -940,6 +1001,20 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   </div>
   <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
   <ul class="favs-list" id="searchList"></ul>
+</div>
+
+<div class="journey quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Indovina l'anno" tabindex="-1" hidden>
+  <div class="j-scene" id="qScene"></div>
+  <div class="j-shade"></div>
+  <div class="j-top">
+    <div class="j-progress" id="qProgress" aria-hidden="true"></div>
+    <div class="j-toprow">
+      <span class="j-where" id="qWhere"></span>
+      <button type="button" class="j-close" id="qClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Esci dal gioco</button>
+    </div>
+  </div>
+  <div class="j-stage q-stage" id="qStage" aria-live="polite"></div>
+  <div class="q-dock" id="qDock"></div>
 </div>
 
 <div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="Viaggio nel tempo" tabindex="-1" hidden>
@@ -1312,7 +1387,8 @@ function showToast(msg, ms){
 
 function updateCounter(){
   const label = saved.size === 1 ? '1 salvata' : `${saved.size} salvate`;
-  counterText.textContent = label;
+  counterText.querySelector('.cnt-n').textContent = saved.size;
+  counterText.querySelector('.cnt-w').textContent = saved.size === 1 ? ' salvata' : ' salvate';
   document.getElementById('openFavs').setAttribute('aria-label', `Apri la raccolta: ${label}`);
 }
 
@@ -2896,7 +2972,7 @@ function openJourney(id, opener){
   journeyEl.classList.add('opening');
   // tutto il resto della pagina resta fermo sotto il viaggio
   journeyInert.length = 0;
-  document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search, #passport').forEach(el => {
+  document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search, #passport, #quiz').forEach(el => {
     journeyInert.push([el, el.inert]);
     el.inert = true;
   });
@@ -3083,12 +3159,14 @@ window.addEventListener('popstate', () => {
   if (ownPops > 0){ ownPops--; return; }
   if (closeShareSheet(true)) return; // il tasto indietro chiude prima il menu di condivisione
   if (closeJourney(true)) return;    // poi il viaggio, tornando dove si era
+  if (closeQuiz(true)) return;       // poi il gioco
   closeFavs(true); closeSearch(true); closePassport(true);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!shareSheet.hidden){ closeShareSheet(false); return; }
   if (journey){ closeJourney(false); return; }
+  if (quiz){ closeQuiz(false); return; }
   if (favsOpen) closeFavs(false);
   if (searchOpen) closeSearch(false);
   if (passportOpen) closePassport(false);
@@ -3194,6 +3272,9 @@ const ACHIEVEMENTS = [
   { id: 'epoche', name: 'Tutte le epoche', desc: 'Visita almeno una curiosità di ognuna delle 5 epoche', goal: 5, value: p => Object.keys(p.eras).length },
   { id: 'temi', name: 'Mille interessi', desc: 'Visita almeno una curiosità di ognuno degli 11 temi', goal: Object.keys(THEME_LABELS).length, value: p => Object.keys(p.themes).length },
   { id: 'cinquanta', name: 'Cinquanta tappe', desc: 'Visita 50 curiosità diverse', goal: 50, value: () => passportVisited.size },
+  { id: 'occhio', name: 'Occhio per le date', desc: 'Centra l\'anno giusto in «Indovina l\'anno»', goal: 1, value: () => quizStats.exact },
+  { id: 'provetto', name: 'Storico provetto', desc: 'Fai almeno 4000 punti in una partita di «Indovina l\'anno»', goal: 4000, value: () => quizStats.best, unit: 'punti' },
+  { id: 'costante', name: 'Tre giorni di fila', desc: 'Completa la sfida di oggi per tre giorni di seguito', goal: 3, value: () => quizStats.bestStreak },
   { id: 'diecimila', name: 'Diecimila anni', desc: 'Percorri in tutto 10.000 anni avanti e indietro', goal: 10000, value: p => p.years, unit: 'anni' }
 ];
 function achievementDone(a){ return a.value(passport) >= a.goal; }
@@ -3204,7 +3285,7 @@ function stampLevel(n){ return STAMP_LEVELS.filter(t => n >= t).length; }
 function recordTrip(fact, fromYear, chain){
   const toYear = factYear(fact);
   const leap = Math.abs(yearsBetween(fromYear, toYear));
-  const news = recordTrip.pending || (recordTrip.pending = { stamps: [], levels: [], goals: [] });
+  const news = passportNews();
   if (chain === 0){
     passport.journeys++;
     if (!passport.since) passport.since = new Date().toISOString().slice(0, 10);
@@ -3226,18 +3307,32 @@ function recordTrip(fact, fromYear, chain){
     if (ERA_LABELS[fact.era]) bump(passport.eras, fact.era, ERA_LABELS[fact.era]);
     (fact.themes || []).forEach(t => { if (THEME_LABELS[t]) bump(passport.themes, t, THEME_SHORT[t] || t); });
   }
+  checkAchievements();
+  persistPassport();
+  flushPassportNews(900);
+}
+// timbri e traguardi nuovi, raccolti e mostrati insieme in un solo avviso
+let pendingNews = null;
+let pendingNewsTimer = 0;
+function passportNews(){
+  return pendingNews || (pendingNews = { stamps: [], levels: [], goals: [] });
+}
+function checkAchievements(){
+  const news = passportNews();
   ACHIEVEMENTS.forEach(a => {
     if (!passport.done.includes(a.id) && achievementDone(a)){
       passport.done.push(a.id);
       news.goals.push(a.name);
     }
   });
-  persistPassport();
-  if (news.stamps.length || news.levels.length || news.goals.length){
-    // il messaggio arriva a salto finito; più arrivi ravvicinati finiscono in un solo avviso
-    clearTimeout(recordTrip._t);
-    recordTrip._t = setTimeout(() => {
-      recordTrip.pending = null;
+}
+function flushPassportNews(delay){
+  const news = pendingNews;
+  if (!news || !(news.stamps.length || news.levels.length || news.goals.length)) return;
+  // il messaggio arriva a salto finito; più arrivi ravvicinati finiscono in un solo avviso
+  clearTimeout(pendingNewsTimer);
+  pendingNewsTimer = setTimeout(() => {
+      pendingNews = null;
       const list = (arr) => arr.length <= 2 ? arr.join(' e ')
         : arr.slice(0, 2).join(', ') + (arr.length === 3 ? ' e un altro' : ` e altri ${arr.length - 2}`);
       const parts = [];
@@ -3245,8 +3340,7 @@ function recordTrip(fact, fromYear, chain){
       if (news.stamps.length) parts.push((news.stamps.length === 1 ? 'Nuovo timbro: ' : 'Nuovi timbri: ') + list(news.stamps));
       if (news.levels.length) parts.push('Timbro ' + list(news.levels));
       showToast(parts.join(' · '), 3600);
-    }, 900);
-  }
+  }, delay);
 }
 
 // backup: unione delle curiosità visitate, per i contatori si tiene il valore più alto
@@ -3342,6 +3436,13 @@ function renderPassport(){
       ${stat(formatCount(p.years), 'anni percorsi in tutto')}
     </ul>
     ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${travelIcon}<span>${escapeHtml(sug.label)}</span></button>` : ''}
+    <section class="pp-quiz">
+      <h3 class="pp-h">Indovina l'anno</h3>
+      <p>${quizStats.games
+        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}`
+        : 'Sai quando è successo? Cinque curiosità, una per epoca: trascina il segnalino sulla linea del tempo.'}</p>
+      <button type="button" class="tool-btn pp-play">${quizStats.daily && quizStats.daily.date === dateKey(new Date()) ? 'Gioca una partita libera' : 'Gioca la sfida di oggi'}</button>
+    </section>
     <h3 class="pp-h">Epoche<small>${eraKeys.filter(k => p.eras[k]).length}/${eraKeys.length}</small></h3>
     <ul class="pp-stamps">${eraKeys.map((k, i) => stampHtml(k, ERA_LABELS[k], p.eras[k] || 0, ERA_COLORS[k])).join('')}</ul>
     <h3 class="pp-h">Temi<small>${themeKeys.filter(k => p.themes[k]).length}/${themeKeys.length}</small></h3>
@@ -3387,8 +3488,444 @@ closePassportBtn.addEventListener('click', () => closePassport(false));
 passportBody.addEventListener('click', (e) => {
   const go = e.target.closest('.pp-go');
   if (go) openJourney(go.dataset.id, go);
+  const play = e.target.closest('.pp-play');
+  if (play) openQuiz(play);
 });
 loadPassport();
+
+// ---------- gioco: indovina l'anno ----------
+// Cinque curiosità, una per epoca: si vede la scena e il titolo, e si trascina il segnalino
+// sulla linea del tempo fino all'anno giusto. Più ci si avvicina più punti (fino a 1000);
+// per le curiosità di un secolo o di un intervallo vale qualsiasi anno al suo interno.
+// La sfida di oggi è uguale per tutti (scelta a partire dalla data); poi si gioca libero.
+const QUIZ_KEY = 'cronoteca-quiz-v1';
+const QUIZ_ROUNDS = 5;
+const quizEl = document.getElementById('quiz');
+const qScene = document.getElementById('qScene');
+const qStage = document.getElementById('qStage');
+const qDock = document.getElementById('qDock');
+const qProgress = document.getElementById('qProgress');
+const qWhere = document.getElementById('qWhere');
+const qClose = document.getElementById('qClose');
+const openQuizBtn = document.getElementById('openQuiz');
+let quiz = null;
+const quizInert = [];
+
+function emptyQuizStats(){
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null };
+}
+let quizStats = emptyQuizStats();
+function cleanQuizStats(raw){
+  const q = emptyQuizStats();
+  if (!raw || typeof raw !== 'object') return q;
+  ['games', 'best', 'exact', 'streak', 'bestStreak'].forEach(k => {
+    const n = Number(raw[k]);
+    if (Number.isFinite(n) && n > 0) q[k] = Math.floor(n);
+  });
+  q.best = Math.min(q.best, QUIZ_ROUNDS * 1000);
+  if (typeof raw.lastDaily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastDaily)) q.lastDaily = raw.lastDaily;
+  const d = raw.daily;
+  if (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score))){
+    q.daily = { date: d.date, score: Math.max(0, Math.min(QUIZ_ROUNDS * 1000, Math.floor(Number(d.score)))),
+      marks: Array.isArray(d.marks) ? d.marks.filter(m => Number.isFinite(m)).slice(0, QUIZ_ROUNDS) : [] };
+  }
+  return q;
+}
+function loadQuizStats(){
+  if (!HAS_STORAGE) return;
+  try { quizStats = cleanQuizStats(JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null')); }
+  catch (e) { console.error('Punteggi del gioco illeggibili, riparto da zero', e); quizStats = emptyQuizStats(); }
+}
+function persistQuizStats(){
+  if (!HAS_STORAGE) return;
+  try { localStorage.setItem(QUIZ_KEY, JSON.stringify(quizStats)); }
+  catch (e) { console.error('Errore nel salvataggio dei punteggi del gioco', e); }
+}
+function mergeQuizStats(raw){
+  if (!raw) return 0;
+  const other = cleanQuizStats(raw);
+  const before = JSON.stringify(quizStats);
+  ['games', 'best', 'exact', 'bestStreak'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
+  if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
+  if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
+  persistQuizStats();
+  return JSON.stringify(quizStats) === before ? 0 : 1;
+}
+
+// data locale come "2026-12-13"
+function dateKey(d){
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function dayBefore(key){
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() - 1);
+  return dateKey(d);
+}
+
+// le curiosità adatte: data entro un secolo, non troppo antica, e titolo senza l'anno dentro
+function quizPool(){
+  return (ALL_SEEDS.length ? ALL_SEEDS : FACTS).filter(f => {
+    const s = yearSpan(f.year);
+    return s && s[1] - s[0] <= 100 && s[0] >= -3000 && s[1] <= NOW_YEAR && ERA_LABELS[f.era] &&
+      !/\d/.test(f.title) && !/\b[IVXLC]{2,}\b/.test(f.title);
+  });
+}
+function pickQuizFacts(rand){
+  const pool = quizPool();
+  const eras = Object.keys(ERA_LABELS);
+  for (let i = eras.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    [eras[i], eras[j]] = [eras[j], eras[i]];
+  }
+  const used = new Set();
+  const picked = [];
+  for (let i = 0; i < QUIZ_ROUNDS; i++){
+    const era = eras[i % eras.length];
+    let list = pool.filter(f => f.era === era && !used.has(f.id));
+    if (!list.length) list = pool.filter(f => !used.has(f.id));
+    if (!list.length) break;
+    // in ordine di id, così la sfida di oggi è la stessa su ogni telefono
+    list.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const f = list[Math.floor(rand() * list.length)];
+    used.add(f.id);
+    picked.push(f);
+  }
+  return picked;
+}
+
+// anni sulla linea del tempo (stessa scala logaritmica del viaggio)
+const TL_LOG_SPAN = Math.log10(1 + (NOW_YEAR - TL_START) / 10);
+function yearAtPos(p){
+  const ago = 10 * (Math.pow(10, (1 - p / 100) * TL_LOG_SPAN) - 1);
+  const y = Math.round(NOW_YEAR - ago);
+  return y === 0 ? 1 : Math.max(TL_START, Math.min(NOW_YEAR, y));
+}
+// somma anni saltando l'anno zero, che non esiste
+function addYears(y, d){
+  let a = y < 0 ? y + 1 : y;
+  a += d;
+  const r = a <= 0 ? a - 1 : a;
+  return Math.max(TL_START, Math.min(NOW_YEAR, r));
+}
+function quizStep(y){
+  const ago = NOW_YEAR - y;
+  return ago >= 1500 ? 10 : ago >= 500 ? 5 : 1;
+}
+function quizError(fact, guess){
+  const [a, b] = yearSpan(fact.year);
+  if (guess >= a && guess <= b) return 0;
+  return Math.abs(yearsBetween(guess, guess < a ? a : b));
+}
+// più l'evento è lontano, più si perdona l'errore: 10 anni pesano sul Novecento, poco su Roma antica
+function quizPoints(fact, err){
+  const scale = Math.max(15, (NOW_YEAR - factYear(fact)) * 0.1);
+  return Math.round(1000 * Math.exp(-err / scale));
+}
+function quizVerdict(err, pts){
+  if (err === 0) return 'Centrato!';
+  if (pts >= 800) return 'Vicinissimo!';
+  if (pts >= 500) return 'Ci sei quasi';
+  if (pts >= 200) return 'Non lontano';
+  return 'Fuori strada';
+}
+function quizMark(pts){ return pts >= 800 ? '🟩' : pts >= 400 ? '🟨' : pts >= 100 ? '🟧' : '🟥'; }
+function scoreVerdict(total){
+  const max = QUIZ_ROUNDS * 1000;
+  if (total >= max * 0.9) return 'Memoria da archivista';
+  if (total >= max * 0.75) return 'Storico provetto';
+  if (total >= max * 0.5) return 'Buon viaggiatore nel tempo';
+  if (total >= max * 0.25) return 'Turista del passato';
+  return 'Appena sbarcato nella storia';
+}
+function differenceText(guess, fact, err){
+  if (err === 0) return `Hai detto ${formatYearNum(guess)}: proprio così.`;
+  const d = yearsBetween(factYear(fact), guess);
+  const n = err === 1 ? 'un anno' : err.toLocaleString('it-IT') + ' anni';
+  return `Hai detto ${formatYearNum(guess)}: ${n} ${d < 0 ? 'prima' : 'dopo'}.`;
+}
+
+function quizTimelineHtml(){
+  const bar = TL_SEGMENTS.map(([a, b, era]) =>
+    `<i style="width:${(timelinePos(b) - timelinePos(a)).toFixed(2)}%;background:${ERA_COLORS[era]}"></i>`).join('');
+  const ticks = TL_TICKS.map(([y, label]) => `<span class="j-tl-tick" style="left:${timelinePos(y).toFixed(2)}%">${label}</span>`).join('');
+  return `<div class="j-tl-bar">${bar}</div>${ticks}`;
+}
+
+function openQuiz(opener){
+  if (!quizPool().length){ showToast('Le curiosità non sono ancora pronte'); return; }
+  if (quiz) return;
+  quiz = { phase: 'intro', mode: 'daily', rounds: [], index: 0, guess: 0, opener: opener || document.activeElement };
+  quizEl.hidden = false;
+  quizEl.classList.add('opening');
+  if (opener && opener.getBoundingClientRect){
+    const r = opener.getBoundingClientRect();
+    quizEl.style.setProperty('--ox', (r.left + r.width / 2) + 'px');
+    quizEl.style.setProperty('--oy', (r.top + r.height / 2) + 'px');
+  }
+  quizInert.length = 0;
+  document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search, #passport').forEach(el => {
+    quizInert.push([el, el.inert]);
+    el.inert = true;
+  });
+  history.pushState({ quiz: true }, '');
+  renderQuiz();
+}
+quizEl.addEventListener('animationend', (e) => { if (e.target === quizEl) quizEl.classList.remove('opening'); });
+
+function closeQuiz(fromPopState){
+  if (!quiz) return false;
+  const opener = quiz.opener;
+  quiz = null;
+  quizEl.hidden = true;
+  quizEl.classList.remove('opening', 'dim');
+  qStage.replaceChildren();
+  qDock.replaceChildren();
+  quizInert.forEach(([el, was]) => { el.inert = was; });
+  quizInert.length = 0;
+  if (!fromPopState && history.state && history.state.quiz) popOwnState();
+  if (passportOpen) renderPassport();
+  if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+  return true;
+}
+
+function startQuiz(mode){
+  const today = dateKey(new Date());
+  const rand = mode === 'daily' ? seededRandom(hashString('indovina-' + today)) : Math.random;
+  quiz.mode = mode;
+  quiz.date = today;
+  quiz.rounds = pickQuizFacts(rand).map(fact => ({ fact, guess: null, err: null, points: 0 }));
+  quiz.index = 0;
+  quiz.phase = 'guess';
+  quiz.guess = yearAtPos(50);
+  renderQuiz();
+}
+
+function setQuizScene(fact){
+  const old = qScene.lastElementChild;
+  if (old && old.dataset.id === fact.id) return;
+  qScene.insertAdjacentHTML('beforeend', sceneSvg(fact));
+  qScene.lastElementChild.dataset.id = fact.id;
+  if (old) old.remove();
+}
+
+function renderQuiz(){
+  if (!quiz) return;
+  const { phase } = quiz;
+  const round = quiz.rounds[quiz.index];
+  qProgress.innerHTML = quiz.rounds.length
+    ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
+    : '';
+  qWhere.textContent = quiz.mode === 'daily' ? 'Indovina l\'anno · sfida di oggi' : 'Indovina l\'anno · partita libera';
+  quizEl.classList.toggle('dim', phase !== 'guess');
+  const pool = quizPool();
+  const sceneFact = round ? round.fact : (quiz.rounds[quiz.rounds.length - 1] || {}).fact ||
+    pool[hashString(dateKey(new Date())) % pool.length];
+  if (sceneFact){
+    setQuizScene(sceneFact);
+    quizEl.style.setProperty('--era-c', ERA_COLORS[sceneFact.era] || 'var(--gold)');
+  }
+  if (phase === 'intro') renderQuizIntro();
+  else if (phase === 'guess') renderQuizGuess(round);
+  else if (phase === 'reveal') renderQuizReveal(round);
+  else renderQuizEnd();
+}
+
+function renderQuizIntro(){
+  const today = dateKey(new Date());
+  const done = quizStats.daily && quizStats.daily.date === today;
+  const record = quizStats.best ? `<p class="q-note">Il tuo record: ${quizStats.best.toLocaleString('it-IT')} punti${quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : ''}</p>` : '';
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">Indovina l'anno</p>
+    <h2 class="j-title">${done ? 'Sfida di oggi completata' : 'La sfida di oggi'}</h2>
+    ${done
+      ? `<p class="q-lead">Oggi hai fatto <b>${quizStats.daily.score.toLocaleString('it-IT')}</b> punti su ${(QUIZ_ROUNDS * 1000).toLocaleString('it-IT')} ${quizStats.daily.marks.map(quizMark).join('')}<br>Domani arriva una sfida nuova: intanto puoi giocare libero.</p>`
+      : `<p class="q-lead">Cinque curiosità, una per epoca. Guarda la scena e il titolo, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
+    ${record}
+  </div>`;
+  qDock.innerHTML = done
+    ? `<div class="q-row"><button type="button" class="j-next q-main" data-q="free">Gioca una partita libera</button></div>`
+    : `<div class="q-row"><button type="button" class="j-next q-main" data-q="daily">Inizia la sfida</button></div>
+       <button type="button" class="q-link" data-q="free">oppure gioca una partita libera</button>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+function renderQuizGuess(round){
+  const fact = round.fact;
+  const span = yearSpan(fact.year);
+  const wide = span[1] > span[0];
+  const themes = (fact.themes || []).map(t => THEME_SHORT[t] || t).join(' · ');
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">Curiosità ${quiz.index + 1} di ${quiz.rounds.length} · ${escapeHtml(ERA_LABELS[fact.era])}${themes ? ' · ' + escapeHtml(themes) : ''}</p>
+    <h2 class="j-title">${escapeHtml(fact.title)}</h2>
+    <p class="q-ask">${wide ? 'Quando? Qui la data è un periodo: va bene qualsiasi anno al suo interno.' : 'In che anno?'}</p>
+    <p class="j-year q-guess-year" id="qGuessYear" aria-hidden="true"></p>
+  </div>`;
+  qDock.innerHTML = `
+    <div class="q-dial">
+      ${quizTimelineHtml()}
+      <div class="j-tl-marker q-mark-guess" id="qMarker"><b></b></div>
+      <input type="range" class="q-range" id="qRange" min="0" max="1000" step="1" aria-label="Anno scelto sulla linea del tempo">
+    </div>
+    <div class="q-row">
+      <button type="button" class="j-prev q-step" id="qMinus"><span aria-hidden="true">−</span></button>
+      <button type="button" class="j-next q-main" id="qConfirm">Conferma</button>
+      <button type="button" class="j-prev q-step" id="qPlus"><span aria-hidden="true">+</span></button>
+    </div>`;
+  const range = document.getElementById('qRange');
+  range.value = String(Math.round(timelinePos(quiz.guess) * 10));
+  range.addEventListener('input', () => { quiz.guess = yearAtPos(Number(range.value) / 10); updateGuess(false); });
+  document.getElementById('qMinus').addEventListener('click', () => { quiz.guess = addYears(quiz.guess, -quizStep(quiz.guess)); updateGuess(true); });
+  document.getElementById('qPlus').addEventListener('click', () => { quiz.guess = addYears(quiz.guess, quizStep(quiz.guess)); updateGuess(true); });
+  updateGuess(false);
+  range.focus({ preventScroll: true });
+}
+function updateGuess(syncRange){
+  const y = quiz.guess;
+  const label = formatYearNum(y);
+  const yearEl = document.getElementById('qGuessYear');
+  yearEl.textContent = label;
+  yearEl.classList.toggle('long', label.length > 5);
+  const marker = document.getElementById('qMarker');
+  marker.style.setProperty('--pos', timelinePos(y).toFixed(2) + '%');
+  marker.querySelector('b').textContent = label;
+  const range = document.getElementById('qRange');
+  if (syncRange) range.value = String(Math.round(timelinePos(y) * 10));
+  range.setAttribute('aria-valuetext', y < 0 ? `${-y} avanti Cristo` : `anno ${y}`);
+  document.getElementById('qConfirm').textContent = `Conferma ${label}`;
+  const step = quizStep(y);
+  document.getElementById('qMinus').setAttribute('aria-label', step === 1 ? 'Un anno prima' : `${step} anni prima`);
+  document.getElementById('qPlus').setAttribute('aria-label', step === 1 ? 'Un anno dopo' : `${step} anni dopo`);
+}
+
+function confirmGuess(){
+  const round = quiz.rounds[quiz.index];
+  round.guess = quiz.guess;
+  round.err = quizError(round.fact, round.guess);
+  round.points = quizPoints(round.fact, round.err);
+  if (round.err === 0) quizStats.exact++;
+  markRead(round.fact.id);
+  quiz.phase = 'reveal';
+  renderQuiz();
+}
+
+function renderQuizReveal(round){
+  const fact = round.fact;
+  const last = quiz.index === quiz.rounds.length - 1;
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">${quizVerdict(round.err, round.points)} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <p class="j-year${String(fact.year).length > 5 ? ' long' : ''}">${escapeHtml(fact.year)}</p>
+    <p class="q-diff">${differenceText(round.guess, fact, round.err)}</p>
+    <h2 class="j-title">${escapeHtml(fact.title)}</h2>
+    <p class="q-text">${escapeHtml(fact.text)}</p>
+  </div>`;
+  const truthPos = timelinePos(factYear(fact));
+  const guessPos = timelinePos(round.guess);
+  qDock.innerHTML = `
+    <div class="q-dial q-reveal" aria-hidden="true">
+      ${quizTimelineHtml()}
+      <div class="q-gap" style="left:${Math.min(truthPos, guessPos).toFixed(2)}%;width:${Math.abs(truthPos - guessPos).toFixed(2)}%"></div>
+      <div class="j-tl-marker q-mark-guess" style="--pos:${guessPos.toFixed(2)}%"><b>tu</b></div>
+      <div class="j-tl-marker q-mark-truth" style="--pos:${truthPos.toFixed(2)}%"><b>${escapeHtml(formatYearNum(factYear(fact)))}</b></div>
+    </div>
+    <div class="q-row">
+      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Viaggia in questa curiosità">${travelIcon}</button>
+      <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
+    </div>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+function finishQuiz(){
+  const total = quiz.rounds.reduce((s, r) => s + r.points, 0);
+  quiz.total = total;
+  quizStats.games++;
+  quiz.record = total > quizStats.best && quizStats.games > 1;
+  quizStats.best = Math.max(quizStats.best, total);
+  if (quiz.mode === 'daily' && !(quizStats.daily && quizStats.daily.date === quiz.date)){
+    quizStats.daily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
+    quizStats.streak = quizStats.lastDaily === dayBefore(quiz.date) ? quizStats.streak + 1 : 1;
+    quizStats.lastDaily = quiz.date;
+    quizStats.bestStreak = Math.max(quizStats.bestStreak, quizStats.streak);
+  }
+  persistQuizStats();
+  checkAchievements();
+  persistPassport();
+  flushPassportNews(600);
+  quiz.phase = 'end';
+  renderQuiz();
+}
+
+function renderQuizEnd(){
+  const total = quiz.total;
+  const daily = quiz.mode === 'daily';
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">${daily ? 'Sfida di oggi' : 'Partita libera'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    <ol class="q-recap">${quiz.rounds.map(r => `<li>
+      <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
+      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.year)} · hai detto ${escapeHtml(formatYearNum(r.guess))}</small></span>
+      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+    </li>`).join('')}</ol>
+    ${daily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
+      <button type="button" class="j-next q-main" data-q="free">${daily ? 'Gioca una partita libera' : 'Gioca ancora'}</button>
+    </div>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+async function shareQuizResult(){
+  const when = quiz.mode === 'daily'
+    ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
+    : 'Partita libera';
+  const text = `Cronoteca · Indovina l'anno\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
+  const url = location.origin + location.pathname + '?gioco';
+  if (navigator.share){
+    try { await navigator.share({ text, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text + '\n' + url);
+    showToast('Risultato copiato: incollalo dove vuoi');
+  } catch (e) {
+    showToast('Non riesco a copiare il risultato');
+  }
+}
+
+qDock.addEventListener('click', (e) => {
+  if (!quiz) return;
+  if (e.target.closest('#qConfirm')){ confirmGuess(); return; }
+  const btn = e.target.closest('[data-q]');
+  if (!btn) return;
+  const action = btn.dataset.q;
+  if (action === 'daily' || action === 'free') startQuiz(action);
+  else if (action === 'next'){
+    if (quiz.index < quiz.rounds.length - 1){
+      quiz.index++;
+      quiz.phase = 'guess';
+      quiz.guess = yearAtPos(50);
+      renderQuiz();
+    } else finishQuiz();
+  }
+  else if (action === 'travel') openJourney(quiz.rounds[quiz.index].fact.id, btn);
+  else if (action === 'share') shareQuizResult();
+});
+qClose.addEventListener('click', () => closeQuiz(false));
+quizEl.addEventListener('keydown', (e) => {
+  if (!quiz) return;
+  if (e.key === 'Enter' && e.target.id === 'qRange'){ e.preventDefault(); confirmGuess(); }
+  else if (e.key === 'Tab'){
+    // il fuoco resta dentro il gioco
+    const items = Array.from(quizEl.querySelectorAll('button:not(:disabled), input'));
+    const i = items.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0){ e.preventDefault(); items[items.length - 1].focus(); }
+    else if (!e.shiftKey && i === items.length - 1){ e.preventDefault(); items[0].focus(); }
+  }
+});
+openQuizBtn.addEventListener('click', () => openQuiz(openQuizBtn));
+loadQuizStats();
 
 // ---------- backup della raccolta ----------
 // Un file JSON con le schede salvate e gli id delle curiosità lette. Importandolo si
@@ -3397,10 +3934,10 @@ const BACKUP_APP = 'cronoteca';
 const importFile = document.getElementById('importFile');
 
 function exportBackup(){
-  if (!saved.size && !readIds.size && !passport.journeys){ showToast('Niente da esportare per ora'); return; }
+  if (!saved.size && !readIds.size && !passport.journeys && !quizStats.games){ showToast('Niente da esportare per ora'); return; }
   const data = {
     app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(),
-    saved: savedList(), read: Array.from(readIds), passport: passportForBackup()
+    saved: savedList(), read: Array.from(readIds), passport: passportForBackup(), quiz: quizStats
   };
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -3430,7 +3967,7 @@ function importBackupData(data){
   if (Array.isArray(data.read)){
     data.read.forEach(id => { if (typeof id === 'string' && !readIds.has(id)){ readIds.add(id); readAdded++; } });
   }
-  const tripsAdded = mergePassport(data.passport);
+  const tripsAdded = mergeQuizStats(data.quiz) + mergePassport(data.passport);
   if (ALL_SEEDS.length) refreshSavedFromSeeds(ALL_SEEDS);
   persistSaved();
   persistRead();
@@ -3673,6 +4210,7 @@ document.getElementById('updateLater').addEventListener('click', () => {
   }
   renderNextBatch();
   await showSharedFact();
+  if (new URLSearchParams(location.search).has('gioco')) openQuiz(null);
   todayReady.then(showTodaySlide);
   initUpdateCheck();
 

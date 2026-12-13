@@ -16,7 +16,7 @@
 Le curiosità stanno in `facts.json`, un oggetto per riga:
 
 ```json
-{"id":"f-500","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","themes":["arte","vita"],"wiki":"Titolo della voce di Wikipedia"}
+{"id":"f-543","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","themes":["arte","vita"],"wiki":"Titolo della voce di Wikipedia"}
 ```
 
 - `era` è una tra: `antichita`, `medioevo`, `rinascimento`, `moderna`, `contemporanea`
@@ -33,6 +33,7 @@ Le curiosità stanno in `facts.json`, un oggetto per riga:
 - Le ultime tappe portano ad altre curiosità: *Intanto, nello stesso periodo* (le più vicine nel tempo) e *Prossime fermate* (prima e dopo sullo stesso tema, più un salto a sorpresa lontano nel tempo). Ogni salto è un nuovo viaggio e il percorso fatto resta segnato. Il tasto indietro, Esc o «Torna al presente» riportano dove si era.
 - Le tappe vengono solo dai dati di `facts.json` (testo, anno, epoca, temi): per una curiosità nuova non serve scrivere altro. Per la linea del tempo l'anno scritto («XVI sec.», «44 a.C.», «1914-1918») diventa un numero, il punto medio dell'intervallo. Le date scritte a parole («Guerra Fredda») stanno in `NAMED_YEARS`; se non si riconosce niente si usa il centro dell'epoca.
 - Il **passaporto del viaggiatore** (l'icona accanto alla ricerca) raccoglie un timbro per ogni epoca e tema visitati in un viaggio, che sale di livello a 10 e 25 curiosità, i contatori (viaggi, curiosità visitate, salto più lungo, anni percorsi) e una decina di traguardi, come «Tremila anni in un balzo». Propone anche un viaggio verso un'epoca o un tema mai visti. I dati restano sul telefono (`cronoteca-passport-v1`) e finiscono nel backup; importandolo si uniscono a quelli già presenti. I traguardi stanno in `ACHIEVEMENTS` in `index.html`.
+- **Indovina l'anno** (l'icona a bersaglio in alto) è un gioco: cinque curiosità, una per epoca, di cui si vedono solo scena e titolo; si trascina il segnalino sulla linea del tempo fino all'anno giusto (i pulsanti − e + lo spostano di 1, 5 o 10 anni). Più ci si avvicina più punti, fino a 1000 per curiosità; per una data come «XVI sec.» o «1914-1918» vale qualsiasi anno nell'intervallo, e un errore pesa meno per i fatti più antichi. La *sfida di oggi* è uguale su tutti i telefoni (le curiosità si scelgono a partire dalla data); dopo si gioca liberi. Entrano nel gioco solo le curiosità con una data entro un secolo, dal 3000 a.C., e senza numeri nel titolo. Punteggi, record e giorni di fila restano sul telefono (`cronoteca-quiz-v1`), finiscono nel backup e danno tre traguardi del passaporto. Il link `…/?gioco` apre direttamente il gioco.
 - Per restare leggero anche dopo centinaia di schede, il feed disegna la scena solo vicino allo schermo e la toglie quando la scheda è lontana; tornandoci la scena si ridisegna uguale.
 
 ## Link alle schede e aggiornamenti
