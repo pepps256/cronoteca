@@ -1,4 +1,5 @@
 const { test, expect, openApp } = require('./fixtures');
+const FACTS = require('../facts.json');
 
 async function search(page, q){
   await page.fill('#searchInput', q);
@@ -8,7 +9,7 @@ async function search(page, q){
 test('cerca senza badare ad accenti e maiuscole', async ({ page }) => {
   await openApp(page);
   await page.click('#openSearch');
-  await expect(page.locator('#searchStatus')).toHaveText('Cerca tra 499 curiosità');
+  await expect(page.locator('#searchStatus')).toHaveText(`Cerca tra ${FACTS.length} curiosità`);
   await search(page, 'CITTA');
   await expect(page.locator('#searchList .fav').first()).toBeVisible();
   const titles = await page.$$eval('#searchList .fav-title', l => l.map(x => x.textContent.toLowerCase()));

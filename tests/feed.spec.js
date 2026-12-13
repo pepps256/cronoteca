@@ -1,10 +1,11 @@
 const { test, expect, openApp, feedIds } = require('./fixtures');
+const FACTS = require('../facts.json');
 
 test('carica tutte le curiosità di facts.json', async ({ page }) => {
   await openApp(page);
   const info = await page.evaluate(() => ({ seeds: ALL_SEEDS.length, next: window.NEXT_FACT_ID }));
-  expect(info.seeds).toBe(499);
-  expect(info.next).toBe('f-500');
+  expect(info.seeds).toBe(FACTS.length);
+  expect(info.next).toBe('f-' + (Math.max(...FACTS.map(f => Number(f.id.slice(2)))) + 1));
   const ids = await feedIds(page);
   expect(ids).toHaveLength(15); // un blocco alla volta
   expect(new Set(ids).size).toBe(15);

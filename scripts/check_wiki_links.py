@@ -26,6 +26,8 @@ import urllib.request
 API = 'https://it.wikipedia.org/w/api.php'
 USER_AGENT = 'CronotecaLinkCheck/1.0 (controllo automatico dei link di facts.json)'
 BATCH = 50
+ATTEMPTS = 7     # attese di 1, 2, 4, 8, 16, 32 secondi: circa un minuto in tutto
+MAX_WAIT = 60
 IN_ACTIONS = os.environ.get('GITHUB_ACTIONS') == 'true'
 
 
@@ -38,14 +40,31 @@ def api_get(params):
     url = API + '?' + urllib.parse.urlencode(params)
     req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
     last = None
-    for attempt in range(4):
+    for attempt in range(ATTEMPTS):
+        wait = 2 ** attempt
         try:
             with urllib.request.urlopen(req, timeout=30) as res:
                 return json.load(res)
+        except urllib.error.HTTPError as e:
+            last = e
+            # troppe richieste o servizio occupato (capita spesso dai server condivisi di
+            # GitHub): si aspetta quanto chiede Wikipedia, o sempre di più, e si riprova
+            if e.code not in (429, 503):
+                break
+            wait = max(wait, retry_after(e.headers.get('Retry-After')))
         except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
             last = e
-            time.sleep(2 ** attempt)
+        if attempt < ATTEMPTS - 1:
+            time.sleep(min(wait, MAX_WAIT))
     raise Unreachable(str(last))
+
+
+def retry_after(value):
+    """Secondi indicati dall'intestazione Retry-After (0 se manca o non è un numero)."""
+    try:
+        return max(0, int(value))
+    except (TypeError, ValueError):
+        return 0
 
 
 def check_titles(titles):

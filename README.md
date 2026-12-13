@@ -5,6 +5,7 @@
 - `facts.json` — le curiosità locali, una per riga (vedi sotto come aggiungerne)
 - `manifest.json` — rende l'app installabile come PWA
 - `sw.js` — service worker per funzionamento offline di base
+- `fonts/` — i caratteri dell'app (Fraunces, Lora, IBM Plex Mono), inclusi nella cartella così funzionano anche offline; sono sotto licenza SIL Open Font License, il testo è nei file `OFL-*.txt`
 - `icons/` — icone dell'app: `icon.svg` è il disegno originale, i PNG si rigenerano da lì con `node scripts/make_icons.js` (dopo `npm ci`)
 - `scripts/check_facts.py` — controlla la struttura di `facts.json`
 - `scripts/check_wiki_links.py` — verifica che le voci di Wikipedia indicate esistano
@@ -15,7 +16,7 @@
 Le curiosità stanno in `facts.json`, un oggetto per riga:
 
 ```json
-{"id":"f-500","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","themes":["arte","vita"],"wiki":"Titolo della voce di Wikipedia"}
+{"id":"f-543","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","themes":["arte","vita"],"wiki":"Titolo della voce di Wikipedia"}
 ```
 
 - `era` è una tra: `antichita`, `medioevo`, `rinascimento`, `moderna`, `contemporanea`
@@ -31,6 +32,11 @@ Le curiosità stanno in `facts.json`, un oggetto per riga:
 - **Viaggia nel…** (o un tocco sulla scena o sul titolo) fa partire il viaggio. Gli anni scorrono da oggi fino alla data della curiosità, mentre il segnalino si sposta sulla linea del tempo. Poi la curiosità si racconta a tappe, come le storie: tocco a destra o a sinistra, trascinamento, frecce della tastiera.
 - Le ultime tappe portano ad altre curiosità: *Intanto, nello stesso periodo* (le più vicine nel tempo) e *Prossime fermate* (prima e dopo sullo stesso tema, più un salto a sorpresa lontano nel tempo). Ogni salto è un nuovo viaggio e il percorso fatto resta segnato. Il tasto indietro, Esc o «Torna al presente» riportano dove si era.
 - Le tappe vengono solo dai dati di `facts.json` (testo, anno, epoca, temi): per una curiosità nuova non serve scrivere altro. Per la linea del tempo l'anno scritto («XVI sec.», «44 a.C.», «1914-1918») diventa un numero, il punto medio dell'intervallo. Le date scritte a parole («Guerra Fredda») stanno in `NAMED_YEARS`; se non si riconosce niente si usa il centro dell'epoca.
+- Il **passaporto del viaggiatore** (l'icona accanto alla ricerca) raccoglie un timbro per ogni epoca e tema visitati in un viaggio, che sale di livello a 10 e 25 curiosità, i contatori (viaggi, curiosità visitate, salto più lungo, anni percorsi) e una decina di traguardi, come «Tremila anni in un balzo». Propone anche un viaggio verso un'epoca o un tema mai visti. I dati restano sul telefono (`cronoteca-passport-v1`) e finiscono nel backup; importandolo si uniscono a quelli già presenti. I traguardi stanno in `ACHIEVEMENTS` in `index.html`.
+- **Indovina l'anno** (l'icona a bersaglio in alto) è un gioco: cinque curiosità, una per epoca, di cui si vedono solo scena e titolo; si trascina il segnalino sulla linea del tempo fino all'anno giusto (i pulsanti − e + lo spostano di 1, 5 o 10 anni). Più ci si avvicina più punti, fino a 1000 per curiosità; per una data come «XVI sec.» o «1914-1918» vale qualsiasi anno nell'intervallo, e un errore pesa meno per i fatti più antichi. La *sfida di oggi* è uguale su tutti i telefoni (le curiosità si scelgono a partire dalla data); dopo si gioca liberi. Entrano nel gioco solo le curiosità con una data entro un secolo, dal 3000 a.C., e senza numeri nel titolo. Punteggi, record e giorni di fila restano sul telefono (`cronoteca-quiz-v1`), finiscono nel backup e danno tre traguardi del passaporto. Il link `…/?gioco` apre direttamente il gioco.
+- **Esplora** (l'icona con la linea e i puntini, in alto) ha due schede. La *linea del tempo* mette in fila tutte le curiosità, dalla più antica a oggi, raggruppate per millennio, secolo o, dal Novecento, decennio; la barra in alto ha un puntino per curiosità (acceso se visitata) e si trascina per saltare a un anno, mentre scorrendo la lista il cursore la segue. «Solo da visitare» nasconde quelle già viste; un tocco su una riga fa partire il viaggio.
+- I *percorsi a tema* sono viaggi già tracciati di 8 tappe in ordine di tempo (Storia a tavola, Leggende smentite, Ai confini del mondo, Misurare il tempo, Medici e cure, Fede e potere, La vita di tutti i giorni). Alla fine di ogni tappa la prossima è in evidenza; andando altrove si esce dal percorso, e «Continua» riparte dalla prima tappa non ancora vista. Un percorso è completato quando tutte le sue tappe sono state visitate: finisce nel passaporto, con due traguardi. I percorsi stanno in `PATHS` in `index.html` (titolo, descrizione e id delle tappe, dalla più antica): una prova controlla che le tappe esistano e siano in ordine.
+- Per restare leggero anche dopo centinaia di schede, il feed disegna la scena solo vicino allo schermo e la toglie quando la scheda è lontana; tornandoci la scena si ridisegna uguale.
 
 ## Link alle schede e aggiornamenti
 - Il tasto «condividi» chiede se mandare **testo e link** o un'**immagine**: la scena della curiosità con anno, titolo e testo, in formato verticale 1080×1350, adatta a chat e storie. Dove il telefono non accetta file da condividere (per esempio su molti computer), l'immagine viene scaricata.

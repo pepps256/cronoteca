@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Cronoteca — curiosità storiche</title>
 <link rel="manifest" href="manifest.json">
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/lora-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/plexmono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13,7 +16,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Cronoteca">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500..900&family=Lora:ital,wght@0,400..600;1,400..500&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+/* caratteri dell'app, nella cartella fonts/ (licenza SIL OFL): così funzionano anche offline */
+@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:500 900; font-display:swap; src:url(fonts/fraunces-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face{ font-family:'Fraunces'; font-style:normal; font-weight:500 900; font-display:swap; src:url(fonts/fraunces-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/plexmono-400-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:400; font-display:swap; src:url(fonts/plexmono-400-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/plexmono-500-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/plexmono-500-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/plexmono-600-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/plexmono-600-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face{ font-family:'Lora'; font-style:italic; font-weight:400 500; font-display:swap; src:url(fonts/lora-italic-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face{ font-family:'Lora'; font-style:italic; font-weight:400 500; font-display:swap; src:url(fonts/lora-italic-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face{ font-family:'Lora'; font-style:normal; font-weight:400 600; font-display:swap; src:url(fonts/lora-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face{ font-family:'Lora'; font-style:normal; font-weight:400 600; font-display:swap; src:url(fonts/lora-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 :root{
   --bg:#0D0B12;
@@ -164,6 +179,17 @@ button{ font:inherit; color:inherit; }
 }
 .counter .dot-heart{color:var(--heart); font-size:13px; line-height:1;}
 button.counter{ pointer-events:auto; cursor:pointer; }
+@media (max-width: 440px){
+  .counter .cnt-w{ display:none; }
+  .counter{ padding:0 10px; }
+  .topbar-right{ gap:6px; right:12px; }
+  .icon-btn{ width:34px; height:34px; }
+  .counter{ height:34px; }
+}
+@media (max-width: 380px){
+  .brand{ font-size:15px; gap:6px; }
+  .brand svg{ width:18px; height:18px; }
+}
 
 /* ---------- barra laterale: la linea del tempo del feed ---------- */
 .progress-track{
@@ -200,6 +226,8 @@ button.counter{ pointer-events:auto; cursor:pointer; }
   height:100vh; height:100dvh;
   scroll-snap-align:start; scroll-snap-stop:always;
   position:relative; overflow:hidden;
+  /* il browser non disegna le schede fuori schermo */
+  content-visibility:auto; contain-intrinsic-size:auto 100vh;
   background:var(--bg);
   --era-c:var(--gold);
 }
@@ -481,6 +509,69 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .tool-btn:active{ transform:scale(0.95); }
 .favs-hint{ flex-basis:100%; margin:2px 0 0; font-family:'IBM Plex Mono', monospace; font-size:10px; line-height:1.5; color:rgba(244,236,221,0.5); }
 
+/* ---------- passaporto ---------- */
+.pp-body{
+  flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  padding:16px 18px calc(28px + var(--safe-bottom));
+}
+.pp-body > *{ max-width:560px; margin-left:auto; margin-right:auto; }
+.pp-stats{ list-style:none; padding:0; margin-top:0; margin-bottom:22px; display:grid; grid-template-columns:repeat(2, 1fr); gap:10px; }
+.pp-stats li{
+  background:linear-gradient(180deg, rgba(244,236,221,0.07), rgba(244,236,221,0.03));
+  border:1px solid var(--faint); border-radius:16px; padding:12px 14px;
+}
+.pp-num{ display:block; font-family:'Fraunces', serif; font-weight:700; font-size:26px; line-height:1.1; color:var(--text); }
+.pp-lbl{ display:block; margin-top:4px; font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.06em; text-transform:uppercase; color:var(--muted); }
+.pp-h{ margin-top:0; margin-bottom:12px; font-family:'Fraunces', serif; font-weight:650; font-size:18px; color:var(--text); }
+.pp-h small{ font-family:'IBM Plex Mono', monospace; font-weight:400; font-size:10.5px; letter-spacing:0.06em; color:var(--muted); margin-left:6px; }
+.pp-stamps{ list-style:none; padding:0; margin-top:0; margin-bottom:24px; display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:14px 10px; }
+.stamp{ --c:var(--gold); display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; }
+.stamp-ink{
+  position:relative; width:84px; height:84px; border-radius:50%;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  color:var(--c); border:2.5px solid var(--c);
+  box-shadow:inset 0 0 0 4px var(--bg), inset 0 0 0 5.5px var(--c);
+  background:radial-gradient(circle, color-mix(in srgb, var(--c) 16%, transparent), transparent 70%);
+  transform:rotate(var(--rot, -6deg));
+  font-family:'IBM Plex Mono', monospace; text-transform:uppercase;
+}
+.stamp-ink svg{ width:24px; height:24px; }
+.stamp-ink b{ font-size:8px; letter-spacing:0.02em; font-weight:600; margin-top:3px; max-width:66px; line-height:1.15; overflow-wrap:anywhere; }
+.stamp-stars{ font-size:9px; letter-spacing:0.15em; margin-top:1px; }
+.stamp.locked{ --c:rgba(244,236,221,0.22); }
+.stamp.locked .stamp-ink{
+  border-style:dashed; box-shadow:none; background:none; transform:none;
+}
+.stamp-name{ font-size:12px; line-height:1.3; color:var(--text); }
+.stamp.locked .stamp-name{ color:var(--muted); }
+.stamp-count{ display:block; font-family:'IBM Plex Mono', monospace; font-size:10px; color:var(--muted); }
+.pp-goals{ list-style:none; padding:0; margin-top:0; margin-bottom:24px; display:flex; flex-direction:column; gap:8px; }
+.goal{
+  display:grid; grid-template-columns:30px 1fr; gap:2px 10px; align-items:center;
+  border:1px solid var(--faint); border-radius:14px; padding:10px 12px;
+}
+.goal-mark{
+  grid-row:1 / span 3; width:30px; height:30px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  border:1.5px dashed rgba(244,236,221,0.3); color:var(--muted); font-size:14px;
+}
+.goal.done{ border-color:rgba(233,185,91,0.45); background:rgba(233,185,91,0.06); }
+.goal.done .goal-mark{ border:0; background:var(--gold); color:var(--bg); font-weight:700; }
+.goal-name{ font-family:'Fraunces', serif; font-weight:650; font-size:15px; color:var(--text); }
+.goal-desc{ font-size:12.5px; line-height:1.4; color:var(--muted); }
+.goal-bar{ height:4px; border-radius:2px; background:rgba(244,236,221,0.1); overflow:hidden; margin-top:4px; }
+.goal-bar i{ display:block; height:100%; background:var(--gold); border-radius:2px; }
+.goal.done .goal-bar{ display:none; }
+.pp-go{
+  display:flex; align-items:center; justify-content:center; gap:8px; width:100%;
+  margin-bottom:22px; padding:13px 16px; border-radius:24px; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em;
+  color:var(--bg); background:var(--gold); border:0;
+}
+.pp-go svg{ width:16px; height:16px; }
+.pp-go:active{ transform:scale(0.97); }
+.pp-empty{ margin-top:0; margin-bottom:18px; font-size:14px; line-height:1.55; color:var(--muted); }
+
 .search-field{
   flex:1; min-width:0;
   display:flex; align-items:center; gap:8px;
@@ -708,6 +799,126 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   }
 }
 
+/* ---------- gioco: indovina l'anno ---------- */
+.quiz{ z-index:41; --era-c:var(--gold); }
+.quiz .j-shade{ transition:background 0.6s; }
+.quiz.dim .j-shade{ background:linear-gradient(to bottom, rgba(13,11,18,0.75), rgba(13,11,18,0.6) 30%, rgba(13,11,18,0.93) 60%, rgba(13,11,18,0.98)); }
+.q-stage{ bottom:calc(158px + var(--safe-bottom)); }
+.q-dock{
+  position:absolute; left:0; right:0; bottom:0; z-index:3;
+  display:flex; flex-direction:column; gap:12px;
+  padding:0 24px calc(18px + var(--safe-bottom));
+  max-width:620px; margin:0 auto;
+}
+.q-row{ display:flex; align-items:center; gap:10px; }
+.q-main{ flex:1; }
+.q-main svg{ width:18px; height:18px; }
+.q-step{ font-family:'IBM Plex Mono', monospace; font-size:24px; line-height:1; }
+.q-link{
+  align-self:center; background:none; border:0; padding:4px 8px; cursor:pointer;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); text-decoration:underline; text-underline-offset:3px;
+}
+.q-dial{ position:relative; height:48px; }
+.q-dial .j-tl-marker{ transition:none; pointer-events:none; }
+.q-dial .q-mark-guess b{ background:var(--text); }
+.q-dial .q-mark-guess::after{ background:var(--text); box-shadow:0 0 0 4px rgba(244,236,221,0.25); }
+.q-reveal .q-mark-guess b{ background:rgba(244,236,221,0.85); }
+.q-reveal .q-mark-guess::after{ background:transparent; border:2px solid var(--text); box-shadow:none; }
+.q-reveal .q-mark-truth{ animation:qDrop 0.5s cubic-bezier(.2,.8,.2,1) both; z-index:1; }
+@keyframes qDrop{ from{ opacity:0; transform:translate(-50%, -14px); } to{ opacity:1; transform:translateX(-50%); } }
+.q-gap{ position:absolute; top:20px; height:4px; background:repeating-linear-gradient(90deg, var(--text) 0 4px, transparent 4px 8px); opacity:0.8; }
+.q-range{
+  position:absolute; left:-12px; right:-12px; top:0; width:calc(100% + 24px); height:48px; margin:0;
+  opacity:0; cursor:grab; touch-action:none;
+}
+.q-range:active{ cursor:grabbing; }
+.q-dial:has(.q-range:focus-visible){ outline:2px solid var(--gold-2); outline-offset:6px; border-radius:8px; }
+.q-ask{ margin:0 0 8px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--gold-2); }
+.q-guess-year{ background:none; color:var(--text); -webkit-background-clip:border-box; background-clip:border-box; }
+.q-lead{ margin:0 0 12px; font-size:17px; line-height:1.6; color:var(--text); }
+.q-note{ margin:0; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); }
+.q-diff{ margin:6px 0 0; font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--gold-2); }
+.q-text{ margin:0; font-size:16px; line-height:1.6; color:var(--muted); }
+.q-of{ margin:6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--gold-2); }
+.q-recap{ list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:8px; }
+.q-recap li{ display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; }
+.q-recap-title{ font-family:'Fraunces', serif; font-weight:600; font-size:15px; line-height:1.25; }
+.q-recap-title small{ display:block; font-family:'IBM Plex Mono', monospace; font-weight:400; font-size:10.5px; color:var(--muted); margin-top:2px; }
+.q-recap-pts{ font-family:'IBM Plex Mono', monospace; font-size:13px; font-weight:600; color:var(--gold-2); font-variant-numeric:tabular-nums; }
+.pp-quiz{
+  margin-bottom:22px; padding:14px; border-radius:16px;
+  border:1px solid var(--faint); background:linear-gradient(180deg, rgba(244,236,221,0.07), rgba(244,236,221,0.03));
+}
+.pp-quiz .pp-h{ margin-bottom:4px; }
+.pp-quiz p{ margin:0 0 12px; font-size:13.5px; line-height:1.5; color:var(--muted); }
+.pp-quiz .tool-btn{ font-size:11.5px; }
+
+/* ---------- esplora: linea del tempo e percorsi ---------- */
+.ex-tabs{ display:flex; gap:6px; margin-top:8px; }
+.ex-tabs [role="tab"]{
+  cursor:pointer; border-radius:16px; padding:5px 12px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
+  color:var(--muted); background:transparent; border:1px solid var(--faint);
+}
+.ex-tabs [role="tab"][aria-selected="true"]{ color:#14111A; background:var(--gold-2); border-color:var(--gold-2); font-weight:600; }
+.ex-panel{ flex:1; min-height:0; }
+.ex-panel[hidden]{ display:none; }
+.tl-panel{ display:flex; flex-direction:column; }
+.tl-top{ padding:14px 22px 8px; border-bottom:1px solid var(--faint); }
+.tl-dial{ height:76px; max-width:560px; margin:0 auto; }
+.tl-dial .j-tl-bar{ top:48px; }
+.tl-dial .j-tl-tick{ top:58px; }
+.tl-dial .q-range{ height:76px; }
+.tl-dots{ position:absolute; left:0; right:0; top:22px; height:24px; }
+.tl-dots i{ position:absolute; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:var(--c); opacity:0.35; }
+.tl-dots i.v{ opacity:1; box-shadow:0 0 4px var(--c); }
+.tl-marker{ top:0; }
+.tl-marker::after{ height:42px; width:2px; border-radius:1px; margin-top:2px; background:var(--gold-2); box-shadow:0 0 8px var(--gold); }
+.tl-tools{ display:flex; justify-content:space-between; align-items:center; gap:10px; max-width:560px; margin:10px auto 0; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); }
+.tl-only{ display:flex; align-items:center; gap:6px; cursor:pointer; }
+.tl-only input{ accent-color:var(--gold); width:16px; height:16px; margin:0; }
+.tl-list{ flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; position:relative; padding:0 14px calc(24px + var(--safe-bottom)); }
+.tl-group{ max-width:560px; margin:0 auto; }
+.tl-group-h{
+  position:sticky; top:0; z-index:1; margin:0; padding:12px 8px 6px;
+  font-family:'Fraunces', serif; font-weight:650; font-size:16px; color:var(--gold-2);
+  background:linear-gradient(var(--bg) 75%, transparent);
+}
+.tl-rows{ list-style:none; margin:0; padding:0 0 4px; border-left:2px solid var(--faint); margin-left:12px; }
+.tl-row{
+  width:100%; display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:baseline;
+  padding:9px 8px 9px 16px; position:relative; text-align:left; cursor:pointer;
+  background:none; border:0; border-radius:10px; color:var(--text);
+}
+.tl-row::before{
+  content:''; position:absolute; left:-6px; top:15px; width:10px; height:10px; border-radius:50%;
+  background:var(--bg); border:2px solid var(--c);
+}
+.tl-row.v::before{ background:var(--c); }
+.tl-row:hover, .tl-row:focus-visible{ background:rgba(244,236,221,0.06); }
+.tl-y{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--c); white-space:nowrap; min-width:64px; }
+.tl-t{ font-family:'Fraunces', serif; font-weight:600; font-size:15.5px; line-height:1.3; }
+.tl-row:not(.v) .tl-t{ color:rgba(244,236,221,0.82); }
+.tl-check{ font-size:12px; color:var(--c); }
+.paths-intro{ margin:0 0 16px; font-size:14px; line-height:1.55; color:var(--muted); }
+.paths-count{ display:block; margin-top:6px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--gold-2); }
+.paths{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
+.path-card{
+  border:1px solid var(--faint); border-radius:18px; padding:14px 14px 12px;
+  background:linear-gradient(180deg, rgba(244,236,221,0.07), rgba(244,236,221,0.03));
+}
+.path-card.done{ border-color:rgba(233,185,91,0.45); }
+.path-strip{ display:flex; gap:4px; margin-bottom:10px; }
+.path-strip i{ flex:1; height:5px; border-radius:3px; background:var(--c); opacity:0.25; }
+.path-strip i.v{ opacity:1; }
+.path-title{ margin:0 0 4px; font-family:'Fraunces', serif; font-weight:650; font-size:18px; }
+.path-badge{ font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:10px; letter-spacing:0.06em; text-transform:uppercase; color:#14111A; background:var(--gold); border-radius:8px; padding:1px 6px; vertical-align:middle; }
+.path-desc{ margin:0 0 6px; font-size:14px; line-height:1.5; color:var(--muted); }
+.path-meta{ margin:0 0 10px; font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--muted); }
+.path-go svg{ width:14px; height:14px; }
+.j-path-next .j-hop{ border-color:var(--gold-2); box-shadow:0 0 0 1px var(--gold-2), 0 8px 24px -10px var(--gold); }
+.j-kicker-2{ margin-top:18px; }
+
 /* ---------- condivisione ---------- */
 .share-sheet{ position:fixed; inset:0; z-index:48; display:flex; align-items:flex-end; justify-content:center; }
 .share-sheet[hidden]{ display:none; }
@@ -798,7 +1009,16 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
     <button type="button" class="icon-btn" id="openSearch" aria-haspopup="dialog" aria-controls="search" aria-label="Cerca tra le curiosità">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     </button>
-    <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText">0 salvate</span></button>
+    <button type="button" class="icon-btn" id="openExplore" aria-haspopup="dialog" aria-controls="explore" aria-label="Esplora: linea del tempo e percorsi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h18"/><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="13" cy="12" r="2" fill="currentColor"/><path d="M18 7v10"/></svg>
+    </button>
+    <button type="button" class="icon-btn" id="openQuiz" aria-haspopup="dialog" aria-controls="quiz" aria-label="Gioca a Indovina l'anno">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="0.8" fill="currentColor"/></svg>
+    </button>
+    <button type="button" class="icon-btn" id="openPassport" aria-haspopup="dialog" aria-controls="passport" aria-label="Apri il passaporto del viaggiatore">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M9 16.5h6"/></svg>
+    </button>
+    <button type="button" class="counter" id="openFavs" aria-haspopup="dialog" aria-controls="favs" aria-label="Apri le schede salvate"><span class="dot-heart" aria-hidden="true">♥</span><span id="counterText"><span class="cnt-n">0</span><span class="cnt-w"> salvate</span></span></button>
   </div>
 </div>
 
@@ -826,10 +1046,54 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M4 19h16"/></svg>Importa backup
     </button>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
-    <p class="favs-hint">Il backup contiene le schede salvate e quelle già lette: serve per non perderle se cancelli i dati del browser o cambi telefono.</p>
+    <p class="favs-hint">Il backup contiene le schede salvate, quelle già lette e il passaporto: serve per non perderle se cancelli i dati del browser o cambi telefono.</p>
   </div>
   <ul class="favs-list" id="favsList"></ul>
   <p class="favs-empty" id="favsEmpty" hidden><span class="big" aria-hidden="true">♥</span>Non hai ancora salvato nessuna scheda.<br>Tocca «salva» su una curiosità per ritrovarla qui.</p>
+</div>
+
+<div class="favs explore" id="explore" role="dialog" aria-modal="true" aria-labelledby="exploreTitle" aria-hidden="true">
+  <div class="favs-head">
+    <div>
+      <h2 class="favs-title" id="exploreTitle">Esplora la storia</h2>
+      <div class="ex-tabs" role="tablist" aria-label="Modi di esplorare">
+        <button type="button" role="tab" id="tabTl" data-tab="tl" aria-controls="tlPanel" aria-selected="true">Linea del tempo</button>
+        <button type="button" role="tab" id="tabPaths" data-tab="paths" aria-controls="pathsPanel" aria-selected="false" tabindex="-1">Percorsi a tema</button>
+      </div>
+    </div>
+    <button type="button" class="favs-close" id="closeExplore" aria-label="Chiudi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="ex-panel tl-panel" id="tlPanel" role="tabpanel" aria-labelledby="tabTl">
+    <div class="tl-top">
+      <div class="q-dial tl-dial">
+        <div class="tl-dots" id="tlDots" aria-hidden="true"></div>
+        <div class="tl-bar" id="tlBar"></div>
+        <div class="j-tl-marker tl-marker" id="tlMarker"><b></b></div>
+        <input type="range" class="q-range" id="tlRange" min="0" max="1000" step="1" aria-label="Vai a un anno della linea del tempo">
+      </div>
+      <div class="tl-tools">
+        <label class="tl-only"><input type="checkbox" id="tlUnvisited"> solo da visitare</label>
+        <span class="tl-count" id="tlCount"></span>
+      </div>
+    </div>
+    <div class="tl-list" id="tlList"></div>
+  </div>
+  <div class="ex-panel pp-body" id="pathsPanel" role="tabpanel" aria-labelledby="tabPaths" hidden></div>
+</div>
+
+<div class="favs passport" id="passport" role="dialog" aria-modal="true" aria-labelledby="passportTitle" aria-hidden="true">
+  <div class="favs-head">
+    <div>
+      <h2 class="favs-title" id="passportTitle">Passaporto del viaggiatore</h2>
+      <span class="favs-sub" id="passportSub"></span>
+    </div>
+    <button type="button" class="favs-close" id="closePassport" aria-label="Chiudi il passaporto">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="pp-body" id="passportBody"></div>
 </div>
 
 <div class="favs search" id="search" role="dialog" aria-modal="true" aria-label="Cerca tra le curiosità" aria-hidden="true">
@@ -844,6 +1108,20 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   </div>
   <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
   <ul class="favs-list" id="searchList"></ul>
+</div>
+
+<div class="journey quiz" id="quiz" role="dialog" aria-modal="true" aria-label="Indovina l'anno" tabindex="-1" hidden>
+  <div class="j-scene" id="qScene"></div>
+  <div class="j-shade"></div>
+  <div class="j-top">
+    <div class="j-progress" id="qProgress" aria-hidden="true"></div>
+    <div class="j-toprow">
+      <span class="j-where" id="qWhere"></span>
+      <button type="button" class="j-close" id="qClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Esci dal gioco</button>
+    </div>
+  </div>
+  <div class="j-stage q-stage" id="qStage" aria-live="polite"></div>
+  <div class="q-dock" id="qDock"></div>
 </div>
 
 <div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="Viaggio nel tempo" tabindex="-1" hidden>
@@ -1207,16 +1485,17 @@ function heartIcon(filled){
 }
 const shareIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>';
 
-function showToast(msg){
+function showToast(msg, ms){
   toast.textContent = msg;
   toast.classList.add('show');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+  showToast._t = setTimeout(() => toast.classList.remove('show'), ms || 2200);
 }
 
 function updateCounter(){
   const label = saved.size === 1 ? '1 salvata' : `${saved.size} salvate`;
-  counterText.textContent = label;
+  counterText.querySelector('.cnt-n').textContent = saved.size;
+  counterText.querySelector('.cnt-w').textContent = saved.size === 1 ? ' salvata' : ' salvate';
   document.getElementById('openFavs').setAttribute('aria-label', `Apri la raccolta: ${label}`);
 }
 
@@ -1607,16 +1886,28 @@ function sceneSvg(fact, opts = {}){
 const travelIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>';
 const nextIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
-// le scene si disegnano solo per le schede vicine a quella che si sta guardando
+// Le scene si disegnano solo per le schede vicine a quella che si sta guardando, e si
+// tolgono a quelle rimaste parecchio indietro (o avanti): scorrendo a lungo la pagina non
+// accumula centinaia di illustrazioni. Tornando su una scheda la scena si ridisegna uguale.
 const sceneObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (!entry.isIntersecting) return;
     const box = entry.target;
-    sceneObserver.unobserve(box);
     const fact = findFact(box.dataset.id);
     if (fact && !box.firstElementChild) box.innerHTML = sceneSvg(fact);
   });
 }, { rootMargin: '150% 0px' });
+const sceneParker = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    const box = entry.target;
+    if (!box.isConnected){ sceneObserver.unobserve(box); sceneParker.unobserve(box); return; } // scheda tolta dal feed
+    if (!entry.isIntersecting && box.firstElementChild) box.replaceChildren();
+  });
+}, { rootMargin: '500% 0px' });
+function observeScene(box){
+  sceneObserver.observe(box);
+  sceneParker.observe(box);
+}
 
 function yearBigHtml(fact){
   const long = String(fact.year).length > 6;
@@ -1669,7 +1960,7 @@ function buildSlide(fact, i){
   slide.querySelector('.body-text').textContent = fact.text;
   slide.querySelector('.year').textContent = fact.year;
   slide.querySelector('.year-big').textContent = fact.year;
-  sceneObserver.observe(slide.querySelector('.scene'));
+  observeScene(slide.querySelector('.scene'));
   return slide;
 }
 
@@ -2676,6 +2967,8 @@ function renderStep(dir = 1){
     el.querySelector('.j-year').textContent = fact.year;
     el.querySelector('.j-title').textContent = fact.title;
     el.querySelector('.j-intro').textContent = ERA_INTROS[fact.era] || '';
+    const path = journey.path && findPath(journey.path.id);
+    if (path) el.querySelector('.j-kicker').textContent = `Percorso «${path.title}» · tappa ${journey.path.index + 1} di ${path.ids.length}`;
   } else if (step.type === 'story'){
     el.innerHTML = `<p class="j-kicker">${step.parts > 1 ? `Il racconto · ${step.part + 1} di ${step.parts}` : 'Il racconto'}</p><p class="j-story${step.part ? ' cont' : ''}"></p>`;
     const p = el.querySelector('.j-story');
@@ -2694,12 +2987,28 @@ function renderStep(dir = 1){
   } else {
     const themeName = step.theme ? THEME_LABELS[step.theme] : ERA_LABELS[fact.era];
     let hops = '';
+    // nel percorso la prossima tappa sta già in evidenza: non la si ripete qui sotto
+    const pathNext = journey.path && (findPath(journey.path.id) || { ids: [] }).ids[journey.path.index + 1];
+    ['before', 'after', 'surprise'].forEach(k => { if (step[k] && step[k].id === pathNext) step[k] = null; });
     if (step.before) hops += hopHtml(step.before, fact, 'Indietro · ' + step.before.year);
     if (step.after) hops += hopHtml(step.after, fact, 'Avanti · ' + step.after.year);
     if (step.surprise) hops += hopHtml(step.surprise, fact, 'A sorpresa · ' + step.surprise.year);
     const isSaved = saved.has(fact.id);
-    el.innerHTML = `<p class="j-kicker">Prossime fermate</p>
-      <p class="j-sub"></p>
+    const path = journey.path && findPath(journey.path.id);
+    let pathBlock = '';
+    if (path){
+      const n = journey.path.index + 1;
+      const nextFact = findFact(path.ids[n]);
+      pathBlock = nextFact
+        ? `<p class="j-kicker">Percorso «${escapeHtml(path.title)}» · prossima tappa</p>
+           <ul class="j-hops j-path-next">${hopHtml(nextFact, fact, `Tappa ${n + 1} di ${path.ids.length} · ${nextFact.year}`)}</ul>
+           <p class="j-kicker j-kicker-2">Oppure esci dal percorso</p>`
+        : `<p class="j-kicker">Percorso «${escapeHtml(path.title)}» completato!</p>
+           <p class="j-sub">Hai attraversato tutte le ${path.ids.length} tappe, da ${escapeHtml(String(findFact(path.ids[0]).year))} a ${escapeHtml(String(fact.year))}.</p>
+           <p class="j-kicker j-kicker-2">Prossime fermate</p>`;
+    }
+    el.innerHTML = `${pathBlock || '<p class="j-kicker">Prossime fermate</p>'}
+      <p class="j-sub j-sub-theme"></p>
       <ul class="j-hops">${hops}</ul>
       <div class="j-actions">
         <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
@@ -2707,7 +3016,7 @@ function renderStep(dir = 1){
         ${fact.wiki ? wikiLinkHtml(fact) : ''}
       </div>
       ${journey.trail.length > 1 ? '<p class="j-trail"></p>' : ''}`;
-    el.querySelector('.j-sub').textContent = `Sul filo «${themeName}», prima e dopo questa curiosità.`;
+    el.querySelector('.j-sub-theme').textContent = `Sul filo «${themeName}», prima e dopo questa curiosità.`;
     const trail = el.querySelector('.j-trail');
     if (trail){
       trail.innerHTML = 'Il tuo viaggio: ' + journey.trail.map(id => {
@@ -2769,11 +3078,12 @@ function setJourneyScene(fact){
 }
 
 const journeyInert = [];
-function openJourney(id, opener){
+function openJourney(id, opener, opts){
   const fact = findFact(id);
   if (!fact) return;
   if (journey) closeJourney(true);
-  journey = { fact, steps: [], index: 0, trail: [fact.id], fromYear: NOW_YEAR, opener: opener || document.activeElement };
+  journey = { fact, steps: [], index: 0, trail: [fact.id], fromYear: NOW_YEAR, opener: opener || document.activeElement,
+    path: opts && opts.path ? { id: opts.path.id, index: opts.path.index } : null };
   journey.steps = buildSteps(fact);
   setJourneyScene(fact);
   // il cerchio d'apertura parte dal pulsante toccato
@@ -2788,12 +3098,13 @@ function openJourney(id, opener){
   journeyEl.classList.add('opening');
   // tutto il resto della pagina resta fermo sotto il viaggio
   journeyInert.length = 0;
-  document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search').forEach(el => {
+  document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search, #passport, #quiz, #explore').forEach(el => {
     journeyInert.push([el, el.inert]);
     el.inert = true;
   });
   history.pushState({ journey: true }, '');
   markRead(fact.id);
+  recordTrip(fact, NOW_YEAR, 0);
   renderStep();
   void jMarker.offsetWidth; // la barra parte da "oggi"
   runWarp(NOW_YEAR, factYear(fact));
@@ -2806,6 +3117,12 @@ function travelTo(id){
   if (!journey || !fact) return;
   stopWarp();
   const from = factYear(journey.fact);
+  // si resta nel percorso solo andando alla sua tappa successiva
+  if (journey.path){
+    const p = findPath(journey.path.id);
+    if (p && p.ids[journey.path.index + 1] === fact.id) journey.path.index++;
+    else journey.path = null;
+  }
   journey.fact = fact;
   journey.trail.push(fact.id);
   journey.fromYear = from;
@@ -2813,6 +3130,7 @@ function travelTo(id){
   journey.steps = buildSteps(fact);
   setJourneyScene(fact);
   markRead(fact.id);
+  recordTrip(fact, from, journey.trail.length - 1);
   renderStep();
   runWarp(from, factYear(fact));
   jNext.focus({ preventScroll: true });
@@ -2829,6 +3147,8 @@ function closeJourney(fromPopState){
   journeyInert.forEach(([el, was]) => { el.inert = was; });
   journeyInert.length = 0;
   if (!fromPopState && history.state && history.state.journey) popOwnState();
+  if (passportOpen) renderPassport();
+  refreshExplore();
   if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
   return true;
 }
@@ -2972,14 +3292,18 @@ window.addEventListener('popstate', () => {
   if (ownPops > 0){ ownPops--; return; }
   if (closeShareSheet(true)) return; // il tasto indietro chiude prima il menu di condivisione
   if (closeJourney(true)) return;    // poi il viaggio, tornando dove si era
-  closeFavs(true); closeSearch(true);
+  if (closeQuiz(true)) return;       // poi il gioco
+  closeFavs(true); closeSearch(true); closePassport(true); closeExplore(true);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
   if (!shareSheet.hidden){ closeShareSheet(false); return; }
   if (journey){ closeJourney(false); return; }
+  if (quiz){ closeQuiz(false); return; }
   if (favsOpen) closeFavs(false);
   if (searchOpen) closeSearch(false);
+  if (passportOpen) closePassport(false);
+  if (exploreOpen) closeExplore(false);
 });
 
 // elenchi di schede (raccolta e ricerca): un tocco sul testo lo apre per intero
@@ -3003,6 +3327,992 @@ function setupCardList(list){
 }
 setupCardList(favsList);
 
+// ---------- passaporto del viaggiatore ----------
+// Ogni viaggio nel tempo lascia un timbro: uno per epoca e uno per tema, che sale di
+// livello a 10 e 25 curiosità visitate. Si contano anche i salti fra una curiosità
+// e l'altra, gli anni percorsi e qualche traguardo. Tutto resta sul telefono.
+const PASSPORT_KEY = 'cronoteca-passport-v1';
+const PASSPORT_VISITED_MAX = 5000;
+const STAMP_LEVELS = [1, 10, 25];
+const passportEl = document.getElementById('passport');
+const passportBody = document.getElementById('passportBody');
+const passportSub = document.getElementById('passportSub');
+const openPassportBtn = document.getElementById('openPassport');
+const closePassportBtn = document.getElementById('closePassport');
+let passportOpen = false;
+
+function emptyPassport(){
+  return { journeys: 0, hops: 0, years: 0, maxLeap: 0, maxChain: 0, oldest: null, since: '',
+    visited: [], eras: {}, themes: {}, done: [], paths: [] };
+}
+let passport = emptyPassport();
+const passportVisited = new Set();
+
+function cleanCounts(obj, labels){
+  const out = {};
+  if (obj && typeof obj === 'object'){
+    Object.keys(labels).forEach(k => {
+      const n = Number(obj[k]);
+      if (Number.isFinite(n) && n > 0) out[k] = Math.floor(n);
+    });
+  }
+  return out;
+}
+// accetta solo i campi conosciuti, con numeri sensati: il dato può venire da un backup
+function cleanPassport(raw){
+  const p = emptyPassport();
+  if (!raw || typeof raw !== 'object') return p;
+  ['journeys', 'hops', 'years', 'maxLeap', 'maxChain'].forEach(k => {
+    const n = Number(raw[k]);
+    if (Number.isFinite(n) && n > 0) p[k] = Math.floor(n);
+  });
+  if (Number.isFinite(Number(raw.oldest)) && raw.oldest !== null && raw.oldest !== '') p.oldest = Math.floor(Number(raw.oldest));
+  if (typeof raw.since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.since)) p.since = raw.since;
+  if (Array.isArray(raw.visited)) p.visited = raw.visited.filter(id => typeof id === 'string').slice(-PASSPORT_VISITED_MAX);
+  p.eras = cleanCounts(raw.eras, ERA_LABELS);
+  p.themes = cleanCounts(raw.themes, THEME_LABELS);
+  if (Array.isArray(raw.done)) p.done = raw.done.filter(id => typeof id === 'string');
+  if (Array.isArray(raw.paths)) p.paths = raw.paths.filter(id => typeof id === 'string');
+  return p;
+}
+function loadPassport(){
+  if (!HAS_STORAGE) return;
+  try {
+    passport = cleanPassport(JSON.parse(localStorage.getItem(PASSPORT_KEY) || 'null'));
+  } catch (e) {
+    console.error('Passaporto illeggibile, ne inizio uno nuovo', e);
+    passport = emptyPassport();
+  }
+  passportVisited.clear();
+  passport.visited.forEach(id => passportVisited.add(id));
+}
+function persistPassport(){
+  if (!HAS_STORAGE) return;
+  try {
+    passport.visited = Array.from(passportVisited).slice(-PASSPORT_VISITED_MAX);
+    localStorage.setItem(PASSPORT_KEY, JSON.stringify(passport));
+  } catch (e) {
+    console.error('Errore nel salvataggio del passaporto', e);
+  }
+}
+
+const PATHS = [
+  { id: 'tavola', title: 'Storia a tavola', desc: 'Dalla salsa di pesce dei romani al caffè espresso: duemila anni di ricette, ingredienti e abitudini.',
+    ids: ['f-232', 'f-500', 'f-503', 'f-504', 'f-341', 'f-508', 'f-515', 'f-518'] },
+  { id: 'leggende', title: 'Leggende smentite', desc: 'Storie famosissime che probabilmente non sono andate così: maratone, mele, mostri e panico alla radio.',
+    ids: ['f-17', 'f-106', 'f-522', 'f-525', 'f-512', 'f-64', 'f-526', 'f-527'] },
+  { id: 'mondo', title: 'Ai confini del mondo', desc: 'Navigatori e viaggiatori che allargarono la mappa, dai mari del Nord al Polo Sud.',
+    ids: ['f-528', 'f-25', 'f-274', 'f-308', 'f-58', 'f-149', 'f-78', 'f-494'] },
+  { id: 'tempo', title: 'Misurare il tempo', desc: 'Ore da 60 minuti, anni da 445 giorni, giorni cancellati e orologi da tasca: come abbiamo contato il tempo.',
+    ids: ['f-215', 'f-18', 'f-294', 'f-365', 'f-337', 'f-432', 'f-69', 'f-399'] },
+  { id: 'medicina', title: 'Medici e cure', desc: 'Da Ippocrate alla penicillina: le idee che hanno cambiato il modo di curare.',
+    ids: ['f-223', 'f-318', 'f-369', 'f-137', 'f-511', 'f-389', 'f-453', 'f-86'] },
+  { id: 'fede', title: 'Fede e potere', desc: 'Faraoni, papi, riformatori e concili: quando la religione ha cambiato la storia.',
+    ids: ['f-538', 'f-216', 'f-539', 'f-283', 'f-148', 'f-540', 'f-541', 'f-542'] },
+  { id: 'giorni', title: 'La vita di tutti i giorni', desc: 'Graffiti, cibo da strada, terme, forchette e semafori: la storia vista dalla strada.',
+    ids: ['f-235', 'f-501', 'f-537', 'f-75', 'f-532', 'f-534', 'f-535', 'f-536'] }
+];
+function findPath(id){ return PATHS.find(p => p.id === id); }
+function pathProgress(p){ return p.ids.filter(id => passportVisited.has(id)).length; }
+
+// traguardi: value() dice a che punto si è, goal quanto serve
+const ACHIEVEMENTS = [
+  { id: 'primo', name: 'Primo viaggio', desc: 'Parti per il tuo primo viaggio nel tempo', goal: 1, value: p => p.journeys },
+  { id: 'abituale', name: 'Viaggiatore abituale', desc: 'Fai 10 viaggi nel tempo', goal: 10, value: p => p.journeys },
+  { id: 'catena', name: 'Di tappa in tappa', desc: 'Salta 5 volte di fila da una curiosità all\'altra in un solo viaggio', goal: 5, value: p => p.maxChain },
+  { id: 'mille', name: 'Un salto di mille anni', desc: 'Passa da una curiosità a un\'altra lontana almeno 1.000 anni', goal: 1000, value: p => p.maxLeap, unit: 'anni' },
+  { id: 'tremila', name: 'Tremila anni in un balzo', desc: 'Attraversa 3.000 anni in un solo salto', goal: 3000, value: p => p.maxLeap, unit: 'anni' },
+  { id: 'remoto', name: 'Prima del ferro', desc: 'Raggiungi un momento più antico del 1000 a.C.', goal: 1, value: p => (p.oldest !== null && p.oldest <= -1000 ? 1 : 0) },
+  { id: 'epoche', name: 'Tutte le epoche', desc: 'Visita almeno una curiosità di ognuna delle 5 epoche', goal: 5, value: p => Object.keys(p.eras).length },
+  { id: 'temi', name: 'Mille interessi', desc: 'Visita almeno una curiosità di ognuno degli 11 temi', goal: Object.keys(THEME_LABELS).length, value: p => Object.keys(p.themes).length },
+  { id: 'cinquanta', name: 'Cinquanta tappe', desc: 'Visita 50 curiosità diverse', goal: 50, value: () => passportVisited.size },
+  { id: 'occhio', name: 'Occhio per le date', desc: 'Centra l\'anno giusto in «Indovina l\'anno»', goal: 1, value: () => quizStats.exact },
+  { id: 'provetto', name: 'Storico provetto', desc: 'Fai almeno 4000 punti in una partita di «Indovina l\'anno»', goal: 4000, value: () => quizStats.best, unit: 'punti' },
+  { id: 'costante', name: 'Tre giorni di fila', desc: 'Completa la sfida di oggi per tre giorni di seguito', goal: 3, value: () => quizStats.bestStreak },
+  { id: 'percorso', name: 'Sulla strada giusta', desc: 'Completa un percorso a tema', goal: 1, value: p => p.paths.length },
+  { id: 'percorsi', name: 'Tutti i percorsi', desc: `Completa tutti i ${PATHS.length} percorsi a tema`, goal: PATHS.length, value: p => p.paths.length },
+  { id: 'diecimila', name: 'Diecimila anni', desc: 'Percorri in tutto 10.000 anni avanti e indietro', goal: 10000, value: p => p.years, unit: 'anni' }
+];
+function achievementDone(a){ return a.value(passport) >= a.goal; }
+
+function stampLevel(n){ return STAMP_LEVELS.filter(t => n >= t).length; }
+
+// registra un arrivo: chain è il numero di salti già fatti in questo viaggio (0 all'apertura)
+function recordTrip(fact, fromYear, chain){
+  const toYear = factYear(fact);
+  const leap = Math.abs(yearsBetween(fromYear, toYear));
+  const news = passportNews();
+  if (chain === 0){
+    passport.journeys++;
+    if (!passport.since) passport.since = new Date().toISOString().slice(0, 10);
+  } else {
+    passport.hops++;
+    passport.maxLeap = Math.max(passport.maxLeap, leap);
+    passport.maxChain = Math.max(passport.maxChain, chain);
+  }
+  passport.years += leap;
+  if (passport.oldest === null || toYear < passport.oldest) passport.oldest = toYear;
+  if (!passportVisited.has(fact.id)){
+    passportVisited.add(fact.id);
+    const bump = (counts, key, label) => {
+      const before = counts[key] || 0;
+      counts[key] = before + 1;
+      const lv = stampLevel(counts[key]);
+      if (lv > stampLevel(before)) (lv === 1 ? news.stamps : news.levels).push(lv === 1 ? label : `${label} al livello ${lv}`);
+    };
+    if (ERA_LABELS[fact.era]) bump(passport.eras, fact.era, ERA_LABELS[fact.era]);
+    (fact.themes || []).forEach(t => { if (THEME_LABELS[t]) bump(passport.themes, t, THEME_SHORT[t] || t); });
+  }
+  PATHS.forEach(path => {
+    if (!passport.paths.includes(path.id) && pathProgress(path) === path.ids.length){
+      passport.paths.push(path.id);
+      news.paths.push(path.title);
+    }
+  });
+  checkAchievements();
+  persistPassport();
+  flushPassportNews(900);
+}
+// timbri e traguardi nuovi, raccolti e mostrati insieme in un solo avviso
+let pendingNews = null;
+let pendingNewsTimer = 0;
+function passportNews(){
+  return pendingNews || (pendingNews = { stamps: [], levels: [], goals: [], paths: [] });
+}
+function checkAchievements(){
+  const news = passportNews();
+  ACHIEVEMENTS.forEach(a => {
+    if (!passport.done.includes(a.id) && achievementDone(a)){
+      passport.done.push(a.id);
+      news.goals.push(a.name);
+    }
+  });
+}
+function flushPassportNews(delay){
+  const news = pendingNews;
+  if (!news || !(news.stamps.length || news.levels.length || news.goals.length || news.paths.length)) return;
+  // il messaggio arriva a salto finito; più arrivi ravvicinati finiscono in un solo avviso
+  clearTimeout(pendingNewsTimer);
+  pendingNewsTimer = setTimeout(() => {
+      pendingNews = null;
+      const list = (arr) => arr.length <= 2 ? arr.join(' e ')
+        : arr.slice(0, 2).join(', ') + (arr.length === 3 ? ' e un altro' : ` e altri ${arr.length - 2}`);
+      const parts = news.paths.map(t => `Percorso «${t}» completato!`);
+      if (news.goals.length) parts.push((news.goals.length === 1 ? 'Traguardo: ' : 'Traguardi: ') + list(news.goals));
+      if (news.stamps.length) parts.push((news.stamps.length === 1 ? 'Nuovo timbro: ' : 'Nuovi timbri: ') + list(news.stamps));
+      if (news.levels.length) parts.push('Timbro ' + list(news.levels));
+      showToast(parts.join(' · '), 3600);
+  }, delay);
+}
+
+// backup: unione delle curiosità visitate, per i contatori si tiene il valore più alto
+function passportForBackup(){
+  persistPassport();
+  return Object.assign({}, passport, { visited: Array.from(passportVisited) });
+}
+function mergePassport(raw){
+  if (!raw) return 0;
+  const other = cleanPassport(raw);
+  const before = JSON.stringify(passport) + passportVisited.size;
+  ['journeys', 'hops', 'years', 'maxLeap', 'maxChain'].forEach(k => { passport[k] = Math.max(passport[k], other[k]); });
+  if (other.oldest !== null && (passport.oldest === null || other.oldest < passport.oldest)) passport.oldest = other.oldest;
+  if (other.since && (!passport.since || other.since < passport.since)) passport.since = other.since;
+  other.visited.forEach(id => passportVisited.add(id));
+  Object.keys(other.eras).forEach(k => { passport.eras[k] = Math.max(passport.eras[k] || 0, other.eras[k]); });
+  other.paths.forEach(id => { if (!passport.paths.includes(id)) passport.paths.push(id); });
+  Object.keys(other.themes).forEach(k => { passport.themes[k] = Math.max(passport.themes[k] || 0, other.themes[k]); });
+  ACHIEVEMENTS.forEach(a => { if (!passport.done.includes(a.id) && (other.done.includes(a.id) || achievementDone(a))) passport.done.push(a.id); });
+  persistPassport();
+  return (JSON.stringify(passport) + passportVisited.size) === before ? 0 : 1;
+}
+
+const STAMP_ICONS = {
+  antichita: '<path d="M4 20h16M5 9h14M12 4l7 5H5zM7 9v11M12 9v11M17 9v11"/>',
+  medioevo: '<path d="M4 20V8l2 1V6l2 1V5h8v2l2-1v3l2-1v12zM10 20v-5a2 2 0 0 1 4 0v5"/>',
+  rinascimento: '<path d="M4 20h16M6 20v-6a6 6 0 0 1 12 0v6M12 8V4M9 20v-5M15 20v-5"/>',
+  moderna: '<path d="M4 12h16M12 4v16M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="3"/>',
+  contemporanea: '<path d="M5 20V9h4v11M10 20V4h5v16M16 20v-8h3v8M3 20h18"/>',
+  scienza: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7 15h10"/>',
+  tecnologia: '<circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M5 19l3-3M16 8l3-3"/>',
+  arte: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-2 0-3 3 0 4-1 3-3 3-5c0-4-4-7-9-7z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7" r="1"/><circle cx="16" cy="10" r="1"/>',
+  cibo: '<path d="M5 11h14a7 7 0 0 1-14 0zM4 21h16M9 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/>',
+  guerre: '<path d="M5 19L19 5M15 5h4v4M9 13l2 2M5 15l4 4M3 21l3-3"/>',
+  politica: '<path d="M4 18h16l-2-10-4 4-2-6-2 6-4-4z"/>',
+  religione: '<path d="M12 3v18M7 8h10M8 21h8"/>',
+  esplorazioni: '<circle cx="12" cy="12" r="9"/><path d="M15 9l-2 4-4 2 2-4z"/>',
+  economia: '<circle cx="12" cy="12" r="8"/><path d="M15 9a3 3 0 0 0-3-1.5c-2 0-3 1-3 2.2C9 13 15 11 15 14.3c0 1.3-1.2 2.2-3 2.2A3.2 3.2 0 0 1 9 15M12 6v1.5M12 16.5V18"/>',
+  vita: '<path d="M4 11l8-7 8 7M6 10v10h12V10M10 20v-5h4v5"/>',
+  miti: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/>'
+};
+const ERA_STAMP = { antichita: 'Antichità', medioevo: 'Medioevo', rinascimento: 'Rinascimento', moderna: 'Moderna', contemporanea: 'Contemporanea' };
+function stampHtml(key, label, count, color){
+  const lv = stampLevel(count);
+  const rot = ((hashString(key) % 17) - 8) + 'deg';
+  const stars = lv ? '★'.repeat(lv) + '☆'.repeat(STAMP_LEVELS.length - lv) : '';
+  const next = STAMP_LEVELS.find(t => count < t);
+  const countTxt = !count ? 'da visitare' : (count === 1 ? '1 curiosità' : count + ' curiosità');
+  const fullTxt = !count ? 'ancora da visitare' : countTxt + (next ? `, prossimo livello a ${next}` : ', livello massimo');
+  return `<li class="stamp${lv ? '' : ' locked'}" style="${lv ? `--c:${color};` : ''}--rot:${rot}" aria-label="${escapeHtml(label)}: ${fullTxt}">
+    <span class="stamp-ink" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${STAMP_ICONS[key] || ''}</svg><b>${escapeHtml(ERA_STAMP[key] || label)}</b>${stars ? `<span class="stamp-stars">${stars}</span>` : ''}</span>
+    <span class="stamp-name" aria-hidden="true">${escapeHtml(label)}<span class="stamp-count">${countTxt}</span></span>
+  </li>`;
+}
+function formatCount(n){ return Number(n).toLocaleString('it-IT'); }
+
+// il prossimo viaggio suggerito: un'epoca mai vista, poi un tema mai visto, poi qualcosa di nuovo
+function passportSuggestion(){
+  const pool = ALL_SEEDS.length ? ALL_SEEDS : FACTS;
+  const fresh = pool.filter(f => !passportVisited.has(f.id));
+  const eras = Object.keys(ERA_LABELS).filter(e => !passport.eras[e]);
+  if (eras.length){
+    const era = eras[Math.floor(Math.random() * eras.length)];
+    const list = fresh.filter(f => f.era === era);
+    if (list.length) return { fact: list[Math.floor(Math.random() * list.length)], label: `Parti per un'epoca mai visitata: ${ERA_LABELS[era]}` };
+  }
+  const themes = Object.keys(THEME_LABELS).filter(t => !passport.themes[t]);
+  if (themes.length){
+    const t = themes[Math.floor(Math.random() * themes.length)];
+    const list = fresh.filter(f => (f.themes || []).includes(t));
+    if (list.length) return { fact: list[Math.floor(Math.random() * list.length)], label: `Parti per un tema mai visitato: ${THEME_SHORT[t] || t}` };
+  }
+  const list = fresh.length ? fresh : pool;
+  if (!list.length) return null;
+  return { fact: list[Math.floor(Math.random() * list.length)], label: 'Parti per una curiosità mai vista' };
+}
+
+function renderPassport(){
+  const p = passport;
+  passportSub.textContent = p.since
+    ? 'In viaggio dal ' + new Date(p.since + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+    : 'Ancora nessun viaggio';
+  const stat = (n, lbl) => `<li><span class="pp-num">${n}</span><span class="pp-lbl">${lbl}</span></li>`;
+  const sug = passportSuggestion();
+  const eraKeys = Object.keys(ERA_LABELS);
+  const themeKeys = Object.keys(THEME_LABELS);
+  const goalsDone = ACHIEVEMENTS.filter(achievementDone).length;
+  passportBody.innerHTML = `
+    ${p.journeys ? '' : '<p class="pp-empty">Tocca «Viaggia» su una curiosità: ogni viaggio nel tempo lascia un timbro qui, uno per epoca e uno per tema.</p>'}
+    <ul class="pp-stats">
+      ${stat(formatCount(p.journeys), p.journeys === 1 ? 'viaggio' : 'viaggi')}
+      ${stat(formatCount(passportVisited.size), 'curiosità visitate')}
+      ${stat(formatCount(p.maxLeap), 'anni nel salto più lungo')}
+      ${stat(formatCount(p.years), 'anni percorsi in tutto')}
+    </ul>
+    ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${travelIcon}<span>${escapeHtml(sug.label)}</span></button>` : ''}
+    <section class="pp-quiz">
+      <h3 class="pp-h">Indovina l'anno</h3>
+      <p>${quizStats.games
+        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}`
+        : 'Sai quando è successo? Cinque curiosità, una per epoca: trascina il segnalino sulla linea del tempo.'}</p>
+      <button type="button" class="tool-btn pp-play">${quizStats.daily && quizStats.daily.date === dateKey(new Date()) ? 'Gioca una partita libera' : 'Gioca la sfida di oggi'}</button>
+    </section>
+    <h3 class="pp-h">Epoche<small>${eraKeys.filter(k => p.eras[k]).length}/${eraKeys.length}</small></h3>
+    <ul class="pp-stamps">${eraKeys.map((k, i) => stampHtml(k, ERA_LABELS[k], p.eras[k] || 0, ERA_COLORS[k])).join('')}</ul>
+    <h3 class="pp-h">Temi<small>${themeKeys.filter(k => p.themes[k]).length}/${themeKeys.length}</small></h3>
+    <ul class="pp-stamps">${themeKeys.map((k, i) => stampHtml(k, THEME_SHORT[k] || k, p.themes[k] || 0, 'var(--gold)')).join('')}</ul>
+    <h3 class="pp-h">Traguardi<small>${goalsDone}/${ACHIEVEMENTS.length}</small></h3>
+    <ul class="pp-goals">${ACHIEVEMENTS.map(a => {
+      const v = Math.min(a.value(p), a.goal);
+      const done = achievementDone(a);
+      const prog = a.goal > 1 && !done ? ` · ${formatCount(v)}/${formatCount(a.goal)}${a.unit ? ' ' + a.unit : ''}` : '';
+      return `<li class="goal${done ? ' done' : ''}">
+        <span class="goal-mark" aria-hidden="true">${done ? '✓' : ''}</span>
+        <span class="goal-name">${escapeHtml(a.name)}<span class="sr-only">${done ? ' (raggiunto)' : ' (da raggiungere)'}</span></span>
+        <span class="goal-desc">${escapeHtml(a.desc)}${prog}</span>
+        ${a.goal > 1 ? `<span class="goal-bar" aria-hidden="true"><i style="width:${Math.round(v / a.goal * 100)}%"></i></span>` : ''}
+      </li>`;
+    }).join('')}</ul>`;
+}
+
+function openPassport(){
+  if (passportOpen) return;
+  passportOpen = true;
+  renderPassport();
+  passportBody.scrollTop = 0;
+  passportEl.classList.add('open');
+  passportEl.setAttribute('aria-hidden', 'false');
+  feed.inert = true;
+  progressTrackEl.inert = true;
+  history.pushState({ passport: true }, '');
+  closePassportBtn.focus({ preventScroll: true });
+}
+function closePassport(fromPopState){
+  if (!passportOpen) return;
+  passportOpen = false;
+  passportEl.classList.remove('open');
+  passportEl.setAttribute('aria-hidden', 'true');
+  feed.inert = false;
+  progressTrackEl.inert = false;
+  if (!fromPopState && history.state && history.state.passport) popOwnState();
+  openPassportBtn.focus({ preventScroll: true });
+}
+openPassportBtn.addEventListener('click', openPassport);
+closePassportBtn.addEventListener('click', () => closePassport(false));
+passportBody.addEventListener('click', (e) => {
+  const go = e.target.closest('.pp-go');
+  if (go) openJourney(go.dataset.id, go);
+  const play = e.target.closest('.pp-play');
+  if (play) openQuiz(play);
+});
+loadPassport();
+
+// ---------- gioco: indovina l'anno ----------
+// Cinque curiosità, una per epoca: si vede la scena e il titolo, e si trascina il segnalino
+// sulla linea del tempo fino all'anno giusto. Più ci si avvicina più punti (fino a 1000);
+// per le curiosità di un secolo o di un intervallo vale qualsiasi anno al suo interno.
+// La sfida di oggi è uguale per tutti (scelta a partire dalla data); poi si gioca libero.
+const QUIZ_KEY = 'cronoteca-quiz-v1';
+const QUIZ_ROUNDS = 5;
+const quizEl = document.getElementById('quiz');
+const qScene = document.getElementById('qScene');
+const qStage = document.getElementById('qStage');
+const qDock = document.getElementById('qDock');
+const qProgress = document.getElementById('qProgress');
+const qWhere = document.getElementById('qWhere');
+const qClose = document.getElementById('qClose');
+const openQuizBtn = document.getElementById('openQuiz');
+let quiz = null;
+const quizInert = [];
+
+function emptyQuizStats(){
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null };
+}
+let quizStats = emptyQuizStats();
+function cleanQuizStats(raw){
+  const q = emptyQuizStats();
+  if (!raw || typeof raw !== 'object') return q;
+  ['games', 'best', 'exact', 'streak', 'bestStreak'].forEach(k => {
+    const n = Number(raw[k]);
+    if (Number.isFinite(n) && n > 0) q[k] = Math.floor(n);
+  });
+  q.best = Math.min(q.best, QUIZ_ROUNDS * 1000);
+  if (typeof raw.lastDaily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastDaily)) q.lastDaily = raw.lastDaily;
+  const d = raw.daily;
+  if (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score))){
+    q.daily = { date: d.date, score: Math.max(0, Math.min(QUIZ_ROUNDS * 1000, Math.floor(Number(d.score)))),
+      marks: Array.isArray(d.marks) ? d.marks.filter(m => Number.isFinite(m)).slice(0, QUIZ_ROUNDS) : [] };
+  }
+  return q;
+}
+function loadQuizStats(){
+  if (!HAS_STORAGE) return;
+  try { quizStats = cleanQuizStats(JSON.parse(localStorage.getItem(QUIZ_KEY) || 'null')); }
+  catch (e) { console.error('Punteggi del gioco illeggibili, riparto da zero', e); quizStats = emptyQuizStats(); }
+}
+function persistQuizStats(){
+  if (!HAS_STORAGE) return;
+  try { localStorage.setItem(QUIZ_KEY, JSON.stringify(quizStats)); }
+  catch (e) { console.error('Errore nel salvataggio dei punteggi del gioco', e); }
+}
+function mergeQuizStats(raw){
+  if (!raw) return 0;
+  const other = cleanQuizStats(raw);
+  const before = JSON.stringify(quizStats);
+  ['games', 'best', 'exact', 'bestStreak'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
+  if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
+  if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
+  persistQuizStats();
+  return JSON.stringify(quizStats) === before ? 0 : 1;
+}
+
+// data locale come "2026-12-13"
+function dateKey(d){
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+function dayBefore(key){
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() - 1);
+  return dateKey(d);
+}
+
+// le curiosità adatte: data entro un secolo, non troppo antica, e titolo senza l'anno dentro
+function quizPool(){
+  return (ALL_SEEDS.length ? ALL_SEEDS : FACTS).filter(f => {
+    const s = yearSpan(f.year);
+    return s && s[1] - s[0] <= 100 && s[0] >= -3000 && s[1] <= NOW_YEAR && ERA_LABELS[f.era] &&
+      !/\d/.test(f.title) && !/\b[IVXLC]{2,}\b/.test(f.title);
+  });
+}
+function pickQuizFacts(rand){
+  const pool = quizPool();
+  const eras = Object.keys(ERA_LABELS);
+  for (let i = eras.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    [eras[i], eras[j]] = [eras[j], eras[i]];
+  }
+  const used = new Set();
+  const picked = [];
+  for (let i = 0; i < QUIZ_ROUNDS; i++){
+    const era = eras[i % eras.length];
+    let list = pool.filter(f => f.era === era && !used.has(f.id));
+    if (!list.length) list = pool.filter(f => !used.has(f.id));
+    if (!list.length) break;
+    // in ordine di id, così la sfida di oggi è la stessa su ogni telefono
+    list.sort((a, b) => (a.id < b.id ? -1 : 1));
+    const f = list[Math.floor(rand() * list.length)];
+    used.add(f.id);
+    picked.push(f);
+  }
+  return picked;
+}
+
+// anni sulla linea del tempo (stessa scala logaritmica del viaggio)
+const TL_LOG_SPAN = Math.log10(1 + (NOW_YEAR - TL_START) / 10);
+function yearAtPos(p){
+  const ago = 10 * (Math.pow(10, (1 - p / 100) * TL_LOG_SPAN) - 1);
+  const y = Math.round(NOW_YEAR - ago);
+  return y === 0 ? 1 : Math.max(TL_START, Math.min(NOW_YEAR, y));
+}
+// somma anni saltando l'anno zero, che non esiste
+function addYears(y, d){
+  let a = y < 0 ? y + 1 : y;
+  a += d;
+  const r = a <= 0 ? a - 1 : a;
+  return Math.max(TL_START, Math.min(NOW_YEAR, r));
+}
+function quizStep(y){
+  const ago = NOW_YEAR - y;
+  return ago >= 1500 ? 10 : ago >= 500 ? 5 : 1;
+}
+function quizError(fact, guess){
+  const [a, b] = yearSpan(fact.year);
+  if (guess >= a && guess <= b) return 0;
+  return Math.abs(yearsBetween(guess, guess < a ? a : b));
+}
+// più l'evento è lontano, più si perdona l'errore: 10 anni pesano sul Novecento, poco su Roma antica
+function quizPoints(fact, err){
+  const scale = Math.max(15, (NOW_YEAR - factYear(fact)) * 0.1);
+  return Math.round(1000 * Math.exp(-err / scale));
+}
+function quizVerdict(err, pts){
+  if (err === 0) return 'Centrato!';
+  if (pts >= 800) return 'Vicinissimo!';
+  if (pts >= 500) return 'Ci sei quasi';
+  if (pts >= 200) return 'Non lontano';
+  return 'Fuori strada';
+}
+function quizMark(pts){ return pts >= 800 ? '🟩' : pts >= 400 ? '🟨' : pts >= 100 ? '🟧' : '🟥'; }
+function scoreVerdict(total){
+  const max = QUIZ_ROUNDS * 1000;
+  if (total >= max * 0.9) return 'Memoria da archivista';
+  if (total >= max * 0.75) return 'Storico provetto';
+  if (total >= max * 0.5) return 'Buon viaggiatore nel tempo';
+  if (total >= max * 0.25) return 'Turista del passato';
+  return 'Appena sbarcato nella storia';
+}
+function differenceText(guess, fact, err){
+  if (err === 0) return `Hai detto ${formatYearNum(guess)}: proprio così.`;
+  const d = yearsBetween(factYear(fact), guess);
+  const n = err === 1 ? 'un anno' : err.toLocaleString('it-IT') + ' anni';
+  return `Hai detto ${formatYearNum(guess)}: ${n} ${d < 0 ? 'prima' : 'dopo'}.`;
+}
+
+function quizTimelineHtml(){
+  const bar = TL_SEGMENTS.map(([a, b, era]) =>
+    `<i style="width:${(timelinePos(b) - timelinePos(a)).toFixed(2)}%;background:${ERA_COLORS[era]}"></i>`).join('');
+  const ticks = TL_TICKS.map(([y, label]) => `<span class="j-tl-tick" style="left:${timelinePos(y).toFixed(2)}%">${label}</span>`).join('');
+  return `<div class="j-tl-bar">${bar}</div>${ticks}`;
+}
+
+function openQuiz(opener){
+  if (!quizPool().length){ showToast('Le curiosità non sono ancora pronte'); return; }
+  if (quiz) return;
+  quiz = { phase: 'intro', mode: 'daily', rounds: [], index: 0, guess: 0, opener: opener || document.activeElement };
+  quizEl.hidden = false;
+  quizEl.classList.add('opening');
+  if (opener && opener.getBoundingClientRect){
+    const r = opener.getBoundingClientRect();
+    quizEl.style.setProperty('--ox', (r.left + r.width / 2) + 'px');
+    quizEl.style.setProperty('--oy', (r.top + r.height / 2) + 'px');
+  }
+  quizInert.length = 0;
+  document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search, #passport').forEach(el => {
+    quizInert.push([el, el.inert]);
+    el.inert = true;
+  });
+  history.pushState({ quiz: true }, '');
+  renderQuiz();
+}
+quizEl.addEventListener('animationend', (e) => { if (e.target === quizEl) quizEl.classList.remove('opening'); });
+
+function closeQuiz(fromPopState){
+  if (!quiz) return false;
+  const opener = quiz.opener;
+  quiz = null;
+  quizEl.hidden = true;
+  quizEl.classList.remove('opening', 'dim');
+  qStage.replaceChildren();
+  qDock.replaceChildren();
+  quizInert.forEach(([el, was]) => { el.inert = was; });
+  quizInert.length = 0;
+  if (!fromPopState && history.state && history.state.quiz) popOwnState();
+  if (passportOpen) renderPassport();
+  if (opener && document.contains(opener)) opener.focus({ preventScroll: true });
+  return true;
+}
+
+function startQuiz(mode){
+  const today = dateKey(new Date());
+  const rand = mode === 'daily' ? seededRandom(hashString('indovina-' + today)) : Math.random;
+  quiz.mode = mode;
+  quiz.date = today;
+  quiz.rounds = pickQuizFacts(rand).map(fact => ({ fact, guess: null, err: null, points: 0 }));
+  quiz.index = 0;
+  quiz.phase = 'guess';
+  quiz.guess = yearAtPos(50);
+  renderQuiz();
+}
+
+function setQuizScene(fact){
+  const old = qScene.lastElementChild;
+  if (old && old.dataset.id === fact.id) return;
+  qScene.insertAdjacentHTML('beforeend', sceneSvg(fact));
+  qScene.lastElementChild.dataset.id = fact.id;
+  if (old) old.remove();
+}
+
+function renderQuiz(){
+  if (!quiz) return;
+  const { phase } = quiz;
+  const round = quiz.rounds[quiz.index];
+  qProgress.innerHTML = quiz.rounds.length
+    ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
+    : '';
+  qWhere.textContent = quiz.mode === 'daily' ? 'Indovina l\'anno · sfida di oggi' : 'Indovina l\'anno · partita libera';
+  quizEl.classList.toggle('dim', phase !== 'guess');
+  const pool = quizPool();
+  const sceneFact = round ? round.fact : (quiz.rounds[quiz.rounds.length - 1] || {}).fact ||
+    pool[hashString(dateKey(new Date())) % pool.length];
+  if (sceneFact){
+    setQuizScene(sceneFact);
+    quizEl.style.setProperty('--era-c', ERA_COLORS[sceneFact.era] || 'var(--gold)');
+  }
+  if (phase === 'intro') renderQuizIntro();
+  else if (phase === 'guess') renderQuizGuess(round);
+  else if (phase === 'reveal') renderQuizReveal(round);
+  else renderQuizEnd();
+}
+
+function renderQuizIntro(){
+  const today = dateKey(new Date());
+  const done = quizStats.daily && quizStats.daily.date === today;
+  const record = quizStats.best ? `<p class="q-note">Il tuo record: ${quizStats.best.toLocaleString('it-IT')} punti${quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : ''}</p>` : '';
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">Indovina l'anno</p>
+    <h2 class="j-title">${done ? 'Sfida di oggi completata' : 'La sfida di oggi'}</h2>
+    ${done
+      ? `<p class="q-lead">Oggi hai fatto <b>${quizStats.daily.score.toLocaleString('it-IT')}</b> punti su ${(QUIZ_ROUNDS * 1000).toLocaleString('it-IT')} ${quizStats.daily.marks.map(quizMark).join('')}<br>Domani arriva una sfida nuova: intanto puoi giocare libero.</p>`
+      : `<p class="q-lead">Cinque curiosità, una per epoca. Guarda la scena e il titolo, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
+    ${record}
+  </div>`;
+  qDock.innerHTML = done
+    ? `<div class="q-row"><button type="button" class="j-next q-main" data-q="free">Gioca una partita libera</button></div>`
+    : `<div class="q-row"><button type="button" class="j-next q-main" data-q="daily">Inizia la sfida</button></div>
+       <button type="button" class="q-link" data-q="free">oppure gioca una partita libera</button>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+function renderQuizGuess(round){
+  const fact = round.fact;
+  const span = yearSpan(fact.year);
+  const wide = span[1] > span[0];
+  const themes = (fact.themes || []).map(t => THEME_SHORT[t] || t).join(' · ');
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">Curiosità ${quiz.index + 1} di ${quiz.rounds.length} · ${escapeHtml(ERA_LABELS[fact.era])}${themes ? ' · ' + escapeHtml(themes) : ''}</p>
+    <h2 class="j-title">${escapeHtml(fact.title)}</h2>
+    <p class="q-ask">${wide ? 'Quando? Qui la data è un periodo: va bene qualsiasi anno al suo interno.' : 'In che anno?'}</p>
+    <p class="j-year q-guess-year" id="qGuessYear" aria-hidden="true"></p>
+  </div>`;
+  qDock.innerHTML = `
+    <div class="q-dial">
+      ${quizTimelineHtml()}
+      <div class="j-tl-marker q-mark-guess" id="qMarker"><b></b></div>
+      <input type="range" class="q-range" id="qRange" min="0" max="1000" step="1" aria-label="Anno scelto sulla linea del tempo">
+    </div>
+    <div class="q-row">
+      <button type="button" class="j-prev q-step" id="qMinus"><span aria-hidden="true">−</span></button>
+      <button type="button" class="j-next q-main" id="qConfirm">Conferma</button>
+      <button type="button" class="j-prev q-step" id="qPlus"><span aria-hidden="true">+</span></button>
+    </div>`;
+  const range = document.getElementById('qRange');
+  range.value = String(Math.round(timelinePos(quiz.guess) * 10));
+  range.addEventListener('input', () => { quiz.guess = yearAtPos(Number(range.value) / 10); updateGuess(false); });
+  document.getElementById('qMinus').addEventListener('click', () => { quiz.guess = addYears(quiz.guess, -quizStep(quiz.guess)); updateGuess(true); });
+  document.getElementById('qPlus').addEventListener('click', () => { quiz.guess = addYears(quiz.guess, quizStep(quiz.guess)); updateGuess(true); });
+  updateGuess(false);
+  range.focus({ preventScroll: true });
+}
+function updateGuess(syncRange){
+  const y = quiz.guess;
+  const label = formatYearNum(y);
+  const yearEl = document.getElementById('qGuessYear');
+  yearEl.textContent = label;
+  yearEl.classList.toggle('long', label.length > 5);
+  const marker = document.getElementById('qMarker');
+  marker.style.setProperty('--pos', timelinePos(y).toFixed(2) + '%');
+  marker.querySelector('b').textContent = label;
+  const range = document.getElementById('qRange');
+  if (syncRange) range.value = String(Math.round(timelinePos(y) * 10));
+  range.setAttribute('aria-valuetext', y < 0 ? `${-y} avanti Cristo` : `anno ${y}`);
+  document.getElementById('qConfirm').textContent = `Conferma ${label}`;
+  const step = quizStep(y);
+  document.getElementById('qMinus').setAttribute('aria-label', step === 1 ? 'Un anno prima' : `${step} anni prima`);
+  document.getElementById('qPlus').setAttribute('aria-label', step === 1 ? 'Un anno dopo' : `${step} anni dopo`);
+}
+
+function confirmGuess(){
+  const round = quiz.rounds[quiz.index];
+  round.guess = quiz.guess;
+  round.err = quizError(round.fact, round.guess);
+  round.points = quizPoints(round.fact, round.err);
+  if (round.err === 0) quizStats.exact++;
+  markRead(round.fact.id);
+  quiz.phase = 'reveal';
+  renderQuiz();
+}
+
+function renderQuizReveal(round){
+  const fact = round.fact;
+  const last = quiz.index === quiz.rounds.length - 1;
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">${quizVerdict(round.err, round.points)} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <p class="j-year${String(fact.year).length > 5 ? ' long' : ''}">${escapeHtml(fact.year)}</p>
+    <p class="q-diff">${differenceText(round.guess, fact, round.err)}</p>
+    <h2 class="j-title">${escapeHtml(fact.title)}</h2>
+    <p class="q-text">${escapeHtml(fact.text)}</p>
+  </div>`;
+  const truthPos = timelinePos(factYear(fact));
+  const guessPos = timelinePos(round.guess);
+  qDock.innerHTML = `
+    <div class="q-dial q-reveal" aria-hidden="true">
+      ${quizTimelineHtml()}
+      <div class="q-gap" style="left:${Math.min(truthPos, guessPos).toFixed(2)}%;width:${Math.abs(truthPos - guessPos).toFixed(2)}%"></div>
+      <div class="j-tl-marker q-mark-guess" style="--pos:${guessPos.toFixed(2)}%"><b>tu</b></div>
+      <div class="j-tl-marker q-mark-truth" style="--pos:${truthPos.toFixed(2)}%"><b>${escapeHtml(formatYearNum(factYear(fact)))}</b></div>
+    </div>
+    <div class="q-row">
+      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Viaggia in questa curiosità">${travelIcon}</button>
+      <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
+    </div>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+function finishQuiz(){
+  const total = quiz.rounds.reduce((s, r) => s + r.points, 0);
+  quiz.total = total;
+  quizStats.games++;
+  quiz.record = total > quizStats.best && quizStats.games > 1;
+  quizStats.best = Math.max(quizStats.best, total);
+  if (quiz.mode === 'daily' && !(quizStats.daily && quizStats.daily.date === quiz.date)){
+    quizStats.daily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
+    quizStats.streak = quizStats.lastDaily === dayBefore(quiz.date) ? quizStats.streak + 1 : 1;
+    quizStats.lastDaily = quiz.date;
+    quizStats.bestStreak = Math.max(quizStats.bestStreak, quizStats.streak);
+  }
+  persistQuizStats();
+  checkAchievements();
+  persistPassport();
+  flushPassportNews(600);
+  quiz.phase = 'end';
+  renderQuiz();
+}
+
+function renderQuizEnd(){
+  const total = quiz.total;
+  const daily = quiz.mode === 'daily';
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">${daily ? 'Sfida di oggi' : 'Partita libera'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    <ol class="q-recap">${quiz.rounds.map(r => `<li>
+      <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
+      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.year)} · hai detto ${escapeHtml(formatYearNum(r.guess))}</small></span>
+      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+    </li>`).join('')}</ol>
+    ${daily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
+      <button type="button" class="j-next q-main" data-q="free">${daily ? 'Gioca una partita libera' : 'Gioca ancora'}</button>
+    </div>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+async function shareQuizResult(){
+  const when = quiz.mode === 'daily'
+    ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
+    : 'Partita libera';
+  const text = `Cronoteca · Indovina l'anno\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
+  const url = location.origin + location.pathname + '?gioco';
+  if (navigator.share){
+    try { await navigator.share({ text, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text + '\n' + url);
+    showToast('Risultato copiato: incollalo dove vuoi');
+  } catch (e) {
+    showToast('Non riesco a copiare il risultato');
+  }
+}
+
+qDock.addEventListener('click', (e) => {
+  if (!quiz) return;
+  if (e.target.closest('#qConfirm')){ confirmGuess(); return; }
+  const btn = e.target.closest('[data-q]');
+  if (!btn) return;
+  const action = btn.dataset.q;
+  if (action === 'daily' || action === 'free') startQuiz(action);
+  else if (action === 'next'){
+    if (quiz.index < quiz.rounds.length - 1){
+      quiz.index++;
+      quiz.phase = 'guess';
+      quiz.guess = yearAtPos(50);
+      renderQuiz();
+    } else finishQuiz();
+  }
+  else if (action === 'travel') openJourney(quiz.rounds[quiz.index].fact.id, btn);
+  else if (action === 'share') shareQuizResult();
+});
+qClose.addEventListener('click', () => closeQuiz(false));
+quizEl.addEventListener('keydown', (e) => {
+  if (!quiz) return;
+  if (e.key === 'Enter' && e.target.id === 'qRange'){ e.preventDefault(); confirmGuess(); }
+  else if (e.key === 'Tab'){
+    // il fuoco resta dentro il gioco
+    const items = Array.from(quizEl.querySelectorAll('button:not(:disabled), input'));
+    const i = items.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0){ e.preventDefault(); items[items.length - 1].focus(); }
+    else if (!e.shiftKey && i === items.length - 1){ e.preventDefault(); items[0].focus(); }
+  }
+});
+openQuizBtn.addEventListener('click', () => openQuiz(openQuizBtn));
+loadQuizStats();
+
+// ---------- esplora: linea del tempo e percorsi a tema ----------
+// La linea del tempo mette in fila tutte le curiosità di facts.json, dalla più antica a oggi,
+// raggruppate per millennio, secolo o decennio; in alto una barra con un puntino per
+// curiosità si trascina per saltare a un anno. I percorsi sono viaggi già tracciati,
+// in ordine di tempo, che seguono un filo: si completano visitando tutte le tappe.
+
+const exploreEl = document.getElementById('explore');
+const exploreBody = document.getElementById('exploreBody');
+const openExploreBtn = document.getElementById('openExplore');
+const closeExploreBtn = document.getElementById('closeExplore');
+const tlPanel = document.getElementById('tlPanel');
+const pathsPanel = document.getElementById('pathsPanel');
+let exploreOpen = false;
+let exploreTab = 'tl';
+let tlRows = [];       // righe della linea del tempo, in ordine di anno
+let tlRaf = 0;
+let tlSkipSync = false; // lo scorrimento causato da un salto non deve muovere il cursore
+
+function tlGroup(y){
+  // millenni prima del 1000 a.C., secoli fino al 1900, decenni nel Novecento e oltre
+  if (y <= -1000){ const m = Math.ceil(-y / 1000); return { key: 'm' + m, label: `${toRoman(m)} millennio a.C.` }; }
+  if (y < 0){ const c = Math.ceil(-y / 100); return { key: 'b' + c, label: `${toRoman(c)} secolo a.C.` }; }
+  if (y >= 1900){ const d = Math.floor(y / 10) * 10; return { key: 'd' + d, label: `Anni ${d}` }; }
+  const c = Math.ceil(y / 100);
+  return { key: 'c' + c, label: `${toRoman(c)} secolo` };
+}
+function toRoman(n){
+  const map = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [v, s] of map){ while (n >= v){ out += s; n -= v; } }
+  return out;
+}
+
+function renderTimeline(){
+  const pool = (ALL_SEEDS.length ? ALL_SEEDS : FACTS).slice()
+    .map(f => ({ f, y: factYear(f) }))
+    .sort((a, b) => a.y - b.y || (a.f.id < b.f.id ? -1 : 1));
+  const onlyNew = document.getElementById('tlUnvisited').checked;
+  const shown = onlyNew ? pool.filter(x => !passportVisited.has(x.f.id)) : pool;
+  // puntini sulla barra: uno per curiosità, su qualche riga per non sovrapporsi troppo
+  document.getElementById('tlDots').innerHTML = pool.map(({ f, y }) =>
+    `<i class="${passportVisited.has(f.id) ? 'v' : ''}" style="left:${timelinePos(y).toFixed(2)}%;top:${2 + (hashString(f.id) % 5) * 5}px;--c:${ERA_COLORS[f.era]}"></i>`).join('');
+  let html = '';
+  let group = null;
+  shown.forEach(({ f, y }) => {
+    const g = tlGroup(y);
+    if (!group || g.key !== group){
+      if (group) html += '</ul></section>';
+      group = g.key;
+      html += `<section class="tl-group"><h3 class="tl-group-h">${g.label}</h3><ul class="tl-rows">`;
+    }
+    const visited = passportVisited.has(f.id);
+    html += `<li><button type="button" class="tl-row${visited ? ' v' : ''}" data-id="${escapeHtml(f.id)}" data-y="${y}" style="--c:${ERA_COLORS[f.era]}">
+      <span class="tl-y">${escapeHtml(f.year)}</span><span class="tl-t">${escapeHtml(f.title)}</span>
+      <span class="tl-check" aria-hidden="true">${visited ? '✓' : ''}</span><span class="sr-only">${visited ? ' (visitata)' : ''}</span></button></li>`;
+  });
+  if (group) html += '</ul></section>';
+  const list = document.getElementById('tlList');
+  list.innerHTML = html || '<p class="favs-empty">Le hai visitate tutte: complimenti, viaggiatore!</p>';
+  tlRows = Array.from(list.querySelectorAll('.tl-row'));
+  const visitedCount = pool.filter(x => passportVisited.has(x.f.id)).length;
+  document.getElementById('tlCount').textContent = `${visitedCount} visitate su ${pool.length}`;
+  syncTimelineCursor();
+}
+
+// la riga in cima alla lista dice dove si è sulla barra
+function topRow(){
+  const list = document.getElementById('tlList');
+  const top = list.scrollTop + 48;
+  let lo = 0, hi = tlRows.length - 1, best = 0;
+  while (lo <= hi){
+    const mid = (lo + hi) >> 1;
+    if (tlRows[mid].offsetTop <= top){ best = mid; lo = mid + 1; } else hi = mid - 1;
+  }
+  return tlRows[best];
+}
+function syncTimelineCursor(){
+  const list = document.getElementById('tlList');
+  // in fondo alla lista il cursore va all'ultima curiosità
+  const atEnd = list.scrollTop > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 2;
+  const row = !tlRows.length ? null : atEnd ? tlRows[tlRows.length - 1] : topRow();
+  const y = row ? Number(row.dataset.y) : NOW_YEAR;
+  setTimelineCursor(y, true);
+}
+function setTimelineCursor(y, syncRange){
+  const marker = document.getElementById('tlMarker');
+  marker.style.setProperty('--pos', timelinePos(y).toFixed(2) + '%');
+  marker.querySelector('b').textContent = formatYearNum(y);
+  const range = document.getElementById('tlRange');
+  if (syncRange) range.value = String(Math.round(timelinePos(y) * 10));
+  range.setAttribute('aria-valuetext', y < 0 ? `${-y} avanti Cristo` : `anno ${y}`);
+}
+function jumpToYear(y){
+  if (!tlRows.length) return;
+  const row = tlRows.find(r => Number(r.dataset.y) >= y) || tlRows[tlRows.length - 1];
+  const list = document.getElementById('tlList');
+  const group = row.closest('.tl-group');
+  // se è la prima della sua sezione si mostra anche il titolo della sezione
+  const head = group ? group.querySelector('.tl-group-h').offsetHeight : 0;
+  const target = group && group.querySelector('.tl-row') === row ? group.offsetTop : row.offsetTop - head - 4;
+  if (list.scrollTop !== Math.max(0, target)) tlSkipSync = true;
+  list.scrollTop = Math.max(0, target);
+  setTimelineCursor(y, true);
+}
+
+function pathCardHtml(p){
+  const done = pathProgress(p);
+  const complete = passport.paths.includes(p.id) || done === p.ids.length;
+  const strip = p.ids.map(id => {
+    const f = findFact(id);
+    return `<i class="${passportVisited.has(id) ? 'v' : ''}" style="--c:${f ? ERA_COLORS[f.era] : 'var(--gold)'}"></i>`;
+  }).join('');
+  const first = findFact(p.ids[0]);
+  const last = findFact(p.ids[p.ids.length - 1]);
+  const span = first && last ? `${first.year} → ${last.year}` : '';
+  const label = complete ? 'Rifai il percorso' : done ? 'Continua' : 'Parti';
+  return `<li class="path-card${complete ? ' done' : ''}">
+    <div class="path-strip" aria-hidden="true">${strip}</div>
+    <h3 class="path-title">${escapeHtml(p.title)}${complete ? ' <span class="path-badge">completato</span>' : ''}</h3>
+    <p class="path-desc">${escapeHtml(p.desc)}</p>
+    <p class="path-meta">${p.ids.length} tappe · ${escapeHtml(span)}${done && !complete ? ` · ${done} visitate` : ''}</p>
+    <button type="button" class="tool-btn path-go" data-path="${p.id}">${travelIcon}${label}</button>
+  </li>`;
+}
+function renderPaths(){
+  const complete = PATHS.filter(p => passport.paths.includes(p.id)).length;
+  pathsPanel.innerHTML = `<p class="paths-intro">Viaggi già tracciati, in ordine di tempo, che seguono un filo. Alla fine di ogni tappa trovi la prossima; completali tutti per il passaporto.<span class="paths-count">${complete} completati su ${PATHS.length}</span></p>
+    <ul class="paths">${PATHS.map(pathCardHtml).join('')}</ul>`;
+}
+function startPath(id, opener){
+  const p = findPath(id);
+  if (!p) return;
+  const done = pathProgress(p) === p.ids.length;
+  let index = done ? 0 : p.ids.findIndex(x => !passportVisited.has(x));
+  if (index < 0) index = 0;
+  openJourney(p.ids[index], opener, { path: { id: p.id, index } });
+}
+
+function setExploreTab(tab){
+  exploreTab = tab;
+  exploreEl.querySelectorAll('[role="tab"]').forEach(b => {
+    const on = b.dataset.tab === tab;
+    b.setAttribute('aria-selected', String(on));
+    b.tabIndex = on ? 0 : -1;
+  });
+  tlPanel.hidden = tab !== 'tl';
+  pathsPanel.hidden = tab !== 'paths';
+  if (tab === 'tl') renderTimeline(); else renderPaths();
+}
+function refreshExplore(){
+  if (!exploreOpen) return;
+  if (exploreTab === 'paths'){ renderPaths(); return; }
+  // dopo un viaggio la lista resta dov'era, aggiornando solo i segni di visita
+  const list = document.getElementById('tlList');
+  const top = list.scrollTop;
+  renderTimeline();
+  list.scrollTop = top;
+  syncTimelineCursor();
+}
+
+function openExplore(tab){
+  if (exploreOpen) return;
+  exploreOpen = true;
+  exploreEl.classList.add('open');
+  exploreEl.setAttribute('aria-hidden', 'false');
+  feed.inert = true;
+  progressTrackEl.inert = true;
+  history.pushState({ explore: true }, '');
+  setExploreTab(tab || exploreTab);
+  if (exploreTab === 'tl'){
+    // si parte dalla curiosità in vista nel feed, se c'è
+    const current = document.querySelector('#feed .slide.in-view[data-id]');
+    const f = current && findFact(current.dataset.id);
+    jumpToYear(f ? factYear(f) : TL_START);
+  }
+  closeExploreBtn.focus({ preventScroll: true });
+}
+function closeExplore(fromPopState){
+  if (!exploreOpen) return;
+  exploreOpen = false;
+  exploreEl.classList.remove('open');
+  exploreEl.setAttribute('aria-hidden', 'true');
+  feed.inert = false;
+  progressTrackEl.inert = false;
+  if (!fromPopState && history.state && history.state.explore) popOwnState();
+  openExploreBtn.focus({ preventScroll: true });
+}
+
+(function setupExplore(){
+  document.getElementById('tlBar').innerHTML = quizTimelineHtml();
+  openExploreBtn.addEventListener('click', () => openExplore());
+  closeExploreBtn.addEventListener('click', () => closeExplore(false));
+  const tabs = Array.from(exploreEl.querySelectorAll('[role="tab"]'));
+  tabs.forEach(b => b.addEventListener('click', () => setExploreTab(b.dataset.tab)));
+  exploreEl.querySelector('[role="tablist"]').addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    const next = tabs[(tabs.findIndex(b => b.dataset.tab === exploreTab) + 1) % tabs.length];
+    setExploreTab(next.dataset.tab);
+    next.focus();
+  });
+  const range = document.getElementById('tlRange');
+  range.addEventListener('input', () => jumpToYear(yearAtPos(Number(range.value) / 10)));
+  document.getElementById('tlList').addEventListener('scroll', () => {
+    if (tlSkipSync){ tlSkipSync = false; return; }
+    cancelAnimationFrame(tlRaf);
+    tlRaf = requestAnimationFrame(syncTimelineCursor);
+  }, { passive: true });
+  document.getElementById('tlUnvisited').addEventListener('change', () => {
+    const y = tlRows.length ? Number(topRow().dataset.y) : TL_START;
+    renderTimeline();
+    jumpToYear(y);
+  });
+  tlPanel.addEventListener('click', (e) => {
+    const row = e.target.closest('.tl-row');
+    if (row) openJourney(row.dataset.id, row);
+  });
+  pathsPanel.addEventListener('click', (e) => {
+    const go = e.target.closest('.path-go');
+    if (go) startPath(go.dataset.path, go);
+  });
+})();
+
 // ---------- backup della raccolta ----------
 // Un file JSON con le schede salvate e gli id delle curiosità lette. Importandolo si
 // aggiunge a quello che c'è già: non cancella niente.
@@ -3010,10 +4320,10 @@ const BACKUP_APP = 'cronoteca';
 const importFile = document.getElementById('importFile');
 
 function exportBackup(){
-  if (!saved.size && !readIds.size){ showToast('Niente da esportare per ora'); return; }
+  if (!saved.size && !readIds.size && !passport.journeys && !quizStats.games){ showToast('Niente da esportare per ora'); return; }
   const data = {
     app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(),
-    saved: savedList(), read: Array.from(readIds)
+    saved: savedList(), read: Array.from(readIds), passport: passportForBackup(), quiz: quizStats
   };
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -3043,19 +4353,21 @@ function importBackupData(data){
   if (Array.isArray(data.read)){
     data.read.forEach(id => { if (typeof id === 'string' && !readIds.has(id)){ readIds.add(id); readAdded++; } });
   }
+  const tripsAdded = mergeQuizStats(data.quiz) + mergePassport(data.passport);
   if (ALL_SEEDS.length) refreshSavedFromSeeds(ALL_SEEDS);
   persistSaved();
   persistRead();
-  return { added, readAdded };
+  return { added, readAdded, tripsAdded };
 }
 
 async function importBackup(file){
   try {
-    const { added, readAdded } = importBackupData(JSON.parse(await file.text()));
+    const { added, readAdded, tripsAdded } = importBackupData(JSON.parse(await file.text()));
     updateCounter();
     document.querySelectorAll('.save[data-id]').forEach(btn => setSaveButtonState(btn, saved.has(btn.dataset.id)));
     if (favsOpen) renderFavs();
-    if (!added && !readAdded) showToast('Il backup non contiene niente di nuovo');
+    if (!added && !readAdded && !tripsAdded) showToast('Il backup non contiene niente di nuovo');
+    else if (!added && !readAdded) showToast('Passaporto aggiornato dal backup');
     else showToast(`Importate ${added === 1 ? '1 scheda salvata' : added + ' schede salvate'}` +
       (readAdded ? ` e ${readAdded} lette` : ''));
   } catch (e) {
@@ -3284,6 +4596,7 @@ document.getElementById('updateLater').addEventListener('click', () => {
   }
   renderNextBatch();
   await showSharedFact();
+  if (new URLSearchParams(location.search).has('gioco')) openQuiz(null);
   todayReady.then(showTodaySlide);
   initUpdateCheck();
 
