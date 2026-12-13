@@ -22,10 +22,11 @@ test('la sfida di oggi: cinque curiosità, una per epoca, uguali a ogni apertura
   expect(new Set(rounds.map(r => r.era)).size).toBe(5);
   // il titolo non deve suggerire l'anno
   rounds.forEach(r => expect(r.title).not.toMatch(/\d/));
-  // si vede il titolo, non l'anno né il testo
+  // si vedono titolo e testo, ma non l'anno
   await expect(quizEl.locator('.j-title')).toHaveText(rounds[0].title);
   const fact = await page.evaluate(id => findFact(id), rounds[0].id);
-  await expect(quizEl.locator('.q-text')).toHaveCount(0);
+  await expect(quizEl.locator('.q-text')).toBeVisible();
+  await expect(quizEl.locator('.q-text')).not.toContainText(fact.year);
   await expect(quizEl.locator('.j-kicker')).not.toContainText(fact.year);
 
   // riaprendo, la sfida è la stessa
@@ -172,4 +173,189 @@ test('i punteggi del gioco finiscono nel backup e si uniscono', async ({ page })
   });
   expect(merged).toMatchObject({ games: 5, best: 2500, exact: 4, streak: 1, bestStreak: 2, lastDaily: '2026-03-10' });
   expect(merged.best_extra).toBeUndefined();
+});
+
+test('nel testo da indovinare anni, secoli e numeri romani sono nascosti', async ({ page }) => {
+  await openApp(page);
+  const out = await page.evaluate(() => {
+    const plain = html => { const d = document.createElement('div'); d.innerHTML = html; d.querySelectorAll('.sr-only').forEach(e => e.remove()); return d.textContent; };
+    const cases = [
+      'Fondata nel 753 a.C. sul Palatino',
+      'Venduta dal 1886 in farmacia',
+      'Nel XIV secolo e nel Cinquecento, sotto Federico II',
+      'Negli anni Venti e nel ventesimo secolo',
+      'Tra 50.000 persone, 7 giorni e mille dubbi',
+    ];
+    const pool = quizPool().filter(f => /(?<![\d.])\d{3,4}(?![\d.])|\b[IVX]{2,}\b|[ad]\.C\./.test(plain(maskedQuizText(f.text))));
+    return { masked: cases.map(c => plain(maskedQuizText(c))), leaks: pool.map(f => f.id), escaped: maskedQuizText('<b>1500</b>') };
+  });
+  expect(out.masked[0]).toBe('Fondata nel •••• sul Palatino');
+  expect(out.masked[1]).toBe('Venduta dal •••• in farmacia');
+  expect(out.masked[2]).toBe('Nel •••• e nel ••••, sotto Federico ••••');
+  expect(out.masked[3]).toBe('Negli •••• e nel ••••');
+  // i numeri che non sono date restano
+  expect(out.masked[4]).toContain('50.000');
+  expect(out.masked[4]).toContain('7 giorni');
+  expect(out.leaks).toEqual([]);
+  expect(out.escaped).not.toContain('<b>');
+});
+
+test('gli errori vanno nel ripasso, e indovinandoli escono', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  // senza errori non c'è il ripasso
+  await expect(page.locator('[data-q="review"]')).toHaveCount(0);
+  await page.click('[data-q="free"]');
+  // la prima molto lontana, le altre giuste
+  const first = await currentFact(page);
+  await answer(page, first.num > 0 ? -2900 : 2000);
+  await expect(page.locator('#quiz .q-review')).toHaveText('Finisce tra gli errori da ripassare.');
+  for (let i = 1; i < 5; i++){
+    await page.click('[data-q="next"]');
+    await answer(page, (await currentFact(page)).num);
+    await expect(page.locator('#quiz .q-review')).toHaveCount(0);
+  }
+  await page.click('[data-q="next"]');
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(stats.review).toEqual([first.id]);
+  expect(stats.games).toBe(1);
+  const best = stats.best;
+
+  // il ripasso ripropone l'errore; indovinato, esce, e non conta come partita
+  await page.click('[data-q="review"]');
+  await expect(page.locator('#qWhere')).toContainText('ripasso');
+  expect((await currentFact(page)).id).toBe(first.id);
+  await expect(page.locator('#quiz .q-text')).toBeVisible();
+  await answer(page, first.num);
+  await expect(page.locator('#quiz .q-review')).toHaveText('Imparata: esce dal ripasso.');
+  await page.click('[data-q="next"]');
+  await expect(page.locator('#quiz .q-note')).toContainText('non resta niente da ripassare');
+  await expect(page.locator('[data-q="review"]')).toHaveCount(0);
+  const after = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(after.review).toEqual([]);
+  expect(after.games).toBe(1);
+  expect(after.best).toBe(best);
+});
+
+test('il ripasso finisce nel backup e si unisce, senza voci strane', async ({ page }) => {
+  await openApp(page, { 'cronoteca-quiz-v1': { games: 1, review: ['f-1', 'f-2'] } });
+  const merged = await page.evaluate(() => {
+    mergeQuizStats({ review: ['f-2', 'f-3', 42, '<b>'] });
+    return JSON.parse(localStorage.getItem('cronoteca-quiz-v1')).review;
+  });
+  expect(merged).toEqual(['f-1', 'f-2', 'f-3']);
+});
+
+// «Metti in ordine»: ordina le carte della manche corrente (giusto o al contrario)
+async function orderIds(page, reverse = false){
+  const ids = await page.evaluate(() => quiz.rounds[quiz.index].facts.slice().sort((a, b) => factYear(a) - factYear(b)).map(f => f.id));
+  return reverse ? ids.reverse() : ids;
+}
+
+test('metti in ordine: quattro curiosità lontane nel tempo, date coperte, punti per coppie', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  await page.click('.o-invite [data-q="order"]');
+  const quizEl = page.locator('#quiz');
+  await expect(quizEl.locator('.o-card')).toHaveCount(4);
+  await expect(page.locator('#qWhere')).toHaveText('Metti in ordine');
+  // carte diverse fra le manche, anni ben separati, nessuna data in vista
+  const rounds = await page.evaluate(() => quiz.rounds.map(r => r.facts.map(f => ({ id: f.id, year: f.year, span: yearSpan(f.year) }))));
+  expect(rounds).toHaveLength(5);
+  expect(new Set(rounds.flat().map(f => f.id)).size).toBe(20);
+  for (const set of rounds){
+    const spans = set.map(f => f.span).sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < spans.length; i++) expect(spans[i][0] - spans[i - 1][1]).toBeGreaterThanOrEqual(25);
+  }
+  for (const f of rounds[0]) await expect(quizEl.locator(`.o-card[data-o="${f.id}"]`)).not.toContainText(f.year);
+
+  // finché non le hai messe tutte non si controlla; ritoccare toglie, ↺ ricomincia
+  const right = await orderIds(page);
+  const check = page.locator('#oCheck');
+  await page.click(`.o-card[data-o="${right[0]}"]`);
+  await expect(check).toBeDisabled();
+  await expect(check).toHaveText('Ne mancano 3');
+  await expect(quizEl.locator(`.o-card[data-o="${right[0]}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await page.click(`.o-card[data-o="${right[0]}"]`);
+  await expect(quizEl.locator('.o-card[aria-pressed="true"]')).toHaveCount(0);
+  await page.click(`.o-card[data-o="${right[1]}"]`);
+  await page.click('[data-q="reset"]');
+  await expect(check).toHaveText('Ne mancano 4');
+
+  // ordine perfetto: 1000 punti
+  for (const id of right) await page.click(`.o-card[data-o="${id}"]`);
+  await expect(check).toBeEnabled();
+  await check.click();
+  await expect(quizEl.locator('.j-kicker')).toContainText('Ordine perfetto');
+  await expect(quizEl.locator('.o-result li.ok')).toHaveCount(4);
+  await expect(quizEl.locator('.o-result')).toContainText(rounds[0].find(f => f.id === right[0]).year);
+  expect(await page.evaluate(() => quiz.rounds[0].points)).toBe(1000);
+  await page.click('[data-q="next"]');
+
+  // al contrario: 0 coppie su 6
+  for (const id of await orderIds(page, true)) await page.click(`.o-card[data-o="${id}"]`);
+  await check.click();
+  await expect(quizEl.locator('.j-title')).toHaveText("0 coppie su 6 nell'ordine giusto");
+  // scambiando solo le prime due: 5 coppie su 6, 833 punti
+  await page.click('[data-q="next"]');
+  const almost = await orderIds(page);
+  [almost[0], almost[1]] = [almost[1], almost[0]];
+  for (const id of almost) await page.click(`.o-card[data-o="${id}"]`);
+  await check.click();
+  await expect(quizEl.locator('.j-kicker')).toContainText('Quasi perfetto · +833 punti');
+  for (let r = 3; r < 5; r++){
+    await page.click('[data-q="next"]');
+    for (const id of await orderIds(page)) await page.click(`.o-card[data-o="${id}"]`);
+    await check.click();
+  }
+  await page.click('[data-q="next"]');
+  await expect(quizEl.locator('.q-total')).toHaveText('3833');
+  // alla prima partita non si parla di record
+  await expect(quizEl.locator('.j-kicker')).toHaveText('Metti in ordine');
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(stats).toMatchObject({ orderGames: 1, orderBest: 3833 });
+  // la sfida di oggi resta da fare
+  expect(stats.daily).toBeFalsy();
+});
+
+test('il record di Metti in ordine finisce nel backup e si unisce', async ({ page }) => {
+  await openApp(page, { 'cronoteca-quiz-v1': { games: 1, orderGames: 2, orderBest: 3000 } });
+  const merged = await page.evaluate(() => {
+    mergeQuizStats({ orderGames: 5, orderBest: 2500 });
+    mergeQuizStats({ orderBest: 999999 });
+    return JSON.parse(localStorage.getItem('cronoteca-quiz-v1'));
+  });
+  // un record impossibile non supera il massimo della partita
+  expect(merged).toMatchObject({ orderGames: 5, orderBest: 5000 });
+});
+
+test('partita libera su un\'epoca o un tema: solo curiosità di quell\'argomento', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  const select = page.locator('#qTopic');
+  await expect(select).toHaveValue('');
+  await select.selectOption('era:medioevo');
+  await expect(page.locator('#qDock [data-q="free"]')).toHaveText('oppure gioca una partita libera: Medioevo');
+  await page.click('#qDock [data-q="free"]');
+  await expect(page.locator('#qWhere')).toHaveText("Indovina l'anno · partita libera · Medioevo");
+  const eras = await page.evaluate(() => quiz.rounds.map(r => r.fact.era));
+  expect(eras).toEqual(Array(5).fill('medioevo'));
+
+  // il tema resta scelto per le partite successive
+  await page.click('#qClose');
+  await page.click('#openQuiz');
+  await expect(page.locator('#qTopic')).toHaveValue('era:medioevo');
+  await page.locator('#qTopic').selectOption('tema:cibo');
+  await page.click('#qDock [data-q="free"]');
+  const facts = await page.evaluate(() => quiz.rounds.map(r => ({ themes: r.fact.themes, id: r.fact.id })));
+  expect(facts).toHaveLength(5);
+  facts.forEach(f => expect(f.themes).toContain('cibo'));
+  expect(new Set(facts.map(f => f.id)).size).toBe(5);
+
+  // la sfida di oggi non cambia con l'argomento scelto
+  await page.click('#qClose');
+  await page.click('#openQuiz');
+  await page.click('[data-q="daily"]');
+  await expect(page.locator('#qWhere')).toHaveText("Indovina l'anno · sfida di oggi");
+  expect(new Set(await page.evaluate(() => quiz.rounds.map(r => r.fact.era))).size).toBe(5);
 });

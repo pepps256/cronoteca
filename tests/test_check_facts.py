@@ -58,6 +58,23 @@ class CheckFactsTest(unittest.TestCase):
     def check_facts_module_reset(self):
         check_facts.errors = check_facts.warnings = 0
 
+    def test_giorno_dell_anniversario(self):
+        code, out = run(check_facts, [fact(day='07-14')])
+        self.assertEqual(code, 0, out)
+        for bad in ('7-14', '13-01', '02-30', 714):
+            code, out = run(check_facts, [fact(day=bad)])
+            self.assertEqual(code, 1, bad)
+            self.assertIn('"day" deve essere una data valida', out)
+        # niente giorno per un secolo o un intervallo
+        code, out = run(check_facts, [fact(year='XIII sec.', day='07-14')])
+        self.assertIn('solo con un anno preciso', out)
+        # se il testo nomina il giorno di quell'anno, deve coincidere
+        code, out = run(check_facts, [fact(text='Accadde il 14 luglio 1200.', day='07-15')])
+        self.assertEqual(code, 1)
+        self.assertIn('il testo dice «14 luglio 1200»', out)
+        code, out = run(check_facts, [fact(text='Accadde il 1° luglio 1200.', day='07-01')])
+        self.assertEqual(code, 0, out)
+
     def test_scheda_corretta(self):
         code, out = run(check_facts, [GOOD])
         self.assertEqual(code, 0, out)

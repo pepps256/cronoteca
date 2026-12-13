@@ -39,7 +39,7 @@ test('un file che non è un backup viene rifiutato', async ({ page, consoleError
   await page.click('#openFavs');
   const file = { name: 'altro.json', mimeType: 'application/json', buffer: Buffer.from('{"ciao": 1}') };
   await page.setInputFiles('#importFile', file);
-  await expect(page.locator('#toast')).toHaveText('File non valido: scegli un backup di Cronoteca');
+  await expect(page.locator('#toast')).toHaveText('Backup non valido: serve quello esportato da Cronoteca');
   await expect(page.locator('#counterText')).toHaveText('0 salvate');
 });
 
@@ -49,4 +49,48 @@ test('senza niente da esportare lo dice', async ({ page }) => {
   await page.click('#openFavs');
   await page.click('#exportBackup');
   await expect(page.locator('#toast')).toHaveText('Niente da esportare per ora');
+});
+
+test('dentro un\'altra pagina (come l\'anteprima) il backup passa come testo', async ({ page, baseURL }) => {
+  // prima un preferito, salvato nell'app aperta da sola
+  await openApp(page, {
+    'cronoteca-saved-v1': [{ id: 'f-1', era: 'antichita', year: 'I sec. d.C.', title: 'Pecunia non olet', text: 'x' }],
+  });
+  await page.setContent(`<iframe src="${baseURL}" style="width:390px;height:800px;border:0"></iframe>`);
+  const app = page.frameLocator('iframe');
+  await app.locator('#feed .slide .save').first().waitFor();
+  await app.locator('#openFavs').click();
+
+  // esportare apre il testo del backup invece di scaricare un file
+  let downloaded = false;
+  page.on('download', () => { downloaded = true; });
+  await app.locator('#exportBackup').click();
+  const dialog = app.locator('#backupDialog');
+  await expect(dialog).toBeVisible();
+  await expect(app.locator('#backupTitle')).toHaveText('Backup come testo');
+  await expect(app.locator('#backupFile')).toBeHidden();
+  const text = await app.locator('#backupText').inputValue();
+  const data = JSON.parse(text);
+  expect(data.app).toBe('cronoteca');
+  expect(data.saved.map(f => f.id)).toEqual(['f-1']);
+  // Esc chiude solo la finestra, non la raccolta
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(app.locator('#favs')).toBeVisible();
+  expect(downloaded).toBe(false);
+
+  // si svuota la raccolta e si reimporta incollando il testo
+  await app.locator('#favs').evaluate(() => { localStorage.clear(); saved.clear(); updateCounter(); });
+  await expect(app.locator('#counterText')).toHaveText('0 salvate');
+  await app.locator('#importBackup').click();
+  await expect(app.locator('#backupTitle')).toHaveText('Importa un backup');
+  await expect(app.locator('#backupFile')).toBeVisible();
+  await app.locator('#backupText').fill('non è un backup');
+  await app.locator('#backupMain').click();
+  await expect(app.locator('#toast')).toHaveText('Backup non valido: serve quello esportato da Cronoteca');
+  await expect(dialog).toBeVisible();
+  await app.locator('#backupText').fill(text);
+  await app.locator('#backupMain').click();
+  await expect(dialog).toBeHidden();
+  await expect(app.locator('#counterText')).toHaveText('1 salvata');
 });

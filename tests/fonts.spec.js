@@ -24,10 +24,22 @@ test('il service worker salva tutti i file dei caratteri per l\'uso offline', as
   const { shell, used } = await page.evaluate(async () => {
     const sw = await (await fetch('sw.js')).text();
     const shell = [...sw.matchAll(/'\.\/(fonts\/[^']+)'/g)].map(m => m[1]).sort();
-    const css = [...document.querySelectorAll('style')].map(s => s.textContent).join('\n');
+    const css = await (await fetch('style.css')).text();
     const used = [...new Set([...css.matchAll(/url\((fonts\/[^)]+)\)/g)].map(m => m[1]))].sort();
     return { shell, used };
   });
   expect(used.length).toBeGreaterThan(0);
   expect(shell).toEqual(used);
+});
+
+test('il service worker salva anche lo stile e il codice dell\'app, presi dalla pagina', async ({ page }) => {
+  await page.goto('/');
+  const { shell, linked } = await page.evaluate(async () => {
+    const sw = await (await fetch('sw.js')).text();
+    const shell = [...sw.matchAll(/'\.\/([^']+\.(?:css|js))'/g)].map(m => m[1]).sort();
+    const linked = [...document.querySelectorAll('link[rel="stylesheet"], script[src]')].map(el => el.getAttribute('href') || el.getAttribute('src')).sort();
+    return { shell, linked };
+  });
+  expect(linked).toEqual(['app.js', 'style.css']);
+  expect(shell).toEqual(linked);
 });

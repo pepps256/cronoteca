@@ -24,7 +24,10 @@ test('trascinando sulla barra si salta a un anno, e scorrendo la barra segue', a
   await openApp(page);
   await page.click('#openExplore');
   const list = page.locator('#tlList');
-  const dial = await page.locator('.tl-dial').boundingBox();
+  const dialEl = page.locator('.tl-dial');
+  // aspetta che il pannello abbia finito di entrare, poi misura
+  await expect.poll(async () => { const a = await dialEl.boundingBox(); await page.waitForTimeout(100); const b = await dialEl.boundingBox(); return a && b && a.y === b.y; }).toBe(true);
+  const dial = await dialEl.boundingBox();
   // tutto a sinistra: le più antiche
   await page.mouse.click(dial.x + 2, dial.y + 40);
   await expect.poll(() => page.evaluate(() => Number(topRow().dataset.y))).toBeLessThan(-2000);

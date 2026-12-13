@@ -27,8 +27,8 @@ test('filtro per tema dal menu, con i conteggi', async ({ page, wiki }) => {
   await cibo.click();
   await expect(page.locator('#themeFilterLabel')).toHaveText('Cibo e bevande');
   await page.evaluate(() => { feed.scrollTop = feed.scrollHeight; });
+  await expect.poll(async () => (await slideFacts(page)).length).toBe(Math.min(count, 30));
   const facts = await slideFacts(page);
-  expect(facts).toHaveLength(Math.min(count, 30));
   for (const f of facts) expect(f.themes).toContain('cibo');
   expect(facts.some(f => f.id.startsWith('wiki-'))).toBe(false);
 });
