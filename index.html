@@ -37,6 +37,8 @@
   --muted:rgba(244,236,221,0.68);
   --faint:rgba(244,236,221,0.14);
   --glass:rgba(20,17,28,0.55);
+  /* per i pulsanti piccoli sopra scene che si muovono: niente sfocatura dello sfondo, che a ogni fotogramma costa */
+  --glass-solid:rgba(20,17,28,0.74);
   --glass-strong:rgba(20,17,28,0.82);
   --gold:#E9B95B;
   --gold-2:#F7D893;
@@ -88,6 +90,12 @@ button{ font:inherit; color:inherit; }
 .scene-svg .beam{ animation:glow 2s ease-in-out infinite; }
 /* nel feed le animazioni girano solo sulla scheda che si sta guardando */
 .slide:not(.in-view) .scene-svg *, .fav-thumb .scene-svg *{ animation-play-state:paused !important; }
+/* sotto il viaggio e il gioco il feed non si vede: le sue scene restano ferme */
+body:has(#journey:not([hidden])) #feed .scene-svg *, body:has(#quiz:not([hidden])) #feed .scene-svg *,
+body:has(#journey:not([hidden])) #quiz .scene-svg *, .journey.warping .j-scene .scene-svg *{ animation-play-state:paused !important; }
+body:has(#journey:not([hidden])) .travel::after, body:has(#quiz:not([hidden])) .travel::after{ animation:none; }
+/* le scene sono solo da guardare: niente controllo del tocco su ogni disegno */
+.scene-svg{ pointer-events:none; }
 
 /* ---------- barra in alto ---------- */
 .topbar{
@@ -111,8 +119,7 @@ button{ font:inherit; color:inherit; }
   display:flex; align-items:center; gap:8px;
 }
 .glass, .icon-btn, .era-filter, .counter{
-  background:var(--glass);
-  -webkit-backdrop-filter:blur(14px) saturate(1.3); backdrop-filter:blur(14px) saturate(1.3);
+  background:var(--glass-solid);
   border:1px solid var(--faint);
 }
 .icon-btn{
@@ -204,7 +211,7 @@ button.counter{ pointer-events:auto; cursor:pointer; }
   background:linear-gradient(to bottom, transparent, rgba(244,236,221,0.25) 12%, rgba(244,236,221,0.25) 88%, transparent);
 }
 .progress-thumb{
-  position:absolute; left:50%; transform:translateX(-50%); top:0;
+  position:absolute; left:50%; transform:translate(-50%, var(--y, 0px)); top:0;
   width:6px; height:30px; border-radius:5px;
   background:var(--gold);
   box-shadow:0 0 12px currentColor;
@@ -328,19 +335,18 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .travel span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .travel svg{ width:20px; height:20px; flex:none; }
 .travel::after{
-  content:''; position:absolute; top:0; bottom:0; width:40%; left:-50%;
+  content:''; position:absolute; top:0; bottom:0; width:40%; left:0; transform:translateX(-125%);
   background:linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent);
   animation:shine 3.6s ease-in-out infinite;
 }
 .slide:not(.in-view) .travel::after{ animation:none; }
-@keyframes shine{ 0%,60%{ left:-50%; } 100%{ left:120%; } }
+@keyframes shine{ 0%,60%{ transform:translateX(-125%); } 100%{ transform:translateX(300%); } }
 .travel:active{ transform:scale(0.97); }
 .actions{ display:flex; gap:8px; }
 .actionbtn{
   width:50px; height:50px; flex:none;
   border:1px solid var(--faint); border-radius:50%;
-  background:var(--glass);
-  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  background:var(--glass-solid);
   color:var(--text);
   display:flex; align-items:center; justify-content:center;
   cursor:pointer; padding:0;
@@ -610,11 +616,11 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .j-scene .scene-svg{
   position:absolute; inset:-6%; width:112%; height:112%;
   transform:translate(var(--kx, 0), var(--ky, 0)) scale(var(--ks, 1));
-  transition:transform 1.6s cubic-bezier(.2,.7,.2,1), filter 1.2s ease;
-  filter:none;
+  transition:transform 1.6s cubic-bezier(.2,.7,.2,1), opacity 0.8s ease;
 }
 .j-scene .scene-svg g{ transition:transform 1.6s cubic-bezier(.2,.7,.2,1); }
-.journey.warping .j-scene .scene-svg{ filter:blur(14px) saturate(1.6) brightness(0.7); transform:scale(1.35); }
+/* niente sfocatura durante il salto: su un telefono costa troppo a ogni fotogramma */
+.journey.warping .j-scene .scene-svg{ opacity:0.22; transform:scale(1.35); }
 .j-shade{
   position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(to bottom, rgba(13,11,18,0.7) 0%, rgba(13,11,18,0.1) 22%, rgba(13,11,18,0.15) 40%, rgba(13,11,18,0.88) 70%, rgba(13,11,18,0.97) 100%);
@@ -622,16 +628,19 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 }
 .journey.dim .j-shade{ background:linear-gradient(to bottom, rgba(13,11,18,0.75), rgba(13,11,18,0.55) 30%, rgba(13,11,18,0.92) 60%, rgba(13,11,18,0.98)); }
 
-.j-warp{ position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 0.6s; overflow:hidden; }
-.journey.warping .j-warp{ opacity:1; }
-.j-rings{
-  position:absolute; left:50%; top:42%; width:220vmax; height:220vmax; margin:-110vmax 0 0 -110vmax;
-  background:repeating-radial-gradient(circle, transparent 0 34px, rgba(247,216,147,0.18) 35px 37px, transparent 38px 70px);
-  animation:rings 1.2s linear infinite;
-  -webkit-mask:radial-gradient(circle, transparent 3%, #000 12%, #000 40%, transparent 60%);
-  mask:radial-gradient(circle, transparent 3%, #000 12%, #000 40%, transparent 60%);
+.j-warp{
+  position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 0.6s; overflow:hidden;
+  background:radial-gradient(ellipse 80% 60% at 50% 42%, color-mix(in srgb, var(--era-c) 55%, transparent), color-mix(in srgb, var(--era-c) 18%, transparent) 55%, transparent 85%);
 }
-@keyframes rings{ from{ transform:scale(0.6); } to{ transform:scale(1); } }
+.journey.warping .j-warp{ opacity:1; }
+/* anelli disegnati una volta sola e poi solo ingranditi: nessuna maschera da ricalcolare */
+.j-rings{
+  position:absolute; left:50%; top:42%; width:70vmax; height:70vmax; margin:-35vmax 0 0 -35vmax;
+  animation:rings 1.2s linear infinite; will-change:transform;
+}
+.j-rings svg{ display:block; width:100%; height:100%; }
+.journey:not(.warping) .j-rings, .journey:not(.warping) .j-streaks i{ animation-play-state:paused; }
+@keyframes rings{ from{ transform:scale(1.3); } to{ transform:scale(2.1); } }
 .j-streaks{ position:absolute; inset:0; }
 .j-streaks i{
   position:absolute; left:50%; top:42%; width:2px; height:80px; margin-left:-1px;
@@ -659,8 +668,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   flex:none; display:flex; align-items:center; gap:6px;
   height:36px; padding:0 12px 0 10px; border-radius:20px; cursor:pointer;
   font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
-  background:var(--glass); border:1px solid var(--faint); color:var(--text);
-  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  background:var(--glass-solid); border:1px solid var(--faint); color:var(--text);
 }
 .j-close svg{ width:14px; height:14px; }
 
@@ -697,7 +705,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .j-intro{ margin:0; font-size:16px; line-height:1.6; color:var(--muted); font-style:italic; }
 .j-story{ margin:0; font-size:clamp(19px, 5.4vw, 24px); line-height:1.55; font-family:'Lora', serif; }
 .j-story .s{ display:inline; opacity:0; animation:sentence 0.7s ease forwards; }
-@keyframes sentence{ from{ opacity:0; filter:blur(4px); } to{ opacity:1; filter:none; } }
+@keyframes sentence{ from{ opacity:0; } to{ opacity:1; } }
 .j-story .s:first-child::first-letter{ font-family:'Fraunces', serif; font-weight:700; font-size:2.1em; float:left; line-height:0.95; margin:4px 8px 0 0; color:var(--gold-2); }
 .j-story.cont .s:first-child::first-letter{ all:unset; }
 
@@ -714,7 +722,14 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   display:block; font-family:'Fraunces', serif; font-weight:800;
   font-size:clamp(70px, 24vw, 140px); line-height:1; letter-spacing:-0.03em;
   font-variant-numeric:tabular-nums;
-  color:#FFF3D6; text-shadow:0 0 30px rgba(247,216,147,0.6), 0 0 80px rgba(233,185,91,0.4);
+  color:#FFF3D6; text-shadow:0 0 18px rgba(247,216,147,0.45);
+  position:relative; isolation:isolate;
+}
+/* l'alone grande sta fermo dietro al numero: le cifre cambiano a ogni fotogramma, l'alone no */
+.j-counter::before{
+  content:''; position:absolute; z-index:-1; left:50%; top:50%; width:150%; height:170%; transform:translate(-50%, -50%);
+  background:radial-gradient(closest-side, rgba(233,185,91,0.32), rgba(233,185,91,0.12) 55%, transparent);
+  pointer-events:none;
 }
 .j-counter small{ font-size:0.32em; letter-spacing:0; margin-left:6px; }
 .j-dest{ margin:10px 0 0; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.08em; color:var(--muted); }
@@ -725,8 +740,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .j-hop{
   width:100%; display:flex; align-items:center; gap:12px; text-align:left;
   padding:8px 12px 8px 8px; cursor:pointer;
-  background:var(--glass); border:1px solid var(--faint); border-radius:16px;
-  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+  background:var(--glass-solid); border:1px solid var(--faint); border-radius:16px;
   color:var(--text);
   transition:transform 0.15s, border-color 0.2s;
 }
@@ -1135,7 +1149,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 
 <div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="Viaggio nel tempo" tabindex="-1" hidden>
   <div class="j-scene" id="jScene"></div>
-  <div class="j-warp" aria-hidden="true"><div class="j-rings"></div><div class="j-streaks" id="jStreaks"></div></div>
+  <div class="j-warp" aria-hidden="true"><div class="j-rings"><svg viewBox="-100 -100 200 200" fill="none" stroke="#F7D893" stroke-width="0.45"><circle r="12.5" stroke-opacity="0.12"/><circle r="21.0" stroke-opacity="0.19"/><circle r="29.5" stroke-opacity="0.19"/><circle r="38.0" stroke-opacity="0.19"/><circle r="46.5" stroke-opacity="0.19"/><circle r="55.0" stroke-opacity="0.19"/><circle r="63.5" stroke-opacity="0.17"/><circle r="72.0" stroke-opacity="0.13"/><circle r="80.5" stroke-opacity="0.08"/><circle r="89.0" stroke-opacity="0.04"/></svg></div><div class="j-streaks" id="jStreaks"></div></div>
   <div class="j-shade"></div>
   <div class="j-top">
     <div class="j-progress" id="jProgress" aria-hidden="true"></div>
@@ -2350,7 +2364,7 @@ function updateProgressOnScroll(){
   const trackH = track.clientHeight - progressThumb.clientHeight;
   const max = feed.scrollHeight - feed.clientHeight;
   const frac = max > 0 ? feed.scrollTop / max : 0;
-  progressThumb.style.top = Math.min(trackH, Math.max(0, frac * trackH)) + 'px';
+  progressThumb.style.setProperty('--y', Math.min(trackH, Math.max(0, frac * trackH)).toFixed(1) + 'px');
 }
 let scrollTicking = false;
 feed.addEventListener('scroll', () => {
@@ -3053,7 +3067,8 @@ function runWarp(fromYear, toYear){
     let y = Math.round(fromYear + (toYear - fromYear) * ease(t));
     if (y === 0) y = toYear < 0 ? -1 : 1;
     const counter = document.getElementById('jCounter');
-    if (counter) counter.innerHTML = yearHtml(t >= 1 ? toYear : y);
+    const shown = t >= 1 ? toYear : y;
+    if (counter && counter.dataset.y !== String(shown)){ counter.dataset.y = shown; counter.innerHTML = yearHtml(shown); }
     if (t < 1){ journey.raf = requestAnimationFrame(frame); return; }
     journeyEl.classList.remove('warping');
     journey.warpTimer = setTimeout(() => { if (journey && journey.index === 0) goToStep(1); }, REDUCED_MOTION ? 200 : 650);
