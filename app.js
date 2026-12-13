@@ -1103,6 +1103,24 @@ function pinSlide(slide){
   updateProgressOnScroll();
 }
 
+// link diretti e scorciatoie dell'icona: ?gioco (?gioco=oggi parte con la sfida), ?passaporto, ?cerca
+function openFromAddress(){
+  const params = new URLSearchParams(location.search);
+  const which = ['gioco', 'passaporto', 'cerca'].find(k => params.has(k));
+  if (!which) return;
+  const value = params.get(which);
+  // il parametro si toglie: ricaricando si torna al feed
+  params.delete(which);
+  const rest = params.toString();
+  history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  if (which === 'gioco'){
+    openQuiz(null);
+    const today = dateKey(new Date());
+    if (quiz && value === 'oggi' && !(quizStats.daily && quizStats.daily.date === today)) startQuiz('daily');
+  } else if (which === 'passaporto') openPassport();
+  else openSearch();
+}
+
 async function showSharedFact(){
   if (!sharedId) return;
   // il parametro si toglie dall'indirizzo: ricaricando si torna al feed normale
@@ -3934,7 +3952,7 @@ document.getElementById('updateLater').addEventListener('click', () => {
   }
   renderNextBatch();
   await showSharedFact();
-  if (new URLSearchParams(location.search).has('gioco')) openQuiz(null);
+  openFromAddress();
   showTodaySlide(); // le curiosità dell'archivio con la data di oggi non aspettano Wikipedia
   todayReady.then(showTodaySlide);
   initUpdateCheck();
