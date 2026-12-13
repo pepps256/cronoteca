@@ -1,0 +1,44 @@
+name: Controllo curiosità
+
+on:
+  push:
+    paths:
+      - 'facts.json'
+      - 'scripts/check_facts.py'
+      - '.github/workflows/check-facts.yml'
+  pull_request:
+    paths:
+      - 'facts.json'
+      - 'scripts/check_facts.py'
+      - '.github/workflows/check-facts.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      # in una pull request confronta con il ramo di destinazione, per segnalare gli id tolti
+      - name: Recupera la versione di partenza
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git show "origin/${BASE_REF}:facts.json" > "$RUNNER_TEMP/base-facts.json" || true
+
+      - name: Controlla facts.json
+        run: |
+          if [ -s "$RUNNER_TEMP/base-facts.json" ]; then
+            python3 scripts/check_facts.py facts.json --base "$RUNNER_TEMP/base-facts.json"
+          else
+            python3 scripts/check_facts.py facts.json
+          fi
