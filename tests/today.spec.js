@@ -1,4 +1,4 @@
-const { test, expect, openApp } = require('./fixtures');
+const { test, expect, openApp, fixDate } = require('./fixtures');
 
 test('«Oggi nella storia» in cima al feed', async ({ page, wiki }) => {
   wiki.mode = 'ok';
@@ -26,8 +26,49 @@ test('sparisce con un filtro e torna senza', async ({ page, wiki }) => {
   await expect(page.locator('#feed > .slide').first()).toHaveClass(/today-slide/);
 });
 
-test('senza Wikipedia non compare', async ({ page }) => {
+test('senza Wikipedia e senza anniversari non compare', async ({ page }) => {
   await openApp(page);
   await page.waitForTimeout(500);
   await expect(page.locator('.today-slide')).toHaveCount(0);
+});
+
+test.describe('anniversari dell\'archivio', () => {
+test.use({ keepDays: true });
+
+test('archivio: le curiosità con la data di oggi vengono prima, anche senza Wikipedia', async ({ page, wiki }) => {
+  await fixDate(page, wiki, '2026-07-14');
+  await openApp(page);
+  const first = page.locator('#feed > .slide').first();
+  await expect(first).toHaveClass(/today-slide/);
+  await expect(first).toHaveAttribute('data-id', 'f-65');
+  await expect(first.locator('.today-badge')).toContainText('Oggi nella storia · 14 luglio');
+  await expect(first.locator('.year-day')).toHaveText('14 luglio');
+  // non ricompare più avanti nel feed
+  await page.evaluate(() => { for (let i = 0; i < 40; i++) renderNextBatch(false); });
+  await expect(page.locator('#feed .slide[data-id="f-65"]')).toHaveCount(1);
+  // «un altro» passa agli anniversari dei giorni vicini
+  await first.locator('.today-other').click();
+  const next = page.locator('#feed > .slide').first();
+  await expect(next).toHaveAttribute('data-id', 'f-175');
+  await expect(next.locator('.today-badge')).toContainText('In questi giorni · 15 luglio');
+});
+
+test('archivio: con Wikipedia, prima l\'archivio e poi Wikipedia', async ({ page, wiki }) => {
+  wiki.mode = 'ok';
+  await fixDate(page, wiki, '2026-07-14');
+  await openApp(page);
+  await expect(page.locator('#feed > .slide').first()).toHaveAttribute('data-id', 'f-65');
+  await page.locator('.today-other').click();
+  await expect(page.locator('.today-slide .body-text')).toHaveText('Primo fatto di oggi, scelto per la prova.');
+});
+
+test('archivio: senza anniversari oggi, quelli dei giorni vicini (anche a cavallo di capodanno)', async ({ page, wiki }) => {
+  await fixDate(page, wiki, '2026-12-30');
+  await openApp(page);
+  const first = page.locator('#feed > .slide').first();
+  await expect(first).toHaveClass(/today-slide/);
+  // 1° gennaio, due giorni dopo
+  await expect(first).toHaveAttribute('data-id', 'f-477');
+  await expect(first.locator('.today-badge')).toContainText('In questi giorni · 1 gennaio');
+});
 });

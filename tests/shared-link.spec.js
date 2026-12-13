@@ -24,7 +24,7 @@ test('se la scheda condivisa capita anche nel primo gruppo, non si ripete', asyn
   // con poche curiosità in archivio la scheda finisce per forza nel primo gruppo
   await page.route('**/facts.json*', async route => {
     const res = await route.fetch();
-    const few = (await res.json()).filter(f => /^f-8\d$/.test(f.id));
+    const few = (await res.json()).filter(f => /^f-8\d$/.test(f.id)).map(({ day, ...f }) => f);
     await route.fulfill({ response: res, json: few });
   });
   await openLink(page, 'f-85');

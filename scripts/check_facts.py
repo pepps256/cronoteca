@@ -21,7 +21,10 @@ ERAS = {'antichita', 'medioevo', 'rinascimento', 'moderna', 'contemporanea'}
 THEMES = {'scienza', 'tecnologia', 'arte', 'cibo', 'guerre', 'politica',
           'religione', 'esplorazioni', 'economia', 'vita', 'miti'}
 REQUIRED = ('id', 'era', 'year', 'title', 'text')
-OPTIONAL = ('themes', 'wiki')
+OPTIONAL = ('themes', 'wiki', 'day')
+MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio',
+          'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 # intervalli larghi apposta: servono a scovare gli errori grossolani, non a discutere i confini
 ERA_RANGE = {
     'antichita': (-100000, 600),
@@ -170,6 +173,24 @@ def main(argv):
             lo, hi = ERA_RANGE[era]
             if span and (span[1] < lo or span[0] > hi):
                 report('warning', f'{label}: l\'anno "{year}" non sembra appartenere all\'epoca "{era}"', line, path)
+
+        # giorno dell'anniversario: "MM-GG", solo per un anno preciso
+        day = f.get('day')
+        if day is not None:
+            m = re.fullmatch(r'(\d\d)-(\d\d)', day) if isinstance(day, str) else None
+            if not m or not (1 <= int(m.group(1)) <= 12) or not (1 <= int(m.group(2)) <= DAYS_IN_MONTH[int(m.group(1)) - 1]):
+                report('error', f'{label}: "day" deve essere una data valida nel formato MM-GG, per esempio "07-14"', line, path)
+            else:
+                span = year_span(year) if isinstance(year, str) else None
+                if not span or span[0] != span[1]:
+                    report('error', f'{label}: "day" ha senso solo con un anno preciso, non con "{year}"', line, path)
+                # se il testo nomina un giorno di quell'anno, deve essere lo stesso
+                text = f.get('text') if isinstance(f.get('text'), str) else ''
+                said = re.search(r'\b(1°|\d{1,2})\s+(' + '|'.join(MONTHS) + r')\s+(\d{1,4})\b', text)
+                if said and span and int(said.group(3)) == span[0]:
+                    d = 1 if said.group(1) == '1°' else int(said.group(1))
+                    if (MONTHS.index(said.group(2)) + 1, d) != (int(m.group(1)), int(m.group(2))):
+                        report('error', f'{label}: "day" è {day} ma il testo dice «{said.group(0)}»', line, path)
 
     if base:
         try:

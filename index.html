@@ -294,6 +294,11 @@ button.counter{ pointer-events:auto; cursor:pointer; }
   cursor:pointer;
 }
 .year-big.long{ font-size:clamp(36px, 10.5vw, 54px); line-height:1.05; }
+.year-day{
+  display:block; margin:4px 0 -2px;
+  font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;
+  color:var(--gold-2);
+}
 .title{
   font-family:'Fraunces', serif; font-weight:650;
   font-size:25px; line-height:1.18;
@@ -1279,6 +1284,10 @@ async function loadSeedFacts(){
       if (!Array.isArray(f.themes) || ok.length !== f.themes.length) console.warn('Temi non validi ignorati:', f.id, f.themes);
       if (ok.length) f.themes = ok; else delete f.themes;
     }
+    if (f.day !== undefined && !(typeof f.day === 'string' && /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(f.day))){
+      console.warn('Giorno non valido, ignorato:', f.id, f.day);
+      delete f.day;
+    }
     if (f.wiki !== undefined && (typeof f.wiki !== 'string' || !f.wiki.trim())){
       console.warn('Campo wiki non valido, ignorato:', f.id);
       delete f.wiki;
@@ -1932,9 +1941,16 @@ function observeScene(box){
   sceneParker.observe(box);
 }
 
+// "07-14" -> "14 luglio"
+const DAY_FORMAT = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long' });
+function dayLabel(day){
+  const [m, d] = day.split('-').map(Number);
+  return DAY_FORMAT.format(new Date(2000, m - 1, d));
+}
 function yearBigHtml(fact){
   const long = String(fact.year).length > 6;
-  return `<span class="year-big${long ? ' long' : ''}" data-id="${fact.id}"></span>`;
+  return (fact.day ? `<span class="year-day">${escapeHtml(dayLabel(fact.day))}</span>` : '') +
+    `<span class="year-big${long ? ' long' : ''}" data-id="${fact.id}"></span>`;
 }
 
 function themeTagsHtml(fact){
@@ -2306,18 +2322,54 @@ async function showSharedFact(){
 }
 
 // ---------- oggi nella storia ----------
-// In cima al feed, una scheda con un fatto accaduto in questo giorno, presa da Wikipedia.
-// Compare solo senza filtri e solo se si è ancora in cima (non sposta chi sta già leggendo).
+// In cima al feed, una scheda con un fatto accaduto in questo giorno: prima le curiosità
+// dell'archivio con quella data (funzionano anche offline), poi quelle di Wikipedia, infine
+// gli anniversari dei giorni vicini. Compare solo senza filtri e solo se si è ancora in cima
+// (non sposta chi sta già leggendo).
 let todayFacts = [];
 let todayIdx = 0;
-const todayLabel = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long' }).format(TODAY.date);
+let todayWiki = [];
+const todayNear = new Map(); // id -> etichetta, per gli anniversari dei giorni vicini
+const TODAY_NEAR_DAYS = 3;
+const todayLabel = DAY_FORMAT.format(TODAY.date);
+const pad2 = n => String(n).padStart(2, '0');
+const TODAY_KEY = pad2(TODAY.month) + '-' + pad2(TODAY.day);
+
+// posizione nell'anno (bisestile, così il 29 febbraio c'è) e distanza tra due giorni, a cavallo di capodanno
+function dayIndex(day){
+  const [m, d] = day.split('-').map(Number);
+  return Math.round((Date.UTC(2000, m - 1, d) - Date.UTC(2000, 0, 1)) / 86400000);
+}
+function dayDistance(a, b){
+  const diff = Math.abs(dayIndex(a) - dayIndex(b));
+  return Math.min(diff, 366 - diff);
+}
+
+function setTodayFacts(){
+  // se la scheda è già in cima resta quella; altrimenti si riparte dalla prima dell'elenco
+  const current = feed.querySelector('.today-slide') ? todayFacts[todayIdx] : null;
+  const exact = ALL_SEEDS.filter(f => f.day === TODAY_KEY);
+  const near = ALL_SEEDS
+    .filter(f => f.day && f.day !== TODAY_KEY && dayDistance(f.day, TODAY_KEY) <= TODAY_NEAR_DAYS)
+    .sort((a, b) => dayDistance(a.day, TODAY_KEY) - dayDistance(b.day, TODAY_KEY) || dayIndex(a.day) - dayIndex(b.day));
+  todayNear.clear();
+  near.forEach(f => todayNear.set(f.id, 'In questi giorni · ' + dayLabel(f.day)));
+  todayFacts = [...exact, ...todayWiki, ...near];
+  todayIdx = current ? Math.max(0, todayFacts.indexOf(current)) : 0;
+}
 
 async function loadToday(){
   if (!wikiEnabled) return;
   try {
-    todayFacts = (await fetchWikiDay(TODAY.month, TODAY.day)).map(f => ({ ...f, today: true }));
+    todayWiki = (await fetchWikiDay(TODAY.month, TODAY.day)).map(f => ({ ...f, today: true }));
   } catch (e) {
-    todayFacts = []; // senza Wikipedia semplicemente non compare
+    todayWiki = []; // senza Wikipedia restano le curiosità dell'archivio
+  }
+  setTodayFacts();
+  // la scheda già in cima ora può offrirne altre
+  const slide = feed.querySelector('.today-slide');
+  if (slide && todayFacts.length > 1 && !slide.querySelector('.today-other')){
+    slide.querySelector('.today-badge').insertAdjacentHTML('beforeend', '<button type="button" class="today-other">un altro ↻</button>');
   }
 }
 
@@ -2326,11 +2378,32 @@ function buildTodaySlide(fact){
   slide.classList.add('today-slide');
   const badge = document.createElement('div');
   badge.className = 'today-badge';
-  badge.innerHTML = `<span>Oggi nella storia · ${todayLabel}</span>` +
+  badge.innerHTML = `<span></span>` +
     (todayFacts.length > 1 ? '<button type="button" class="today-other">un altro ↻</button>' : '');
+  badge.firstElementChild.textContent = todayNear.get(fact.id) || `Oggi nella storia · ${todayLabel}`;
   const card = slide.querySelector('.card');
   card.insertBefore(badge, card.querySelector('.head-row'));
   return slide;
+}
+
+// le curiosità dell'archivio in cima non devono ricomparire più avanti nello stesso feed
+function dropTodayFromFeed(){
+  const ids = todayFacts.filter(f => f.source !== 'wikipedia').map(f => f.id);
+  if (!ids.length) return;
+  const view = viewFacts();
+  ids.forEach(id => {
+    const i = view.findIndex(f => f.id === id);
+    if (i >= renderedCount){
+      // non ancora mostrata: si toglie dall'elenco (quelle prima non cambiano posto)
+      FACTS = FACTS.filter(f => f.id !== id);
+      SEEN_FACTS = SEEN_FACTS.filter(f => f.id !== id);
+    } else if (i >= 0){
+      feed.querySelectorAll(`.slide[data-id="${id}"]:not(.today-slide):not(.shared-slide)`).forEach(el => {
+        viewObserver.unobserve(el);
+        el.remove();
+      });
+    }
+  });
 }
 
 function showTodaySlide(){
@@ -2339,6 +2412,7 @@ function showTodaySlide(){
   // sotto una scheda condivisa si può sempre aggiungere; in cima solo se non si sta già leggendo
   if (!feed.querySelector('.shared-slide') && feed.scrollTop > 5) return;
   pinSlide(buildTodaySlide(todayFacts[todayIdx]));
+  dropTodayFromFeed();
 }
 
 function nextToday(){
@@ -4693,6 +4767,7 @@ document.getElementById('updateLater').addEventListener('click', () => {
     const seen = seeds.filter(f => readIds.has(f.id));
     seen.forEach(f => { f.seen = true; });
     FACTS = interleaveByEra(fresh);
+    setTodayFacts();
     if (!wikiEnabled || fresh.length < BATCH_SIZE){
       // senza Wikipedia, o con quasi tutto già letto, le già lette seguono subito le nuove
       // (altrimenti si resterebbe con lo schermo vuoto ad aspettare Wikipedia)
@@ -4716,6 +4791,7 @@ document.getElementById('updateLater').addEventListener('click', () => {
   renderNextBatch();
   await showSharedFact();
   if (new URLSearchParams(location.search).has('gioco')) openQuiz(null);
+  showTodaySlide(); // le curiosità dell'archivio con la data di oggi non aspettano Wikipedia
   todayReady.then(showTodaySlide);
   initUpdateCheck();
 
