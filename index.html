@@ -780,7 +780,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   transition:left 2s cubic-bezier(.65,0,.35,1);
   display:flex; flex-direction:column; align-items:center;
 }
-.journey.quick .j-tl-marker{ transition-duration:0.4s; }
+#jMarker{ transition:none; } /* nel viaggio il segnalino lo muove runWarp con un'animazione esplicita */
 .j-tl-marker b{
   font-family:'IBM Plex Mono', monospace; font-size:10px; font-weight:600; color:#14111A;
   background:var(--gold-2); border-radius:8px; padding:1px 6px; white-space:nowrap;
@@ -3125,14 +3125,19 @@ function renderStep(dir = 1){
   jStage.replaceChildren(el);
 }
 
+let markerAnim = null; // tenuta qui: chiederla al browser (getAnimations) ricalcolerebbe gli stili
 function runWarp(fromYear, toYear){
   cancelAnimationFrame(journey.raf);
   clearTimeout(journey.warpTimer);
   journeyEl.classList.add('warping');
   const distance = Math.abs(toYear - fromYear);
   const duration = REDUCED_MOTION ? 300 : Math.min(2600, 1300 + Math.log10(distance + 1) * 380);
-  jMarker.style.transitionDuration = duration + 'ms';
-  jMarker.style.setProperty('--pos', timelinePos(toYear).toFixed(2) + '%');
+  // animazione esplicita da… a…: non serve forzare un ricalcolo della pagina per farla partire
+  const fromPos = timelinePos(fromYear).toFixed(2) + '%';
+  const toPos = timelinePos(toYear).toFixed(2) + '%';
+  if (markerAnim) markerAnim.cancel();
+  jMarker.style.setProperty('--pos', toPos);
+  markerAnim = jMarker.animate([{ left: fromPos }, { left: toPos }], { duration, easing: 'cubic-bezier(.65,0,.35,1)' });
   jMarker.firstElementChild.textContent = formatYearNum(toYear);
   const start = performance.now();
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -3156,8 +3161,7 @@ function stopWarp(){
   clearTimeout(journey.warpTimer);
   journeyEl.classList.remove('warping');
   // la corsa del segnalino già partita non si accorcia cambiando la durata: la si porta subito alla fine
-  if (jMarker.getAnimations) jMarker.getAnimations().forEach(a => a.finish());
-  jMarker.style.transitionDuration = '0.3s';
+  if (markerAnim){ markerAnim.finish(); markerAnim = null; }
 }
 
 function goToStep(i){
@@ -3171,9 +3175,9 @@ function goToStep(i){
   renderStep(dir);
 }
 
-function setJourneyScene(fact){
+function setJourneyScene(fact, markup){
   const old = jScene.lastElementChild;
-  jScene.insertAdjacentHTML('beforeend', sceneSvg(fact));
+  jScene.insertAdjacentHTML('beforeend', markup || sceneSvg(fact));
   if (old) old.remove();
 }
 
@@ -3181,19 +3185,21 @@ const journeyInert = [];
 function openJourney(id, opener, opts){
   const fact = findFact(id);
   if (!fact) return;
+  // la posizione del pulsante si legge prima di cambiare la pagina: così non costa un ricalcolo
+  const from = opener && opener.getBoundingClientRect ? opener.getBoundingClientRect() : null;
   if (journey) closeJourney(true);
   journey = { fact, steps: [], index: 0, trail: [fact.id], fromYear: NOW_YEAR, opener: opener || document.activeElement,
     path: opts && opts.path ? { id: opts.path.id, index: opts.path.index } : null };
-  journey.steps = buildSteps(fact);
-  setJourneyScene(fact);
+  // tappe e scena preparate già al tocco del pulsante, se è lo stesso viaggio
+  const prep = journeyPrep && journeyPrep.id === fact.id ? journeyPrep : null;
+  journeyPrep = null;
+  journey.steps = prep ? prep.steps : buildSteps(fact);
+  setJourneyScene(fact, prep && prep.scene);
   // il cerchio d'apertura parte dal pulsante toccato
-  if (opener && opener.getBoundingClientRect){
-    const r = opener.getBoundingClientRect();
-    journeyEl.style.setProperty('--ox', (r.left + r.width / 2) + 'px');
-    journeyEl.style.setProperty('--oy', (r.top + r.height / 2) + 'px');
+  if (from){
+    journeyEl.style.setProperty('--ox', (from.left + from.width / 2) + 'px');
+    journeyEl.style.setProperty('--oy', (from.top + from.height / 2) + 'px');
   }
-  jMarker.style.transitionDuration = '0s';
-  jMarker.style.setProperty('--pos', '100%');
   journeyEl.hidden = false;
   journeyEl.classList.add('opening');
   // tutto il resto della pagina resta fermo sotto il viaggio
@@ -3203,18 +3209,42 @@ function openJourney(id, opener, opts){
     el.inert = true;
   });
   history.pushState({ journey: true }, '');
-  markRead(fact.id);
-  recordTrip(fact, NOW_YEAR, 0);
   renderStep();
-  void jMarker.offsetWidth; // la barra parte da "oggi"
   runWarp(NOW_YEAR, factYear(fact));
-  jNext.focus({ preventScroll: true });
+  const current = journey;
+  // il fuoco nel fotogramma successivo (spostarlo subito obbligherebbe a ricalcolare la pagina
+  // una volta in più), il resto (letture, passaporto, avvisi) dopo il primo fotogramma
+  requestAnimationFrame(() => { if (journey === current && !journeyEl.contains(document.activeElement)) jNext.focus({ preventScroll: true }); });
+  current.afterOpen = () => { markRead(fact.id); recordTrip(fact, NOW_YEAR, 0); };
+  requestAnimationFrame(() => setTimeout(() => flushJourneyOpen(current)));
 }
+// la partenza va registrata prima di qualunque salto o della chiusura, anche se arrivano subito
+function flushJourneyOpen(j){
+  if (j && j.afterOpen){ const f = j.afterOpen; j.afterOpen = null; f(); }
+}
+
+// Al tocco di un pulsante «Viaggia» si preparano tappe e scena: tra il tocco e il clic passa
+// quasi un decimo di secondo, e così all'apertura resta meno lavoro da fare tutto insieme.
+let journeyPrep = null;
+function prepareJourney(id){
+  if (journey || (journeyPrep && journeyPrep.id === id)) return;
+  const fact = findFact(id);
+  if (!fact) return;
+  // le tappe dipendono dal percorso del viaggio: qui è appena cominciato
+  journey = { trail: [fact.id] };
+  try { journeyPrep = { id, steps: buildSteps(fact), scene: sceneSvg(fact) }; }
+  finally { journey = null; }
+}
+document.addEventListener('pointerdown', (e) => {
+  const btn = e.target.closest('#feed .travel[data-id], #feed .scene[data-id], #feed .year-big[data-id], .pp-go[data-id]');
+  if (btn) prepareJourney(btn.dataset.id);
+}, { passive: true });
 journeyEl.addEventListener('animationend', (e) => { if (e.target === journeyEl) journeyEl.classList.remove('opening'); });
 
 function travelTo(id){
   const fact = findFact(id);
   if (!journey || !fact) return;
+  flushJourneyOpen(journey);
   stopWarp();
   const from = factYear(journey.fact);
   // si resta nel percorso solo andando alla sua tappa successiva
@@ -3238,6 +3268,7 @@ function travelTo(id){
 
 function closeJourney(fromPopState){
   if (!journey) return false;
+  flushJourneyOpen(journey);
   stopWarp();
   const opener = journey.opener;
   journey = null;
