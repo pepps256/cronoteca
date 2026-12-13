@@ -23,12 +23,16 @@ test('ogni scheda ha temi, link a Wikipedia e niente numero', async ({ page }) =
     tags: s.querySelectorAll('.theme-tag').length,
     href: s.querySelector('a.wiki-source')?.href || '',
     target: s.querySelector('a.wiki-source')?.target,
+    source: s.querySelector('a.wiki-source')?.textContent.trim(),
+    wiki: (FACTS.find(f => f.id === s.dataset.id) || {}).wiki,
     text: s.textContent,
   })));
   for (const c of cards){
     expect(c.tags).toBeGreaterThan(0);
     expect(c.href).toMatch(/^https:\/\/it\.wikipedia\.org\/w\/index\.php\?search=.+&go=Vai$/);
     expect(c.target).toBe('_blank');
+    // la fonte dice chiaramente da quale voce viene
+    expect(c.source).toBe(`Fonte Wikipedia · ${c.wiki}`);
     expect(c.text).not.toMatch(/N\.\s*\d{4}/);
   }
 });

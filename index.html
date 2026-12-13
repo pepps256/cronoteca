@@ -315,7 +315,7 @@ button.counter{ pointer-events:auto; cursor:pointer; }
 }
 
 .wiki-source{
-  display:inline-flex; align-items:center; gap:5px;
+  display:inline-flex; align-items:center; gap:7px; max-width:100%;
   font-family:'IBM Plex Mono', monospace; font-size:11px;
   color:var(--muted);
   margin-top:8px; padding:4px 0;
@@ -324,6 +324,11 @@ button.counter{ pointer-events:auto; cursor:pointer; }
 }
 a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bottom-color:var(--faint); }
 .wiki-source svg{ width:11px; height:11px; flex:none; }
+.src-k{
+  flex:none; padding:2px 6px; border-radius:6px; font-size:9.5px; letter-spacing:0.12em; text-transform:uppercase;
+  color:var(--gold-2); border:1px solid rgba(247,216,147,0.35);
+}
+.src-v{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
 .foot-row{ display:flex; align-items:center; gap:10px; margin-top:16px; }
 .year{ display:none; }
@@ -1335,8 +1340,13 @@ function wikiUrl(title){
 const externalIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
 function wikiLinkHtml(fact){
   if (!fact.wiki) return '';
-  const label = fact.source === 'wikipedia' ? 'Fonte: Wikipedia, CC BY-SA' : 'Approfondisci su Wikipedia';
-  return `<a class="wiki-source" href="${wikiUrl(fact.wiki)}" target="_blank" rel="noopener">${externalIcon}<span>${label}</span></a>`;
+  const what = fact.source === 'wikipedia' ? 'Wikipedia, CC BY-SA' : 'Wikipedia · ' + escapeHtml(fact.wiki);
+  return `<a class="wiki-source" href="${wikiUrl(fact.wiki)}" target="_blank" rel="noopener"><span class="src-k">Fonte</span> <span class="src-v">${what}</span>${externalIcon}</a>`;
+}
+// la fonte in parole, per il testo e l'immagine da condividere
+function sourceLine(fact){
+  if (fact.source === 'wikipedia') return 'Fonte: Wikipedia, CC BY-SA';
+  return fact.wiki ? `Fonte: Wikipedia, «${fact.wiki}»` : '';
 }
 
 async function loadSeedFacts(){
@@ -2056,7 +2066,7 @@ function buildSlide(fact, i){
       ${yearBigHtml(fact)}
       <h2 class="title" data-id="${fact.id}"></h2>
       <p class="body-text" data-id="${fact.id}"></p>
-      ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Fonte: Wikipedia, CC BY-SA</span></div>` : ''}
+      ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
       <div class="foot-row">
         <span class="year"></span>
         <button type="button" class="travel" data-id="${fact.id}">${travelIcon}<span>Viaggia<span class="travel-year"> nel ${escapeHtml(String(fact.year))}</span></span></button>
@@ -2779,7 +2789,13 @@ async function drawFactImage(fact){
   ctx.beginPath(); ctx.moveTo(left, footerTop + 30); ctx.lineTo(left + innerW, footerTop + 30); ctx.stroke();
   ctx.font = '400 24px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(244,236,221,0.6)';
-  ctx.fillText(fact.source === 'wikipedia' ? 'Fonte: Wikipedia, CC BY-SA' : 'Un viaggio nel tempo con Cronoteca', left, footerTop + 80);
+  let foot = sourceLine(fact) || 'Un viaggio nel tempo con Cronoteca';
+  const footMax = innerW - 200; // spazio per CRONOTECA a destra
+  if (ctx.measureText(foot).width > footMax){
+    while (foot.length > 10 && ctx.measureText(foot + '…»').width > footMax) foot = foot.slice(0, -1);
+    foot = foot.replace(/\s+$/, '') + (fact.wiki && fact.source !== 'wikipedia' ? '…»' : '…');
+  }
+  ctx.fillText(foot, left, footerTop + 80);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#F7D893';
   ctx.font = '600 24px "IBM Plex Mono", monospace';
@@ -2897,7 +2913,8 @@ function factUrl(id){
 function shareFact(id){
   const fact = findFact(id);
   if (!fact) return;
-  const text = `${fact.title} (${fact.year}) — ${fact.text}`;
+  const source = sourceLine(fact);
+  const text = `${fact.title} (${fact.year}) — ${fact.text}${source ? '\n' + source : ''}`;
   const data = { title: fact.title, text };
   // il link solo se l'app è aperta direttamente da un indirizzo web (non da file né dentro un riquadro):
   // porta proprio a questa scheda, che chi lo apre trova in cima al feed

@@ -55,6 +55,8 @@ test('come testo apre il menu di condivisione del telefono', async ({ page }) =>
   expect(shared[0].title).toBe(fact.title);
   expect(shared[0].text).toContain(fact.text);
   expect(new URL(shared[0].url).searchParams.get('scheda')).toBe(id);
+  // in fondo al testo, la fonte
+  expect(shared[0].text.split('\n').pop()).toBe(`Fonte: Wikipedia, «${fact.wiki}»`);
 });
 
 test('come testo, senza menu di condivisione copia negli appunti', async ({ page }) => {
