@@ -258,7 +258,7 @@ test('metti in ordine: quattro curiosità lontane nel tempo, date coperte, punti
   await page.click('.o-invite [data-q="order"]');
   const quizEl = page.locator('#quiz');
   await expect(quizEl.locator('.o-card')).toHaveCount(4);
-  await expect(page.locator('#qWhere')).toHaveText('Metti in ordine');
+  await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · partita libera');
   // carte diverse fra le manche, anni ben separati, nessuna data in vista
   const rounds = await page.evaluate(() => quiz.rounds.map(r => r.facts.map(f => ({ id: f.id, year: f.year, span: yearSpan(f.year) }))));
   expect(rounds).toHaveLength(5);
@@ -358,4 +358,50 @@ test('partita libera su un\'epoca o un tema: solo curiosità di quell\'argomento
   await page.click('[data-q="daily"]');
   await expect(page.locator('#qWhere')).toHaveText("Indovina l'anno · sfida di oggi");
   expect(new Set(await page.evaluate(() => quiz.rounds.map(r => r.fact.era))).size).toBe(5);
+});
+
+test('metti in ordine: la sfida di oggi è uguale per tutti e si gioca una volta', async ({ page, context }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  await page.click('.o-invite [data-q="orderDaily"]');
+  await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · sfida di oggi');
+  const first = await page.evaluate(() => quiz.rounds.map(r => r.facts.map(f => f.id)));
+  expect(first).toHaveLength(5);
+
+  // su un altro telefono (un'altra pagina, dati vuoti) la sfida è la stessa
+  const other = await context.newPage();
+  await openApp(other);
+  await other.click('#openQuiz');
+  await other.click('.o-invite [data-q="orderDaily"]');
+  expect(await other.evaluate(() => quiz.rounds.map(r => r.facts.map(f => f.id)))).toEqual(first);
+  await other.close();
+
+  // giocata: perfetta la prima manche, poi al contrario
+  for (let r = 0; r < 5; r++){
+    for (const id of await orderIds(page, r > 0)) await page.click(`.o-card[data-o="${id}"]`);
+    await page.click('#oCheck');
+    await page.click('[data-q="next"]');
+  }
+  await expect(page.locator('#quiz .q-total')).toHaveText('1000');
+  await expect(page.locator('#qDock .q-main')).toHaveText('Gioca una partita libera');
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(stats.orderDaily).toMatchObject({ score: 1000, marks: [1000, 0, 0, 0, 0] });
+
+  // tornando all'inizio la sfida risulta fatta, e il bottone porta a una partita libera
+  await page.click('#qClose');
+  await page.click('#openQuiz');
+  await expect(page.locator('.o-invite')).toContainText('Oggi: 1000 punti 🟩🟥🟥🟥🟥');
+  await expect(page.locator('.o-invite [data-q="orderDaily"]')).toHaveCount(0);
+  await page.click('.o-invite [data-q="order"]');
+  await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · partita libera');
+});
+
+test('la sfida di oggi di Metti in ordine finisce nel backup e si unisce', async ({ page }) => {
+  await openApp(page, { 'cronoteca-quiz-v1': { orderDaily: { date: '2026-03-01', score: 2000, marks: [1000, 1000, 0, 0, 0] } } });
+  const merged = await page.evaluate(() => {
+    mergeQuizStats({ orderDaily: { date: '2026-03-05', score: 99999, marks: [1, 2, 3, 4, 5, 6, 7] } });
+    mergeQuizStats({ orderDaily: { date: '2026-02-01', score: 10, marks: [] } });
+    return JSON.parse(localStorage.getItem('cronoteca-quiz-v1')).orderDaily;
+  });
+  expect(merged).toEqual({ date: '2026-03-05', score: 5000, marks: [1, 2, 3, 4, 5] });
 });

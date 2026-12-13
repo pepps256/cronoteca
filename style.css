@@ -935,6 +935,8 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 }
 .o-invite p{ margin:0 0 10px; font-size:14px; line-height:1.5; color:var(--muted); }
 .o-invite b{ color:var(--text); }
+.o-invite-row{ display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.o-invite-row .q-link{ margin:0; padding:6px 0; }
 .o-cards{ list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
 .o-card{
   width:100%; display:flex; align-items:flex-start; gap:12px; text-align:left; cursor:pointer;

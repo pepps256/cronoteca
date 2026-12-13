@@ -48,7 +48,7 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
 
   // «Metti in ordine»: carte, risultato della manche
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="order"]');
+  await page.click('.o-invite [data-q="orderDaily"]');
   await page.waitForTimeout(700);
   const cards = page.locator('.o-card');
   await cards.nth(1).click();

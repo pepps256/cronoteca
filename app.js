@@ -2693,7 +2693,7 @@ function quizTopicSelect(){
 const quizInert = [];
 
 function emptyQuizStats(){
-  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0 };
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0, orderDaily: null };
 }
 let quizStats = emptyQuizStats();
 function cleanQuizStats(raw){
@@ -2706,11 +2706,12 @@ function cleanQuizStats(raw){
   q.best = Math.min(q.best, QUIZ_ROUNDS * 1000);
   q.orderBest = Math.min(q.orderBest, ORDER_ROUNDS * 1000);
   if (typeof raw.lastDaily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastDaily)) q.lastDaily = raw.lastDaily;
-  const d = raw.daily;
-  if (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score))){
-    q.daily = { date: d.date, score: Math.max(0, Math.min(QUIZ_ROUNDS * 1000, Math.floor(Number(d.score)))),
-      marks: Array.isArray(d.marks) ? d.marks.filter(m => Number.isFinite(m)).slice(0, QUIZ_ROUNDS) : [] };
-  }
+  const cleanDaily = (d, rounds) => (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score)))
+    ? { date: d.date, score: Math.max(0, Math.min(rounds * 1000, Math.floor(Number(d.score)))),
+        marks: Array.isArray(d.marks) ? d.marks.filter(m => Number.isFinite(m)).slice(0, rounds) : [] }
+    : null;
+  q.daily = cleanDaily(raw.daily, QUIZ_ROUNDS);
+  q.orderDaily = cleanDaily(raw.orderDaily, ORDER_ROUNDS);
   if (Array.isArray(raw.review)){
     q.review = [...new Set(raw.review.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, QUIZ_REVIEW_MAX);
   }
@@ -2733,6 +2734,7 @@ function mergeQuizStats(raw){
   ['games', 'best', 'exact', 'bestStreak', 'orderGames', 'orderBest'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
   if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
   if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
+  if (other.orderDaily && (!quizStats.orderDaily || other.orderDaily.date > quizStats.orderDaily.date)) quizStats.orderDaily = other.orderDaily;
   quizStats.review = [...new Set([...quizStats.review, ...other.review])].slice(0, QUIZ_REVIEW_MAX);
   persistQuizStats();
   return JSON.stringify(quizStats) === before ? 0 : 1;
@@ -2934,10 +2936,13 @@ function startQuiz(mode){
       [facts[i], facts[j]] = [facts[j], facts[i]];
     }
     if (!facts.length){ quiz.phase = 'intro'; renderQuiz(); return; }
-  } else if (mode === 'order'){
-    const sets = pickOrderSets(Math.random);
+  } else if (mode === 'order' || mode === 'orderDaily'){
+    // la sfida di oggi si gioca una volta: rigiocando diventa una partita libera
+    const daily = mode === 'orderDaily' && !orderDailyDone();
+    const sets = pickOrderSets(daily ? seededRandom(hashString('ordine-' + today)) : Math.random);
     if (!sets.length){ showToast('Non ci sono abbastanza curiosità per giocare'); return; }
-    quiz.mode = mode;
+    quiz.mode = 'order';
+    quiz.orderDaily = daily;
     quiz.date = today;
     quiz.rounds = sets.map(set => ({ facts: set, fact: set[0], pick: [], pairs: 0, points: 0 }));
     quiz.index = 0;
@@ -2970,7 +2975,7 @@ function renderQuiz(){
   qProgress.innerHTML = quiz.rounds.length
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
-  qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine'
+  qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
     : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
   quizEl.classList.add('dim');
   const pool = quizPool();
@@ -2999,8 +3004,12 @@ function renderQuizIntro(){
     ${record}
     ${quizTopicSelect()}
     <div class="o-invite">
-      <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
-      <button type="button" class="tool-btn" data-q="order">Gioca a Metti in ordine</button>
+      <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${orderDailyDone()
+        ? ` Oggi: <b>${quizStats.orderDaily.score.toLocaleString('it-IT')}</b> punti ${quizStats.orderDaily.marks.map(quizMark).join('')}`
+        : ''}${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
+      <div class="o-invite-row">${orderDailyDone()
+        ? '<button type="button" class="tool-btn" data-q="order">Gioca una partita libera</button>'
+        : '<button type="button" class="tool-btn" data-q="orderDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="order">o una partita libera</button>'}</div>
     </div>
   </div>`;
   const review = reviewLabel();
@@ -3111,8 +3120,12 @@ function renderQuizReveal(round){
 // ---------- «Metti in ordine» ----------
 // Quattro curiosità con date ben distinte (almeno ORDER_GAP anni tra un intervallo e l'altro,
 // così l'ordine giusto è uno solo); si toccano dalla più antica alla più recente.
+function orderDailyDone(){
+  return !!(quizStats.orderDaily && quizStats.orderDaily.date === dateKey(new Date()));
+}
 function pickOrderSets(rand){
-  const pool = quizPool();
+  // in ordine di id, così la sfida di oggi è la stessa su ogni telefono
+  const pool = quizPool().sort((a, b) => (a.id < b.id ? -1 : 1));
   const used = new Set();
   const sets = [];
   const apart = (a, b) => a[1] + ORDER_GAP <= b[0] || b[1] + ORDER_GAP <= a[0];
@@ -3181,7 +3194,8 @@ qStage.addEventListener('change', (e) => {
   if (free) free.textContent = freeLabel(free.classList.contains('q-main'));
 });
 qStage.addEventListener('click', (e) => {
-  if (quiz && e.target.closest('.o-invite [data-q="order"]')){ startQuiz('order'); return; }
+  const invite = quiz && e.target.closest('.o-invite [data-q]');
+  if (invite){ startQuiz(invite.dataset.q); return; }
   const card = e.target.closest('.o-card');
   if (!card || !quiz || quiz.mode !== 'order' || quiz.phase !== 'guess') return;
   const round = quiz.rounds[quiz.index];
@@ -3224,7 +3238,7 @@ function renderOrderReveal(round){
 function renderOrderEnd(){
   const total = quiz.total;
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">Metti in ordine${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-kicker">${quiz.orderDaily ? 'Metti in ordine · sfida di oggi' : 'Metti in ordine'}${quiz.record ? ' · nuovo record!' : ''}</p>
     <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
     <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
     <ol class="q-recap">${quiz.rounds.map((r, i) => `<li>
@@ -3235,7 +3249,7 @@ function renderOrderEnd(){
   </div>`;
   qDock.innerHTML = `<div class="q-row">
       <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
-      <button type="button" class="j-next q-main" data-q="order">Gioca ancora</button>
+      <button type="button" class="j-next q-main" data-q="order">${quiz.orderDaily ? 'Gioca una partita libera' : 'Gioca ancora'}</button>
     </div>
     <button type="button" class="q-link" data-q="free">oppure gioca a Indovina l'anno</button>`;
   qDock.querySelector('.q-main').focus({ preventScroll: true });
@@ -3248,6 +3262,7 @@ function finishQuiz(){
     quizStats.orderGames++;
     quiz.record = total > quizStats.orderBest && quizStats.orderGames > 1;
     quizStats.orderBest = Math.max(quizStats.orderBest, total);
+    if (quiz.orderDaily && !orderDailyDone()) quizStats.orderDaily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
     persistQuizStats();
     quiz.phase = 'end';
     renderQuiz();
@@ -3312,7 +3327,7 @@ function renderQuizEnd(){
 }
 
 async function shareQuizResult(){
-  const when = quiz.mode === 'daily'
+  const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily)
     ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
     : quiz.mode === 'order' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
   const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
@@ -3335,7 +3350,7 @@ qDock.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-q]');
   if (!btn) return;
   const action = btn.dataset.q;
-  if (action === 'daily' || action === 'free' || action === 'review' || action === 'order') startQuiz(action);
+  if (['daily', 'free', 'review', 'order', 'orderDaily'].includes(action)) startQuiz(action);
   else if (action === 'check') checkOrder();
   else if (action === 'reset'){ quiz.rounds[quiz.index].pick = []; updateOrderPicks(); }
   else if (action === 'next'){
