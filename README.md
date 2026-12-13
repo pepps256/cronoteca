@@ -16,7 +16,7 @@
 Le curiosità stanno in `facts.json`, un oggetto per riga:
 
 ```json
-{"id":"f-543","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","themes":["arte","vita"],"wiki":"Titolo della voce di Wikipedia"}
+{"id":"f-612","era":"medioevo","year":"XII sec.","title":"Titolo breve","text":"Il testo della curiosità.","themes":["arte","vita"],"wiki":"Titolo della voce di Wikipedia"}
 ```
 
 - `era` è una tra: `antichita`, `medioevo`, `rinascimento`, `moderna`, `contemporanea`
