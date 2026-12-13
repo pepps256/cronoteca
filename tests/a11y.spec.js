@@ -41,6 +41,19 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
   await expectNoViolations(page, '#quiz');
   await page.click('#qClose');
 
+  // «Metti in ordine»: carte, risultato della manche
+  await page.click('#openQuiz');
+  await page.click('.o-invite [data-q="order"]');
+  await page.waitForTimeout(700);
+  const cards = page.locator('.o-card');
+  await cards.nth(1).click();
+  await expectNoViolations(page, '#quiz');
+  for (const i of [0, 2, 3]) await cards.nth(i).click();
+  await page.click('#oCheck');
+  await page.waitForTimeout(700);
+  await expectNoViolations(page, '#quiz');
+  await page.click('#qClose');
+
   const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
   await page.click(`#feed .travel[data-id="${id}"]`);
   await expect(page.locator('#journey .j-year')).toBeVisible({ timeout: 8000 });

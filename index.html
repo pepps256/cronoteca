@@ -839,6 +839,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .quiz .j-shade{ transition:background 0.6s; }
 .quiz.dim .j-shade{ background:linear-gradient(to bottom, rgba(13,11,18,0.75), rgba(13,11,18,0.6) 30%, rgba(13,11,18,0.93) 60%, rgba(13,11,18,0.98)); }
 .q-stage{ bottom:calc(158px + var(--safe-bottom)); }
+.q-stage:has(.o-step){ bottom:calc(112px + var(--safe-bottom)); }
 .q-dock{
   position:absolute; left:0; right:0; bottom:0; z-index:3;
   display:flex; flex-direction:column; gap:12px;
@@ -883,6 +884,42 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .q-review{ margin:4px 0 0; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--muted); }
 .q-review-learned{ color:#9FD8A8; }
 .q-review-link{ color:var(--gold-2); }
+.o-invite{
+  margin-top:18px; padding:12px 14px; border-radius:16px;
+  border:1px solid var(--faint); background:rgba(244,236,221,0.05);
+}
+.o-invite p{ margin:0 0 10px; font-size:14px; line-height:1.5; color:var(--muted); }
+.o-invite b{ color:var(--text); }
+.o-cards{ list-style:none; margin:8px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.o-card{
+  width:100%; display:flex; align-items:flex-start; gap:12px; text-align:left; cursor:pointer;
+  padding:10px 12px; border-radius:14px; color:var(--text);
+  background:var(--glass-solid); border:1px solid var(--faint);
+  transition:border-color 0.15s, background 0.15s;
+}
+.o-card.on{ border-color:var(--gold-2); background:rgba(247,216,147,0.1); }
+.o-num{
+  flex:none; width:28px; height:28px; border-radius:50%; margin-top:1px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:14px;
+  border:1.5px dashed rgba(244,236,221,0.35); color:#14111A;
+}
+.o-card.on .o-num{ background:var(--gold-2); border:0; }
+.o-body{ display:flex; flex-direction:column; gap:3px; min-width:0; }
+.o-title{ font-family:'Fraunces', serif; font-weight:600; font-size:16px; line-height:1.25; }
+.o-text{
+  font-size:13px; line-height:1.45; color:var(--muted);
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.o-reset{ font-size:22px; line-height:1; }
+.o-result{ list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:10px; }
+.o-result li{ display:grid; grid-template-columns:96px 1fr; gap:12px; align-items:baseline; }
+.o-year{ font-family:'Fraunces', serif; font-weight:800; font-size:18px; line-height:1.2; color:var(--gold-2); }
+.o-step .j-title{ font-size:24px; }
+.o-step .q-ask{ margin-bottom:4px; }
+@media (max-height:700px){ .o-text{ -webkit-line-clamp:1; } .o-cards{ gap:6px; } }
+.o-result small{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:#9FD8A8; }
+.o-result .ko small{ color:#F0A38F; }
 .q-of{ margin:6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--gold-2); }
 .q-recap{ list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:8px; }
 .q-recap li{ display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; }
@@ -3764,7 +3801,7 @@ function renderPassport(){
     <section class="pp-quiz">
       <h3 class="pp-h">Indovina l'anno</h3>
       <p>${quizStats.games
-        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}`
+        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}`
         : 'Sai quando è successo? Cinque curiosità, una per epoca: trascina il segnalino sulla linea del tempo.'}</p>
       <button type="button" class="tool-btn pp-play">${quizStats.daily && quizStats.daily.date === dateKey(new Date()) ? 'Gioca una partita libera' : 'Gioca la sfida di oggi'}</button>
     </section>
@@ -3825,6 +3862,9 @@ loadPassport();
 // La sfida di oggi è uguale per tutti (scelta a partire dalla data); poi si gioca libero.
 const QUIZ_KEY = 'cronoteca-quiz-v1';
 const QUIZ_ROUNDS = 5;
+const ORDER_ROUNDS = 5;   // «Metti in ordine»: manche per partita
+const ORDER_CARDS = 4;    // curiosità da ordinare in ogni manche
+const ORDER_GAP = 25;     // anni minimi tra due curiosità della stessa manche
 const QUIZ_REVIEW_BELOW = 400; // sotto questi punti (🟧 e 🟥) la curiosità va nel ripasso
 const QUIZ_REVIEW_MAX = 60;
 const quizEl = document.getElementById('quiz');
@@ -3839,17 +3879,18 @@ let quiz = null;
 const quizInert = [];
 
 function emptyQuizStats(){
-  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [] };
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0 };
 }
 let quizStats = emptyQuizStats();
 function cleanQuizStats(raw){
   const q = emptyQuizStats();
   if (!raw || typeof raw !== 'object') return q;
-  ['games', 'best', 'exact', 'streak', 'bestStreak'].forEach(k => {
+  ['games', 'best', 'exact', 'streak', 'bestStreak', 'orderGames', 'orderBest'].forEach(k => {
     const n = Number(raw[k]);
     if (Number.isFinite(n) && n > 0) q[k] = Math.floor(n);
   });
   q.best = Math.min(q.best, QUIZ_ROUNDS * 1000);
+  q.orderBest = Math.min(q.orderBest, ORDER_ROUNDS * 1000);
   if (typeof raw.lastDaily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastDaily)) q.lastDaily = raw.lastDaily;
   const d = raw.daily;
   if (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score))){
@@ -3875,7 +3916,7 @@ function mergeQuizStats(raw){
   if (!raw) return 0;
   const other = cleanQuizStats(raw);
   const before = JSON.stringify(quizStats);
-  ['games', 'best', 'exact', 'bestStreak'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
+  ['games', 'best', 'exact', 'bestStreak', 'orderGames', 'orderBest'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
   if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
   if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
   quizStats.review = [...new Set([...quizStats.review, ...other.review])].slice(0, QUIZ_REVIEW_MAX);
@@ -4079,6 +4120,16 @@ function startQuiz(mode){
       [facts[i], facts[j]] = [facts[j], facts[i]];
     }
     if (!facts.length){ quiz.phase = 'intro'; renderQuiz(); return; }
+  } else if (mode === 'order'){
+    const sets = pickOrderSets(Math.random);
+    if (!sets.length){ showToast('Non ci sono abbastanza curiosità per giocare'); return; }
+    quiz.mode = mode;
+    quiz.date = today;
+    quiz.rounds = sets.map(set => ({ facts: set, fact: set[0], pick: [], pairs: 0, points: 0 }));
+    quiz.index = 0;
+    quiz.phase = 'guess';
+    renderQuiz();
+    return;
   } else facts = pickQuizFacts(rand);
   quiz.mode = mode;
   quiz.date = today;
@@ -4104,7 +4155,8 @@ function renderQuiz(){
   qProgress.innerHTML = quiz.rounds.length
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
-  qWhere.textContent = 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera');
+  qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine'
+    : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera');
   quizEl.classList.add('dim');
   const pool = quizPool();
   const sceneFact = round ? round.fact : (quiz.rounds[quiz.rounds.length - 1] || {}).fact ||
@@ -4128,8 +4180,12 @@ function renderQuizIntro(){
     <h2 class="j-title">${done ? 'Sfida di oggi completata' : 'La sfida di oggi'}</h2>
     ${done
       ? `<p class="q-lead">Oggi hai fatto <b>${quizStats.daily.score.toLocaleString('it-IT')}</b> punti su ${(QUIZ_ROUNDS * 1000).toLocaleString('it-IT')} ${quizStats.daily.marks.map(quizMark).join('')}<br>Domani arriva una sfida nuova: intanto puoi giocare libero.</p>`
-      : `<p class="q-lead">Cinque curiosità, una per epoca. Guarda la scena e il titolo, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
+      : `<p class="q-lead">Cinque curiosità, una per epoca, con le date coperte. Leggile, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
     ${record}
+    <div class="o-invite">
+      <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
+      <button type="button" class="tool-btn" data-q="order">Gioca a Metti in ordine</button>
+    </div>
   </div>`;
   const review = reviewLabel();
   qDock.innerHTML = (done
@@ -4141,6 +4197,7 @@ function renderQuizIntro(){
 }
 
 function renderQuizGuess(round){
+  if (quiz.mode === 'order') return renderOrderGuess(round);
   const fact = round.fact;
   const span = yearSpan(fact.year);
   const wide = span[1] > span[0];
@@ -4208,6 +4265,7 @@ const REVIEW_NOTES = {
   learned: 'Imparata: esce dal ripasso.'
 };
 function renderQuizReveal(round){
+  if (quiz.mode === 'order') return renderOrderReveal(round);
   const fact = round.fact;
   const last = quiz.index === quiz.rounds.length - 1;
   qStage.innerHTML = `<div class="j-step">
@@ -4234,9 +4292,145 @@ function renderQuizReveal(round){
   qDock.querySelector('.q-main').focus({ preventScroll: true });
 }
 
+// ---------- «Metti in ordine» ----------
+// Quattro curiosità con date ben distinte (almeno ORDER_GAP anni tra un intervallo e l'altro,
+// così l'ordine giusto è uno solo); si toccano dalla più antica alla più recente.
+function pickOrderSets(rand){
+  const pool = quizPool();
+  const used = new Set();
+  const sets = [];
+  const apart = (a, b) => a[1] + ORDER_GAP <= b[0] || b[1] + ORDER_GAP <= a[0];
+  for (let r = 0; r < ORDER_ROUNDS; r++){
+    let set = null;
+    for (let attempt = 0; attempt < 50 && !set; attempt++){
+      const picked = [];
+      for (let tries = 0; tries < 80 && picked.length < ORDER_CARDS; tries++){
+        const f = pool[Math.floor(rand() * pool.length)];
+        if (used.has(f.id) || picked.includes(f)) continue;
+        const s = yearSpan(f.year);
+        if (picked.every(p => apart(yearSpan(p.year), s))) picked.push(f);
+      }
+      if (picked.length === ORDER_CARDS) set = picked;
+    }
+    if (!set) break;
+    set.forEach(f => used.add(f.id));
+    sets.push(set);
+  }
+  return sets;
+}
+// coppie nell'ordine giusto, su 6
+function orderPairs(ids){
+  const years = ids.map(id => factYear(findFact(id)));
+  let ok = 0;
+  for (let i = 0; i < years.length; i++) for (let j = i + 1; j < years.length; j++) if (years[i] < years[j]) ok++;
+  return ok;
+}
+const ORDER_PAIRS = ORDER_CARDS * (ORDER_CARDS - 1) / 2;
+
+function renderOrderGuess(round){
+  qStage.innerHTML = `<div class="j-step o-step">
+    <p class="j-kicker">Manche ${quiz.index + 1} di ${quiz.rounds.length}</p>
+    <h2 class="j-title">Dalla più antica alla più recente</h2>
+    <p class="q-ask">Tocca prima la più antica. Ritocca una curiosità per toglierla.</p>
+    <ul class="o-cards">${round.facts.map(f => `<li><button type="button" class="o-card" data-o="${escapeHtml(f.id)}" aria-pressed="false">
+      <span class="o-num" aria-hidden="true"></span>
+      <span class="o-body"><span class="o-title"><span class="sr-only o-pos"></span>${escapeHtml(f.title)}</span><span class="o-text">${maskedQuizText(f.text)}</span></span>
+    </button></li>`).join('')}</ul>
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-prev o-reset" data-q="reset" aria-label="Ricomincia l'ordine">↺</button>
+      <button type="button" class="j-next q-main" data-q="check" id="oCheck">Controlla</button>
+    </div>`;
+  updateOrderPicks();
+  qStage.querySelector('.o-card').focus({ preventScroll: true });
+}
+function updateOrderPicks(){
+  const round = quiz.rounds[quiz.index];
+  qStage.querySelectorAll('.o-card').forEach(btn => {
+    const n = round.pick.indexOf(btn.dataset.o) + 1;
+    btn.classList.toggle('on', n > 0);
+    btn.setAttribute('aria-pressed', String(n > 0));
+    btn.querySelector('.o-num').textContent = n ? String(n) : '';
+    btn.querySelector('.o-pos').textContent = n ? `Posizione ${n}: ` : '';
+  });
+  const missing = round.facts.length - round.pick.length;
+  const check = document.getElementById('oCheck');
+  check.disabled = missing > 0;
+  check.textContent = missing ? (missing === 1 ? 'Ne manca una' : `Ne mancano ${missing}`) : 'Controlla';
+}
+qStage.addEventListener('click', (e) => {
+  if (quiz && e.target.closest('.o-invite [data-q="order"]')){ startQuiz('order'); return; }
+  const card = e.target.closest('.o-card');
+  if (!card || !quiz || quiz.mode !== 'order' || quiz.phase !== 'guess') return;
+  const round = quiz.rounds[quiz.index];
+  const id = card.dataset.o;
+  round.pick = round.pick.includes(id) ? round.pick.filter(x => x !== id) : [...round.pick, id];
+  updateOrderPicks();
+  if (round.pick.length === round.facts.length) document.getElementById('oCheck').focus({ preventScroll: true });
+});
+function checkOrder(){
+  const round = quiz.rounds[quiz.index];
+  if (round.pick.length !== round.facts.length) return;
+  round.pairs = orderPairs(round.pick);
+  round.points = Math.round(1000 * round.pairs / ORDER_PAIRS);
+  round.pick.forEach(markRead);
+  quiz.phase = 'reveal';
+  renderQuiz();
+}
+function renderOrderReveal(round){
+  const right = round.facts.slice().sort((a, b) => factYear(a) - factYear(b));
+  const last = quiz.index === quiz.rounds.length - 1;
+  const verdict = round.pairs === ORDER_PAIRS ? 'Ordine perfetto!' : round.pairs >= ORDER_PAIRS - 1 ? 'Quasi perfetto' : round.pairs >= ORDER_PAIRS / 2 ? 'Non male' : 'Tutto da rifare';
+  qStage.innerHTML = `<div class="j-step o-step">
+    <p class="j-kicker">${verdict} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <h2 class="j-title">${round.pairs} ${round.pairs === 1 ? 'coppia' : 'coppie'} su ${ORDER_PAIRS} nell'ordine giusto</h2>
+    <ol class="o-result">${right.map((f, i) => {
+      const yours = round.pick.indexOf(f.id) + 1;
+      const ok = yours === i + 1;
+      return `<li class="${ok ? 'ok' : 'ko'}">
+        <span class="o-year">${escapeHtml(String(f.year))}</span>
+        <span class="o-body"><span class="o-title">${escapeHtml(f.title)}</span>
+        <small>${ok ? '✓ al posto giusto' : `l'avevi messa ${yours}ª`}</small></span>
+      </li>`;
+    }).join('')}</ol>
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
+    </div>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+function renderOrderEnd(){
+  const total = quiz.total;
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">Metti in ordine${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    <ol class="q-recap">${quiz.rounds.map((r, i) => `<li>
+      <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
+      <span class="q-recap-title">Manche ${i + 1}<small>${r.pairs} coppie su ${ORDER_PAIRS} · ${r.facts.slice().sort((a, b) => factYear(a) - factYear(b)).map(f => escapeHtml(String(f.year))).join(' → ')}</small></span>
+      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+    </li>`).join('')}</ol>
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
+      <button type="button" class="j-next q-main" data-q="order">Gioca ancora</button>
+    </div>
+    <button type="button" class="q-link" data-q="free">oppure gioca a Indovina l'anno</button>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
 function finishQuiz(){
   const total = quiz.rounds.reduce((s, r) => s + r.points, 0);
   quiz.total = total;
+  if (quiz.mode === 'order'){
+    quizStats.orderGames++;
+    quiz.record = total > quizStats.orderBest && quizStats.orderGames > 1;
+    quizStats.orderBest = Math.max(quizStats.orderBest, total);
+    persistQuizStats();
+    quiz.phase = 'end';
+    renderQuiz();
+    return;
+  }
   if (quiz.mode === 'review'){
     // il ripasso non conta per record, partite e giorni di fila
     persistQuizStats();
@@ -4262,6 +4456,7 @@ function finishQuiz(){
 }
 
 function renderQuizEnd(){
+  if (quiz.mode === 'order') return renderOrderEnd();
   const total = quiz.total;
   const daily = quiz.mode === 'daily';
   const reviewing = quiz.mode === 'review';
@@ -4297,8 +4492,8 @@ function renderQuizEnd(){
 async function shareQuizResult(){
   const when = quiz.mode === 'daily'
     ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
-    : 'Partita libera';
-  const text = `Cronoteca · Indovina l'anno\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
+    : quiz.mode === 'order' ? 'Partita' : 'Partita libera';
+  const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
   const url = location.origin + location.pathname + '?gioco';
   if (navigator.share){
     try { await navigator.share({ text, url }); return; }
@@ -4318,7 +4513,9 @@ qDock.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-q]');
   if (!btn) return;
   const action = btn.dataset.q;
-  if (action === 'daily' || action === 'free' || action === 'review') startQuiz(action);
+  if (action === 'daily' || action === 'free' || action === 'review' || action === 'order') startQuiz(action);
+  else if (action === 'check') checkOrder();
+  else if (action === 'reset'){ quiz.rounds[quiz.index].pick = []; updateOrderPicks(); }
   else if (action === 'next'){
     if (quiz.index < quiz.rounds.length - 1){
       quiz.index++;
@@ -4575,7 +4772,7 @@ const BACKUP_APP = 'cronoteca';
 const importFile = document.getElementById('importFile');
 
 function exportBackup(){
-  if (!saved.size && !readIds.size && !passport.journeys && !quizStats.games){ showToast('Niente da esportare per ora'); return; }
+  if (!saved.size && !readIds.size && !passport.journeys && !quizStats.games && !quizStats.orderGames){ showToast('Niente da esportare per ora'); return; }
   const data = {
     app: BACKUP_APP, version: 1, exportedAt: new Date().toISOString(),
     saved: savedList(), read: Array.from(readIds), passport: passportForBackup(), quiz: quizStats

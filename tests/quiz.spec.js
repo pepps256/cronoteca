@@ -245,3 +245,86 @@ test('il ripasso finisce nel backup e si unisce, senza voci strane', async ({ pa
   });
   expect(merged).toEqual(['f-1', 'f-2', 'f-3']);
 });
+
+// «Metti in ordine»: ordina le carte della manche corrente (giusto o al contrario)
+async function orderIds(page, reverse = false){
+  const ids = await page.evaluate(() => quiz.rounds[quiz.index].facts.slice().sort((a, b) => factYear(a) - factYear(b)).map(f => f.id));
+  return reverse ? ids.reverse() : ids;
+}
+
+test('metti in ordine: quattro curiosità lontane nel tempo, date coperte, punti per coppie', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openQuiz');
+  await page.click('.o-invite [data-q="order"]');
+  const quizEl = page.locator('#quiz');
+  await expect(quizEl.locator('.o-card')).toHaveCount(4);
+  await expect(page.locator('#qWhere')).toHaveText('Metti in ordine');
+  // carte diverse fra le manche, anni ben separati, nessuna data in vista
+  const rounds = await page.evaluate(() => quiz.rounds.map(r => r.facts.map(f => ({ id: f.id, year: f.year, span: yearSpan(f.year) }))));
+  expect(rounds).toHaveLength(5);
+  expect(new Set(rounds.flat().map(f => f.id)).size).toBe(20);
+  for (const set of rounds){
+    const spans = set.map(f => f.span).sort((a, b) => a[0] - b[0]);
+    for (let i = 1; i < spans.length; i++) expect(spans[i][0] - spans[i - 1][1]).toBeGreaterThanOrEqual(25);
+  }
+  for (const f of rounds[0]) await expect(quizEl.locator(`.o-card[data-o="${f.id}"]`)).not.toContainText(f.year);
+
+  // finché non le hai messe tutte non si controlla; ritoccare toglie, ↺ ricomincia
+  const right = await orderIds(page);
+  const check = page.locator('#oCheck');
+  await page.click(`.o-card[data-o="${right[0]}"]`);
+  await expect(check).toBeDisabled();
+  await expect(check).toHaveText('Ne mancano 3');
+  await expect(quizEl.locator(`.o-card[data-o="${right[0]}"]`)).toHaveAttribute('aria-pressed', 'true');
+  await page.click(`.o-card[data-o="${right[0]}"]`);
+  await expect(quizEl.locator('.o-card[aria-pressed="true"]')).toHaveCount(0);
+  await page.click(`.o-card[data-o="${right[1]}"]`);
+  await page.click('[data-q="reset"]');
+  await expect(check).toHaveText('Ne mancano 4');
+
+  // ordine perfetto: 1000 punti
+  for (const id of right) await page.click(`.o-card[data-o="${id}"]`);
+  await expect(check).toBeEnabled();
+  await check.click();
+  await expect(quizEl.locator('.j-kicker')).toContainText('Ordine perfetto');
+  await expect(quizEl.locator('.o-result li.ok')).toHaveCount(4);
+  await expect(quizEl.locator('.o-result')).toContainText(rounds[0].find(f => f.id === right[0]).year);
+  expect(await page.evaluate(() => quiz.rounds[0].points)).toBe(1000);
+  await page.click('[data-q="next"]');
+
+  // al contrario: 0 coppie su 6
+  for (const id of await orderIds(page, true)) await page.click(`.o-card[data-o="${id}"]`);
+  await check.click();
+  await expect(quizEl.locator('.j-title')).toHaveText("0 coppie su 6 nell'ordine giusto");
+  // scambiando solo le prime due: 5 coppie su 6, 833 punti
+  await page.click('[data-q="next"]');
+  const almost = await orderIds(page);
+  [almost[0], almost[1]] = [almost[1], almost[0]];
+  for (const id of almost) await page.click(`.o-card[data-o="${id}"]`);
+  await check.click();
+  await expect(quizEl.locator('.j-kicker')).toContainText('Quasi perfetto · +833 punti');
+  for (let r = 3; r < 5; r++){
+    await page.click('[data-q="next"]');
+    for (const id of await orderIds(page)) await page.click(`.o-card[data-o="${id}"]`);
+    await check.click();
+  }
+  await page.click('[data-q="next"]');
+  await expect(quizEl.locator('.q-total')).toHaveText('3833');
+  // alla prima partita non si parla di record
+  await expect(quizEl.locator('.j-kicker')).toHaveText('Metti in ordine');
+  const stats = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-quiz-v1')));
+  expect(stats).toMatchObject({ orderGames: 1, orderBest: 3833 });
+  // la sfida di oggi resta da fare
+  expect(stats.daily).toBeFalsy();
+});
+
+test('il record di Metti in ordine finisce nel backup e si unisce', async ({ page }) => {
+  await openApp(page, { 'cronoteca-quiz-v1': { games: 1, orderGames: 2, orderBest: 3000 } });
+  const merged = await page.evaluate(() => {
+    mergeQuizStats({ orderGames: 5, orderBest: 2500 });
+    mergeQuizStats({ orderBest: 999999 });
+    return JSON.parse(localStorage.getItem('cronoteca-quiz-v1'));
+  });
+  // un record impossibile non supera il massimo della partita
+  expect(merged).toMatchObject({ orderGames: 5, orderBest: 5000 });
+});
