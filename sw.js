@@ -1,7 +1,7 @@
 // Il nome della cache è un'impronta dei file dell'app: lo riscrive scripts/sw_version.py (e su main
 // la GitHub Action «Versione della cache»), così a ogni rilascio il nuovo service worker si installa,
 // cancella la cache vecchia e i file aggiornati arrivano agli utenti. Non va cambiato a mano.
-const CACHE_NAME = 'cronoteca-effe80e039';
+const CACHE_NAME = 'cronoteca-c2c3a15ba5';
 // piccole informazioni che devono restare tra un rilascio e l'altro (il giorno dell'ultimo promemoria)
 const STATE_CACHE = 'cronoteca-stato';
 const REMINDER_TAG = 'cronoteca-oggi';
