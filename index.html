@@ -29,10 +29,13 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="theme-color" content="#0D0B12">
 <script>
-// tema chiaro o scuro prima di disegnare la pagina, per non vedere un lampo del tema sbagliato
+// tema chiaro o scuro (e dimensione del testo) prima di disegnare la pagina, per non vedere un lampo del tema sbagliato
 (function(){ var c = ''; try { c = localStorage.getItem('cronoteca-theme') || ''; } catch (e) {}
   var light = c === 'light' || (c !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
-  document.documentElement.dataset.theme = light ? 'light' : 'dark'; })();
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  // dimensione del testo e carattere più leggibile (Impostazioni > Aspetto)
+  try { var s = localStorage.getItem('cronoteca-text-size'); if (s === 'grande' || s === 'enorme') document.documentElement.dataset.textSize = s;
+    if (localStorage.getItem('cronoteca-font') === 'leggibile') document.documentElement.dataset.font = 'leggibile'; } catch (e) {} })();
 </script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -84,6 +87,9 @@
       <h2 class="favs-title" id="favsTitle">La tua raccolta</h2>
       <span class="favs-sub" id="favsSub"></span>
     </div>
+    <button type="button" class="tool-btn listen-all" id="listenAll" hidden aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Ascolta tutte</span>
+    </button>
     <button type="button" class="favs-close" id="closeFavs" aria-label="Chiudi la raccolta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -115,6 +121,25 @@
         <label><input type="radio" name="theme" value="light"><span>Chiaro</span></label>
         <label><input type="radio" name="theme" value="dark"><span>Scuro</span></label>
       </fieldset>
+      <fieldset class="theme-pick text-size-pick">
+        <legend>Testo</legend>
+        <label><input type="radio" name="textSize" value="normale"><span>Normale</span></label>
+        <label><input type="radio" name="textSize" value="grande"><span>Grande</span></label>
+        <label><input type="radio" name="textSize" value="enorme"><span>Molto grande</span></label>
+      </fieldset>
+      <label class="reminder-switch"><input type="checkbox" id="readableFont"><span>Carattere più leggibile, senza grazie</span></label>
+      <p class="text-preview" id="textPreview">L'imperatore Vespasiano tassò l'urina raccolta dagli orinatoi pubblici di Roma.</p>
+    </section>
+    <section class="set-sec" id="voiceSec" aria-labelledby="setVoiceH" hidden>
+      <h3 class="set-h" id="setVoiceH">Lettura ad alta voce</h3>
+      <label class="set-field" id="voiceField"><span>Voce</span><select id="voicePick"></select></label>
+      <label class="set-field"><span>Velocità <output id="rateOut" for="ratePick"></output></span>
+        <input type="range" id="ratePick" min="0.7" max="1.5" step="0.05" value="1"></label>
+      <div class="set-row">
+        <button type="button" class="tool-btn" id="voiceTry">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Prova la voce
+        </button>
+      </div>
     </section>
     <section class="set-sec" aria-labelledby="setReminderH">
       <h3 class="set-h" id="setReminderH">Promemoria</h3>
@@ -209,13 +234,22 @@
   <div class="favs-head">
     <label class="search-field">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-      <input type="search" id="searchInput" placeholder="Cerca una parola, un nome, un anno" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Testo da cercare">
+      <input type="search" id="searchInput" placeholder="Cerca un nome, un luogo, un anno" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Testo da cercare">
     </label>
     <button type="button" class="favs-close" id="closeSearch" aria-label="Chiudi la ricerca">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
+  <div class="search-filters" role="group" aria-label="Filtri della ricerca">
+    <select id="searchEra" aria-label="Epoca"><option value="">Tutte le epoche</option></select>
+    <select id="searchTheme" aria-label="Tema"><option value="">Tutti i temi</option></select>
+    <label class="search-unread"><input type="checkbox" id="searchUnread"><span>Solo da leggere</span></label>
+  </div>
   <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
+  <div class="search-recent-head" id="searchRecentHead" hidden>
+    <h3 class="search-recent-h">Aperte di recente</h3>
+    <button type="button" class="tool-btn" id="searchRecentClear">Cancella</button>
+  </div>
   <ul class="favs-list" id="searchList"></ul>
 </div>
 

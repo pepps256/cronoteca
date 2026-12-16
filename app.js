@@ -1973,9 +1973,25 @@ let journey = null;
 // esterni. Se il browser non la offre, il pulsante non compare.
 const TTS = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
 let speakingId = null;
+// voce e velocità si scelgono nelle Impostazioni (cronoteca-voice): { voice: nome, rate: 0.7–1.5 }
+const VOICE_KEY = 'cronoteca-voice';
+function voicePrefs(){
+  try {
+    const v = JSON.parse(localStorage.getItem(VOICE_KEY) || '{}');
+    const rate = Number(v.rate);
+    return { voice: typeof v.voice === 'string' ? v.voice : '', rate: rate >= 0.7 && rate <= 1.5 ? rate : 1 };
+  } catch (e) { return { voice: '', rate: 1 }; }
+}
+function setVoicePrefs(prefs){
+  try { localStorage.setItem(VOICE_KEY, JSON.stringify(prefs)); } catch (e) {}
+}
+function italianVoices(){
+  return (window.speechSynthesis.getVoices() || []).filter(v => /^it(-|_|$)/i.test(v.lang));
+}
 function italianVoice(){
-  const voices = window.speechSynthesis.getVoices() || [];
-  return voices.find(v => /^it(-|_|$)/i.test(v.lang) && v.localService) || voices.find(v => /^it(-|_|$)/i.test(v.lang)) || null;
+  const voices = italianVoices();
+  const chosen = voicePrefs().voice;
+  return (chosen && voices.find(v => v.name === chosen)) || voices.find(v => v.localService) || voices[0] || null;
 }
 function updateListenButtons(root = document){
   root.querySelectorAll('.listen[data-id]').forEach(btn => {
@@ -1990,29 +2006,70 @@ function updateListenButtons(root = document){
     if (span) span.textContent = on ? (btn.classList.contains('actionbtn') ? 'ferma' : 'Ferma') : (btn.classList.contains('actionbtn') ? 'ascolta' : 'Ascolta');
   });
 }
+// «Ascolta tutte» nella raccolta: le curiosità da leggere dopo quella in corso, una dopo l'altra
+let speakQueue = [];
 function stopSpeaking(){
   if (!TTS) return;
   speakingId = null;
+  speakQueue = [];
   window.speechSynthesis.cancel();
   updateListenButtons();
+  updateListenAll();
 }
-function speakFact(id){
-  if (!TTS) return;
-  if (speakingId === id){ stopSpeaking(); return; }
-  const fact = findFact(id);
-  if (!fact) return;
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(`${fact.title}. ${fact.text}`);
+function utterance(text){
+  const u = new SpeechSynthesisUtterance(text);
   u.lang = 'it-IT';
   const voice = italianVoice();
   if (voice) u.voice = voice;
-  u.rate = 0.98;
-  const done = () => { if (speakingId === id){ speakingId = null; updateListenButtons(); } };
+  u.rate = 0.98 * voicePrefs().rate;
+  return u;
+}
+function speakFact(id, keepQueue){
+  if (!TTS) return;
+  if (speakingId === id && !keepQueue){ stopSpeaking(); return; }
+  const fact = findFact(id);
+  if (!fact) return;
+  if (!keepQueue){ speakQueue = []; listenAllOn = false; }
+  else {
+    // nella raccolta la curiosità letta resta in vista
+    const li = favsList.querySelector(`.fav[data-id="${CSS.escape(id)}"]`);
+    if (li && favsOpen) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+  window.speechSynthesis.cancel();
+  const u = utterance(`${fact.title}. ${fact.text}`);
+  let finished = false;
+  const done = (e) => {
+    if (finished || speakingId !== id) return;
+    finished = true;
+    // la prossima della coda, se la lettura è finita da sola (non fermata né interrotta)
+    const next = e && e.type === 'end' ? speakQueue.shift() : null;
+    speakingId = null;
+    if (next){ speakFact(next, true); return; }
+    speakQueue = [];
+    updateListenButtons();
+    updateListenAll();
+  };
   u.onend = done;
   u.onerror = done;
   speakingId = id;
   updateListenButtons();
+  updateListenAll();
   window.speechSynthesis.speak(u);
+}
+function speakAll(ids){
+  if (!TTS || !ids.length) return;
+  speakQueue = ids.slice(1);
+  speakFact(ids[0], true);
+}
+// il pulsante della raccolta: acceso finché la lettura in corso viene dalla coda o è una della raccolta
+const listenAllBtn = document.getElementById('listenAll');
+let listenAllOn = false;
+function updateListenAll(){
+  if (!listenAllBtn) return;
+  if (!speakingId) listenAllOn = false;
+  listenAllBtn.classList.toggle('active', listenAllOn);
+  listenAllBtn.setAttribute('aria-pressed', String(listenAllOn));
+  listenAllBtn.querySelector('span').textContent = listenAllOn ? 'Ferma' : 'Ascolta tutte';
 }
 if (TTS){
   // le voci arrivano dopo il caricamento su alcuni browser: chiederle subito le prepara
@@ -2064,6 +2121,80 @@ document.querySelector('.theme-pick').addEventListener('change', (e) => {
   if (e.target.name === 'theme') setTheme(e.target.value);
 });
 applyTheme();
+
+// ---------- dimensione del testo, carattere e voce ----------
+// Le prime due si applicano già nello script in testa a index.html, prima di disegnare la pagina;
+// qui si sincronizzano i controlli delle Impostazioni e si salvano le scelte.
+const TEXT_SIZE_KEY = 'cronoteca-text-size';
+const FONT_KEY = 'cronoteca-font';
+const readableFont = document.getElementById('readableFont');
+function applyReading(){
+  const root = document.documentElement;
+  let size = '', font = '';
+  try { size = localStorage.getItem(TEXT_SIZE_KEY) || ''; font = localStorage.getItem(FONT_KEY) || ''; } catch (e) {}
+  if (size === 'grande' || size === 'enorme') root.dataset.textSize = size; else { delete root.dataset.textSize; size = 'normale'; }
+  if (font === 'leggibile') root.dataset.font = 'leggibile'; else delete root.dataset.font;
+  document.querySelectorAll('.text-size-pick input').forEach(r => { r.checked = r.value === size; });
+  readableFont.checked = font === 'leggibile';
+  // i testi tagliati a tre righe cambiano lunghezza: «Leggi tutto» va ricontrollato
+  document.querySelectorAll('#feed .slide').forEach(checkClamp);
+}
+document.querySelector('.text-size-pick').addEventListener('change', (e) => {
+  try {
+    if (e.target.value === 'normale') localStorage.removeItem(TEXT_SIZE_KEY);
+    else localStorage.setItem(TEXT_SIZE_KEY, e.target.value);
+  } catch (err) {}
+  applyReading();
+});
+readableFont.addEventListener('change', () => {
+  try {
+    if (readableFont.checked) localStorage.setItem(FONT_KEY, 'leggibile');
+    else localStorage.removeItem(FONT_KEY);
+  } catch (err) {}
+  applyReading();
+});
+applyReading();
+
+const voiceSec = document.getElementById('voiceSec');
+const voicePick = document.getElementById('voicePick');
+const ratePick = document.getElementById('ratePick');
+const rateOut = document.getElementById('rateOut');
+function rateLabel(rate){
+  return rate < 0.95 ? 'più lenta' : rate > 1.05 ? 'più veloce' : 'normale';
+}
+function fillVoiceSettings(){
+  if (!TTS) return;
+  voiceSec.hidden = false;
+  const prefs = voicePrefs();
+  const voices = italianVoices();
+  const current = italianVoice();
+  voicePick.innerHTML = '';
+  voices.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v.name;
+    o.textContent = v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*\)$/, '').replace(/\s+-\s+Italian.*$/i, '') + (v.localService ? '' : ' (in rete)');
+    voicePick.appendChild(o);
+  });
+  if (current) voicePick.value = current.name;
+  // con una voce sola (o nessuna) non c'è niente da scegliere
+  document.getElementById('voiceField').hidden = voices.length < 2;
+  ratePick.value = String(prefs.rate);
+  rateOut.textContent = rateLabel(prefs.rate);
+}
+if (TTS){
+  fillVoiceSettings();
+  if ('onvoiceschanged' in window.speechSynthesis) window.speechSynthesis.addEventListener('voiceschanged', fillVoiceSettings);
+  voicePick.addEventListener('change', () => setVoicePrefs({ ...voicePrefs(), voice: voicePick.value }));
+  ratePick.addEventListener('input', () => {
+    const rate = Number(ratePick.value);
+    rateOut.textContent = rateLabel(rate);
+    setVoicePrefs({ ...voicePrefs(), rate });
+  });
+  document.getElementById('voiceTry').addEventListener('click', () => {
+    stopSpeaking();
+    window.speechSynthesis.speak(utterance('Benvenuto nel 1773: il tè finisce in mare, nel porto di Boston.'));
+  });
+}
 
 // ---------- promemoria quotidiano ----------
 // Niente server, quindi niente notifiche push: dove c'è (app installata, Chrome su Android) si
@@ -2461,6 +2592,7 @@ function openJourney(id, opener, opts){
     el.inert = true;
   });
   history.pushState({ journey: true }, '');
+  rememberOpened(fact.id);
   renderStep();
   runWarp(NOW_YEAR, factYear(fact));
   const current = journey;
@@ -2507,6 +2639,7 @@ function travelTo(id){
   }
   journey.fact = fact;
   journey.trail.push(fact.id);
+  rememberOpened(fact.id);
   journey.fromYear = from;
   journey.index = 0;
   journey.steps = buildSteps(fact);
@@ -2638,8 +2771,17 @@ function renderFavs(){
   facts.forEach(f => favsList.appendChild(buildFavItem(f)));
   favsEmpty.hidden = facts.length > 0;
   favsList.hidden = facts.length === 0;
+  listenAllBtn.hidden = !TTS || facts.length < 2;
   updateFavsSub();
 }
+// «Ascolta tutte»: legge la raccolta dall'alto in basso, una curiosità dopo l'altra, come un podcast
+listenAllBtn.addEventListener('click', () => {
+  if (listenAllOn){ stopSpeaking(); return; }
+  const ids = Array.from(favsList.querySelectorAll('.fav[data-id]')).map(li => li.dataset.id).filter(id => saved.has(id));
+  if (!ids.length) return;
+  listenAllOn = true;
+  speakAll(ids);
+}, true);
 
 function openFavs(){
   if (favsOpen) return;
@@ -4844,17 +4986,69 @@ function searchPool(){
   const seen = new Set();
   return ALL_SEEDS.concat(FACTS, todayFacts, sharedFact ? [sharedFact] : []).filter(f => !seen.has(f.id) && seen.add(f.id));
 }
+// filtri: epoca, tema e «solo da leggere»; con la ricerca vuota e senza filtri si vedono
+// le curiosità aperte di recente
+const searchEra = document.getElementById('searchEra');
+const searchTheme = document.getElementById('searchTheme');
+const searchUnread = document.getElementById('searchUnread');
+const searchRecentHead = document.getElementById('searchRecentHead');
+Object.entries(ERA_LABELS).forEach(([k, v]) => searchEra.add(new Option(v, k)));
+Object.entries(THEME_LABELS).forEach(([k, v]) => searchTheme.add(new Option(v, k)));
+function searchFiltersOn(){
+  return !!(searchEra.value || searchTheme.value || searchUnread.checked);
+}
+function passesFilters(f){
+  if (searchEra.value && f.era !== searchEra.value) return false;
+  if (searchTheme.value && !(f.themes || []).includes(searchTheme.value)) return false;
+  if (searchUnread.checked && readIds.has(f.id)) return false;
+  return true;
+}
+[searchEra, searchTheme, searchUnread].forEach(el => el.addEventListener('change', () => {
+  searchEra.classList.toggle('on', !!searchEra.value);
+  searchTheme.classList.toggle('on', !!searchTheme.value);
+  runSearch();
+}));
+
+// ---------- cronologia: le curiosità aperte di recente ----------
+// Si segna una curiosità quando parte il suo viaggio (anche con un salto da un'altra). Resta sul
+// telefono (cronoteca-history-v1), al massimo HISTORY_MAX, la più recente per prima.
+const HISTORY_KEY = 'cronoteca-history-v1';
+const HISTORY_MAX = 30;
+function loadHistory(){
+  try {
+    const list = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+    return Array.isArray(list) ? list.filter(id => typeof id === 'string') : [];
+  } catch (e) { return []; }
+}
+function rememberOpened(id){
+  if (!id) return;
+  const list = [id].concat(loadHistory().filter(x => x !== id)).slice(0, HISTORY_MAX);
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+}
+document.getElementById('searchRecentClear').addEventListener('click', () => {
+  try { localStorage.removeItem(HISTORY_KEY); } catch (e) {}
+  runSearch();
+  searchInput.focus({ preventScroll: true });
+});
+
 function runSearch(){
   const q = normalizeText(searchInput.value.trim());
   searchList.innerHTML = '';
+  searchRecentHead.hidden = true;
   const pool = searchPool();
-  if (!q){
+  if (!q && !searchFiltersOn()){
+    const recent = loadHistory().map(id => findFact(id)).filter(Boolean);
     searchStatus.textContent = `Cerca tra ${pool.length} curiosità`;
+    if (recent.length){
+      searchRecentHead.hidden = false;
+      recent.forEach(f => searchList.appendChild(buildFavItem(f, saved.has(f.id))));
+    }
     return;
   }
-  const terms = q.split(/\s+/);
+  const terms = q ? q.split(/\s+/) : [];
   const results = [];
   pool.forEach(f => {
+    if (!passesFilters(f)) return;
     const title = normalizeText(f.title);
     const hay = title + ' ' + normalizeText([f.text, f.year, ERA_LABELS[f.era] || '',
       (f.themes || []).map(t => THEME_LABELS[t]).join(' '), f.place ? f.place.name : ''].join(' '));
@@ -4863,10 +5057,12 @@ function runSearch(){
     const score = terms.filter(t => title.includes(t)).length * 2 + (f.source === 'wikipedia' ? 0 : 1);
     results.push([score, f]);
   });
-  results.sort((a, b) => b[0] - a[0]);
+  // senza parole (solo filtri) in ordine di tempo, dalla più antica
+  if (!q) results.sort((a, b) => factYear(a[1]) - factYear(b[1]));
+  else results.sort((a, b) => b[0] - a[0]);
   const shown = results.slice(0, SEARCH_LIMIT);
   shown.forEach(([, f]) => searchList.appendChild(buildFavItem(f, saved.has(f.id))));
-  searchStatus.textContent = !results.length ? `Nessun risultato per «${searchInput.value.trim()}»`
+  searchStatus.textContent = !results.length ? (q ? `Nessun risultato per «${searchInput.value.trim()}»` : 'Nessuna curiosità con questi filtri')
     : results.length > SEARCH_LIMIT ? `Primi ${SEARCH_LIMIT} di ${results.length} risultati: aggiungi una parola per restringere`
     : results.length === 1 ? '1 risultato' : `${results.length} risultati`;
   searchList.scrollTop = 0;
