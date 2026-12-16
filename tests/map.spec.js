@@ -101,3 +101,31 @@ test('il viaggio mostra dove è successo, e la ricerca trova anche i luoghi', as
   const id = FACTS.find(f => f.place && f.place.name === 'Timbuctù').id;
   await expect(page.locator(`#searchList [data-id="${id}"]`).first()).toBeVisible();
 });
+
+test('la mappa nel tempo: si vedono solo i luoghi di un\'epoca', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openApp(page);
+  await page.click('#openExplore');
+  await page.click('#tabMap');
+  const eras = page.locator('#mapEras button');
+  await expect(eras).toHaveCount(6);
+  await expect(eras.first()).toHaveAttribute('aria-pressed', 'true');
+  for (const era of ['antichita', 'contemporanea']){
+    await page.click(`#mapEras [data-era="${era}"]`);
+    await expect(page.locator(`#mapEras [data-era="${era}"]`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator(`#mapEras [data-era="${era}"]`)).toBeFocused();
+    const names = new Set(WITH_PLACE.filter(f => f.era === era).map(f => f.place.name));
+    await expect(page.locator('#mapBox .map-dot')).toHaveCount(names.size);
+    await expect(page.locator('#mapList .map-place')).toHaveCount(names.size);
+    await expect(page.locator('#mapList .map-count')).toContainText(String(WITH_PLACE.filter(f => f.era === era).length) + ' curiosità');
+  }
+  // un luogo scelto mostra solo le curiosità dell'epoca
+  const roma = ROMA.filter(f => f.era === 'contemporanea');
+  if (roma.length){
+    await page.click('#mapList .map-place[data-place="Roma"]');
+    await expect(page.locator('#mapList .tl-row')).toHaveCount(roma.length);
+  }
+  // tornando a tutte le epoche ricompaiono tutti
+  await page.click('#mapEras [data-era=""]');
+  await expect(page.locator('#mapBox .map-dot')).toHaveCount(new Set(WITH_PLACE.map(f => f.place.name)).size);
+});

@@ -4010,7 +4010,7 @@ const MAP_VIEWS = {
   europa: { label: 'Europa', box: [163, 25, 64, 40] },
   italia: { label: 'Italia', box: [184, 41, 19.2, 12] },
 };
-const mapState = { view: 'mondo', selected: null, near: null };
+const mapState = { view: 'mondo', selected: null, near: null, era: '' }; // era: '' = tutte le epoche
 let mapLandD = null;      // il disegno delle terre, letto una volta sola
 let mapLandLoad = null;
 function loadMapLand(){
@@ -4027,11 +4027,11 @@ function mapXY(place){ return [place.lon + 180, Math.max(16, Math.min(147, 90 - 
 function inBox(box, x, y){ return x >= box[0] && x <= box[0] + box[2] && y >= box[1] && y <= box[1] + box[3]; }
 
 // i luoghi, con le curiosità di ciascuno in ordine di tempo
-function mapPlaces(){
+function mapPlaces(era = mapState.era){
   const pool = ALL_SEEDS.length ? ALL_SEEDS : FACTS;
   const byName = new Map();
   pool.forEach(f => {
-    if (!f.place) return;
+    if (!f.place || (era && f.era !== era)) return;
     let p = byName.get(f.place.name);
     if (!p){ p = { name: f.place.name, x: mapXY(f.place)[0], y: mapXY(f.place)[1], facts: [] }; byName.set(p.name, p); }
     p.facts.push(f);
@@ -4057,6 +4057,9 @@ function renderMap(){
   const views = document.getElementById('mapViews');
   views.innerHTML = Object.entries(MAP_VIEWS).map(([k, v]) =>
     `<button type="button" data-view="${k}" aria-pressed="${k === mapState.view}">${v.label}</button>`).join('');
+  // la mappa nel tempo: solo i luoghi di un'epoca
+  document.getElementById('mapEras').innerHTML = [['', 'Tutte le epoche'], ...Object.entries(ERA_LABELS)].map(([k, label]) =>
+    `<button type="button" data-era="${k}" aria-pressed="${k === mapState.era}"${k ? ` style="--c:${ERA_COLORS[k]}"` : ''}>${escapeHtml(label)}</button>`).join('');
   const box = document.getElementById('mapBox');
   const [x, y, w, h] = MAP_VIEWS[mapState.view].box;
   if (!box.querySelector('svg')){
@@ -4123,7 +4126,7 @@ function renderMapList(){
   }
   const here = places.filter(p => inBox(box, p.x, p.y));
   const total = here.reduce((s, p) => s + p.facts.length, 0);
-  list.innerHTML = `<p class="map-intro">Tocca un punto sulla mappa o scegli un luogo. <span class="map-count">${here.length} luoghi · ${total} curiosità</span></p>
+  list.innerHTML = `<p class="map-intro">Tocca un punto sulla mappa o scegli un luogo. <span class="map-count">${here.length} luoghi · ${total} curiosità${mapState.era ? ' · ' + escapeHtml(ERA_LABELS[mapState.era]) : ''}</span></p>
     <ul class="map-places">${here.map(mapPlaceHtml).join('')}</ul>`;
 }
 function mapPlaceHtml(p){
@@ -4145,6 +4148,8 @@ function selectPlace(name, focusList){
 }
 
 function openMapAt(name){
+  // se il luogo non ha curiosità nell'epoca scelta, si torna a tutte le epoche
+  if (mapState.era && !mapPlaces().some(q => q.name === name)) mapState.era = '';
   const p = mapPlaces().find(q => q.name === name);
   mapState.selected = p ? p.name : null;
   mapState.near = null;
@@ -4165,6 +4170,17 @@ function miniMapSvg(place){
 }
 
 (function setupMap(){
+  document.getElementById('mapEras').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-era]');
+    if (!b) return;
+    mapState.era = b.dataset.era;
+    const places = mapPlaces();
+    if (mapState.selected && !places.some(p => p.name === mapState.selected)) mapState.selected = null;
+    if (mapState.near) mapState.near = mapState.near.filter(n => places.some(p => p.name === n));
+    if (mapState.near && !mapState.near.length) mapState.near = null;
+    renderMap();
+    document.querySelector(`#mapEras [data-era="${mapState.era}"]`).focus({ preventScroll: true });
+  });
   document.getElementById('mapViews').addEventListener('click', (e) => {
     const b = e.target.closest('[data-view]');
     if (!b) return;
