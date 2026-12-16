@@ -53,3 +53,27 @@ jobs:
 
       - name: Prove degli script
         run: python3 -m unittest discover -s tests -p "test_*.py" -v
+
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      # velocità, accessibilità, buone pratiche e SEO della pagina dell'app e di una pagina delle curiosità,
+      # su un telefono simulato; le soglie stanno in lighthouserc.json
+      - name: Misura con Lighthouse
+        run: npx --yes @lhci/cli@0.17.0 autorun
+
+      - name: Salva i rapporti
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rapporti-lighthouse
+          path: .lighthouseci/report/
+          retention-days: 14
