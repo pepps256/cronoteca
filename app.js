@@ -1129,14 +1129,22 @@ function pinSlide(slide){
 // link diretti e scorciatoie dell'icona: ?gioco (?gioco=oggi parte con la sfida), ?passaporto, ?cerca
 function openFromAddress(){
   const params = new URLSearchParams(location.search);
-  const which = ['gioco', 'passaporto', 'cerca'].find(k => params.has(k));
+  const which = ['sfida', 'gioco', 'passaporto', 'cerca'].find(k => params.has(k));
   if (!which) return;
   const value = params.get(which);
+  const score = params.get('p');
   // il parametro si toglie: ricaricando si torna al feed
   params.delete(which);
+  if (which === 'sfida') params.delete('p');
   const rest = params.toString();
   history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-  if (which === 'gioco'){
+  if (which === 'sfida'){
+    const c = parseChallenge(value, score);
+    openQuiz(null);
+    if (!quiz) return;
+    if (c){ quiz.challenge = c; renderQuiz(); }
+    else showToast('Il link della sfida non funziona più: gioca una partita normale');
+  } else if (which === 'gioco'){
     openQuiz(null);
     const today = dateKey(new Date());
     if (quiz && value === 'oggi' && !(quizStats.daily && quizStats.daily.date === today)) startQuiz('daily');
@@ -3045,6 +3053,7 @@ function closeQuiz(fromPopState){
 }
 
 function startQuiz(mode){
+  quiz.challenge = null;
   const today = dateKey(new Date());
   const rand = mode === 'daily' ? seededRandom(hashString('indovina-' + today)) : Math.random;
   let facts;
@@ -3109,7 +3118,8 @@ function renderQuiz(){
   qProgress.innerHTML = quiz.rounds.length
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
-  qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
+  qWhere.textContent = quiz.challenge ? (quiz.phase === 'intro' ? 'Sfida di un amico' : CHALLENGE_GAMES[quiz.challenge.kind] + ' · sfida di un amico')
+    : quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
     : quiz.mode === 'where' ? 'Dove è successo? · ' + (quiz.whereDaily ? 'sfida di oggi' : 'partita libera')
     : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
   quizEl.classList.add('dim');
@@ -3127,6 +3137,7 @@ function renderQuiz(){
 }
 
 function renderQuizIntro(){
+  if (quiz.challenge) return renderChallengeIntro();
   const today = dateKey(new Date());
   const done = quizStats.daily && quizStats.daily.date === today;
   const record = quizStats.best ? `<p class="q-note">Il tuo record: ${quizStats.best.toLocaleString('it-IT')} punti${quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : ''}</p>` : '';
@@ -3383,9 +3394,10 @@ function renderOrderReveal(round){
 function renderOrderEnd(){
   const total = quiz.total;
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">${quiz.orderDaily ? 'Metti in ordine · sfida di oggi' : 'Metti in ordine'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-kicker">${quiz.orderDaily ? 'Metti in ordine · sfida di oggi' : quiz.challenge ? 'Metti in ordine · sfida di un amico' : 'Metti in ordine'}${quiz.record ? ' · nuovo record!' : ''}</p>
     <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
     <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    ${challengeResultHtml()}
     <ol class="q-recap">${quiz.rounds.map((r, i) => `<li>
       <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
       <span class="q-recap-title">Manche ${i + 1}<small>${r.pairs} coppie su ${ORDER_PAIRS} · ${r.facts.slice().sort((a, b) => factYear(a) - factYear(b)).map(f => escapeHtml(String(f.year))).join(' → ')}</small></span>
@@ -3398,6 +3410,91 @@ function renderOrderEnd(){
     </div>
     <button type="button" class="q-link" data-q="free">oppure gioca a Indovina l'anno</button>`;
   qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+// ---------- sfida un amico ----------
+// Il link condiviso alla fine di una partita porta le stesse curiosità (per numero di id) e il
+// punteggio da battere: ?sfida=a12.55.301.4.9&p=3400. La lettera dice il gioco: a = Indovina
+// l'anno, o = Metti in ordine (cinque gruppi da quattro), d = Dove è successo?.
+const CHALLENGE_GAMES = { a: "Indovina l'anno", o: 'Metti in ordine', d: 'Dove è successo?' };
+function challengeCode(){
+  if (!quiz || !quiz.rounds.length) return '';
+  const num = f => (/^f-(\d+)$/.exec(f.id) || [])[1];
+  const kind = quiz.mode === 'order' ? 'o' : quiz.mode === 'where' ? 'd' : quiz.mode === 'review' ? '' : 'a';
+  if (!kind) return '';
+  const facts = kind === 'o' ? quiz.rounds.flatMap(r => r.facts) : quiz.rounds.map(r => r.fact);
+  const nums = facts.map(num);
+  return nums.every(Boolean) ? kind + nums.join('.') : '';
+}
+function challengeUrl(){
+  const code = challengeCode();
+  return code ? `${location.origin}${location.pathname}?sfida=${code}&p=${quiz.total}` : '';
+}
+function parseChallenge(code, score){
+  const m = /^([aod])(\d{1,5}(?:\.\d{1,5}){0,39})$/.exec(code || '');
+  if (!m) return null;
+  const kind = m[1];
+  const ids = m[2].split('.').map(n => 'f-' + n);
+  const ok = new Set((kind === 'd' ? wherePool() : quizPool()).map(f => f.id));
+  if (!ids.every(id => ok.has(id)) || new Set(ids).size !== ids.length) return null;
+  const facts = ids.map(findFact);
+  let rounds;
+  if (kind === 'o'){
+    if (facts.length % ORDER_CARDS || facts.length > ORDER_ROUNDS * ORDER_CARDS) return null;
+    rounds = [];
+    for (let i = 0; i < facts.length; i += ORDER_CARDS) rounds.push(facts.slice(i, i + ORDER_CARDS));
+  } else {
+    if (facts.length > (kind === 'd' ? WHERE_ROUNDS : QUIZ_ROUNDS)) return null;
+    rounds = facts;
+  }
+  const n = Number(score);
+  const max = rounds.length * 1000;
+  return { kind, rounds, score: Number.isFinite(n) && n >= 0 ? Math.min(max, Math.round(n)) : null };
+}
+function renderChallengeIntro(){
+  const c = quiz.challenge;
+  const game = CHALLENGE_GAMES[c.kind];
+  const how = c.kind === 'a' ? 'trascina il segnalino sulla linea del tempo fino all\'anno giusto'
+    : c.kind === 'o' ? 'metti in fila quattro curiosità alla volta, dalla più antica alla più recente'
+    : 'tocca sulla mappa il punto dove è successo';
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">Sfida di un amico · ${escapeHtml(game)}</p>
+    <h2 class="j-title">${c.score !== null ? `Da battere: ${c.score.toLocaleString('it-IT')} punti` : 'Una sfida per te'}</h2>
+    <p class="q-lead">Ti tocca giocare con le stesse ${c.rounds.length === 1 ? 'curiosità' : c.rounds.length + (c.kind === 'o' ? ' manche' : ' curiosità')} della partita di chi ti ha mandato il link: ${how}. Alla fine vedi chi ha vinto.</p>
+  </div>`;
+  qDock.innerHTML = `<div class="q-row"><button type="button" class="j-next q-main" data-q="challenge">Accetta la sfida</button></div>
+    <button type="button" class="q-link" data-q="daily">oppure gioca la sfida di oggi</button>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+function startChallenge(){
+  const c = quiz.challenge;
+  if (!c) return;
+  quiz.date = dateKey(new Date());
+  quiz.index = 0;
+  quiz.topic = '';
+  if (c.kind === 'o'){
+    quiz.mode = 'order'; quiz.orderDaily = false;
+    quiz.rounds = c.rounds.map(set => ({ facts: set, fact: set[0], pick: [], pairs: 0, points: 0 }));
+  } else if (c.kind === 'd'){
+    loadMapLand();
+    quiz.mode = 'where'; quiz.whereDaily = false;
+    quiz.wZoom = 0; quiz.wCx = 180; quiz.wCy = 80;
+    quiz.rounds = c.rounds.map(fact => ({ fact, spot: null, guess: null, km: 0, points: 0 }));
+  } else {
+    quiz.mode = 'free';
+    quiz.rounds = c.rounds.map(fact => ({ fact, guess: null, err: null, points: 0, review: '' }));
+    quiz.guess = yearAtPos(50);
+  }
+  quiz.phase = 'guess';
+  renderQuiz();
+}
+// alla fine: il confronto con l'amico
+function challengeResultHtml(){
+  const c = quiz.challenge;
+  if (!c || c.score === null) return '';
+  const d = quiz.total - c.score;
+  const text = d > 0 ? `Hai vinto tu, di ${d.toLocaleString('it-IT')} punti!` : d < 0 ? `Ha vinto il tuo amico, di ${(-d).toLocaleString('it-IT')} punti.` : 'Pareggio perfetto!';
+  return `<p class="q-vs${d > 0 ? ' win' : ''}">Tu ${quiz.total.toLocaleString('it-IT')} · l'amico ${c.score.toLocaleString('it-IT')} — ${text}</p>`;
 }
 
 // ---------- «Dove è successo?» ----------
@@ -3619,9 +3716,10 @@ function renderWhereReveal(round){
 function renderWhereEnd(){
   const total = quiz.total;
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">${quiz.whereDaily ? 'Dove è successo? · sfida di oggi' : 'Dove è successo?'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-kicker">${quiz.whereDaily ? 'Dove è successo? · sfida di oggi' : quiz.challenge ? 'Dove è successo? · sfida di un amico' : 'Dove è successo?'}${quiz.record ? ' · nuovo record!' : ''}</p>
     <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
     <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    ${challengeResultHtml()}
     <ol class="q-recap">${quiz.rounds.map(r => `<li>
       <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
       <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.place.name)} · a ${kmText(r.km)}</small></span>
@@ -3696,9 +3794,10 @@ function renderQuizEnd(){
     ? `<p class="q-note">${learned ? (learned === 1 ? 'Una imparata' : `${learned} imparate`) : 'Nessuna imparata stavolta'} · ${left ? (left === 1 ? 'ne resta una da ripassare' : `ne restano ${left} da ripassare`) : 'non resta niente da ripassare'}.</p>`
     : '';
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">${daily ? 'Sfida di oggi' : reviewing ? 'Ripasso' : 'Partita libera'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-kicker">${daily ? 'Sfida di oggi' : reviewing ? 'Ripasso' : quiz.challenge ? 'Sfida di un amico' : 'Partita libera'}${quiz.record ? ' · nuovo record!' : ''}</p>
     <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
     <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    ${challengeResultHtml()}
     <ol class="q-recap">${quiz.rounds.map(r => `<li>
       <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
       <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.year)} · hai detto ${escapeHtml(formatYearNum(r.guess))}${r.review === 'learned' ? ' · imparata' : r.review ? ' · da ripassare' : ''}</small></span>
@@ -3722,9 +3821,10 @@ function renderQuizEnd(){
 async function shareQuizResult(){
   const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily) || (quiz.mode === 'where' && quiz.whereDaily)
     ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
+    : quiz.challenge ? 'Sfida di un amico' + (quiz.challenge.score !== null ? ` (da battere: ${quiz.challenge.score.toLocaleString('it-IT')})` : '')
     : quiz.mode === 'order' || quiz.mode === 'where' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
-  const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : quiz.mode === 'where' ? 'Dove è successo?' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
-  const url = location.origin + location.pathname + '?gioco';
+  const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : quiz.mode === 'where' ? 'Dove è successo?' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}\nRiesci a fare meglio? Stesse curiosità, stesso gioco:`;
+  const url = challengeUrl() || location.origin + location.pathname + '?gioco';
   if (navigator.share){
     try { await navigator.share({ text, url }); return; }
     catch (e) { if (e && e.name === 'AbortError') return; }
@@ -3746,6 +3846,7 @@ qDock.addEventListener('click', (e) => {
   if (['daily', 'free', 'review', 'order', 'orderDaily', 'where', 'whereDaily'].includes(action)) startQuiz(action);
   else if (action === 'check') checkOrder();
   else if (action === 'wcheck') checkWhere();
+  else if (action === 'challenge') startChallenge();
   else if (action === 'win' || action === 'wout') zoomWhere(action === 'win' ? 1 : -1);
   else if (action === 'reset'){ quiz.rounds[quiz.index].pick = []; updateOrderPicks(); }
   else if (action === 'next'){

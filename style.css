@@ -1012,6 +1012,8 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .o-result small{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ok); }
 .o-result .ko small{ color:var(--ko); }
 .q-of{ margin:6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--accent); }
+.q-vs{ margin:-6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12.5px; line-height:1.5; color:var(--text); }
+.q-vs.win{ color:var(--ok); font-weight:600; }
 .q-recap{ list-style:none; padding:0; margin:0 0 14px; display:flex; flex-direction:column; gap:8px; }
 .q-recap li{ display:grid; grid-template-columns:22px 1fr auto; gap:10px; align-items:center; }
 .q-recap-title{ font-family:'Fraunces', serif; font-weight:600; font-size:15px; line-height:1.25; }
