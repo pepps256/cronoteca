@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Elenco delle pagine per i motori di ricerca. L'app è una pagina sola: le schede
+     si aprono con ?parametri dalla stessa pagina, quindi basta il suo indirizzo. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://pepps256.github.io/mia-pwa/</loc>
+    <lastmod>2026-12-16</lastmod>
+  </url>
+</urlset>
