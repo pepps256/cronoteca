@@ -90,9 +90,10 @@ test('i giochi parlano inglese: «Vero o falso?» con i secoli in inglese e le d
   const claim = page.locator('.tf-claim');
   await expect(claim).toHaveText(/^It happened (in the \d+(st|nd|rd|th) century( BC)?|here: .+|(before|after) “.+” \(.+\))\.$/);
   await expect(page.locator('.tf-btn.tf-true')).toHaveText('True');
-  // nel testo non resta nessun anno a quattro cifre (sono coperti)
+  // nel testo non resta nessun anno a quattro cifre (sono coperti); se l'affermazione
+  // riguarda il luogo, si copre il luogo e l'anno resta visibile, come in italiano
   const text = await page.locator('.q-text').textContent();
-  expect(text).not.toMatch(/\b1\d{3}\b/);
+  if (!/^It happened here:/.test(await claim.textContent())) expect(text).not.toMatch(/\b1\d{3}\b/);
 });
 
 test('le curiosità inglesi hanno gli stessi anni delle italiane', async ({ page }) => {
