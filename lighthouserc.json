@@ -3,7 +3,7 @@
     "collect": {
       "staticDistDir": ".",
       "url": ["http://localhost/index.html", "http://localhost/c/f-1/index.html"],
-      "numberOfRuns": 3,
+      "numberOfRuns": 5,
       "settings": {
         "chromeFlags": "--no-sandbox --headless=new",
         "locale": "it",

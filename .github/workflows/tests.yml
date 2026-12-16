@@ -73,6 +73,21 @@ jobs:
       - name: Misura con Lighthouse
         run: npx --yes @lhci/cli@0.17.0 autorun
 
+      # nel registro, per ogni misura: punteggio, tempi principali ed elemento più grande disegnato
+      - name: Riassunto delle misure
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, json
+          for f in sorted(glob.glob('.lighthouseci/lhr-*.json')):
+              d = json.load(open(f)); a = d['audits']
+              node = [i for i in a.get('lcp-breakdown-insight', {}).get('details', {}).get('items', []) if i.get('type') == 'node']
+              print(d['finalDisplayedUrl'].split('/', 3)[-1], 'velocità', d['categories']['performance']['score'],
+                    '| LCP', a['largest-contentful-paint']['displayValue'], '| TBT', a['total-blocking-time']['displayValue'],
+                    '| FCP', a['first-contentful-paint']['displayValue'], '| SI', a['speed-index']['displayValue'],
+                    '| elemento', node[0]['selector'] if node else '?', '| CPU', d['environment'].get('benchmarkIndex'))
+          PY
+
       - name: Salva i rapporti
         if: always()
         uses: actions/upload-artifact@v7
