@@ -1,6 +1,6 @@
 // Cambia questo numero a ogni rilascio: alla prossima apertura il nuovo service worker
 // si installa, cancella la cache vecchia e i file aggiornati arrivano agli utenti.
-const CACHE_NAME = 'cronoteca-v36';
+const CACHE_NAME = 'cronoteca-v37';
 // piccole informazioni che devono restare tra un rilascio e l'altro (il giorno dell'ultimo promemoria)
 const STATE_CACHE = 'cronoteca-stato';
 const REMINDER_TAG = 'cronoteca-oggi';
@@ -9,6 +9,7 @@ const APP_SHELL = [
   './index.html',
   './style.css',
   './app.js',
+  './firebase-config.js',
   './manifest.json',
   './facts.json',
   './map/world.svg',
@@ -65,7 +66,7 @@ self.addEventListener('fetch', (event) => {
     (request.headers.get('accept') || '').includes('text/html');
   const isData = url.pathname.endsWith('.json') && !url.pathname.endsWith('manifest.json');
   // stile e codice dell'app vanno sempre insieme alla pagina: mai una pagina nuova con il codice vecchio
-  const isCode = /\/(app\.js|style\.css)$/.test(url.pathname);
+  const isCode = /\/(app\.js|style\.css|firebase-config\.js|cloud\.js)$/.test(url.pathname);
 
   if (isPage || isData || isCode){
     // network-first per l'HTML, il suo CSS e JS e per facts.json: se c'è rete arrivano sempre l'ultima

@@ -1,0 +1,50 @@
+rules_version = '2';
+// Regole del database di Cronoteca (Firestore). Vanno copiate nella console di Firebase:
+// Firestore Database → Regole → incolla → Pubblica. Vedi il README.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // uid mi ha tra i suoi amici
+    function friendOf(uid) { return signedIn() && exists(/databases/$(db)/documents/users/$(uid)/friends/$(request.auth.uid)); }
+
+    // i dati dell'app: solo il proprietario, al massimo ~900 KB
+    match /users/{uid} {
+      allow read, delete: if isMe(uid);
+      allow create, update: if isMe(uid)
+        && request.resource.data.keys().hasOnly(['data', 'updatedAt', 'name', 'code'])
+        && (!('data' in request.resource.data) || (request.resource.data.data is string && request.resource.data.data.size() < 900000))
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 40));
+
+      // amicizie: le scrive chi le crea, da entrambi i lati
+      match /friends/{fid} {
+        allow read: if isMe(uid);
+        allow create: if (isMe(uid) || isMe(fid)) && uid != fid && request.resource.data.keys().hasOnly(['since']);
+        allow delete: if isMe(uid) || isMe(fid);
+      }
+    }
+
+    match /profiles/{uid} {
+      allow read: if isMe(uid) || friendOf(uid);
+      allow create, update: if isMe(uid) && request.resource.data.keys().hasOnly(['name'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      allow delete: if isMe(uid);
+    }
+
+    // codice amico → uid: si legge un codice alla volta, non si possono elencare
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid']) && code.matches('^[A-Z0-9]{6}$');
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // punteggi delle sfide di oggi: li vedono solo gli amici
+    match /scores/{uid} {
+      allow read: if isMe(uid) || friendOf(uid);
+      allow create, update: if isMe(uid) && request.resource.data.keys().hasOnly(['name', 'days'])
+        && request.resource.data.days is map && request.resource.data.days.size() <= 14;
+      allow delete: if isMe(uid);
+    }
+  }
+}

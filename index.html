@@ -96,13 +96,17 @@
   <div class="favs-head">
     <div>
       <h2 class="favs-title" id="settingsTitle">Impostazioni</h2>
-      <span class="favs-sub">aspetto, promemoria e backup</span>
+      <span class="favs-sub">account, aspetto, promemoria e backup</span>
     </div>
     <button type="button" class="favs-close" id="closeSettings" aria-label="Chiudi le impostazioni">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </div>
   <div class="set-body" id="settingsBody">
+    <section class="set-sec" id="accountSec" aria-labelledby="setAccountH" hidden>
+      <h3 class="set-h" id="setAccountH">Account</h3>
+      <div class="acc-body" id="accountBody"></div>
+    </section>
     <section class="set-sec" aria-labelledby="setThemeH">
       <h3 class="set-h" id="setThemeH">Aspetto</h3>
       <fieldset class="theme-pick">
@@ -295,8 +299,13 @@
   <button type="button" class="update-later" id="updateLater" aria-label="Più tardi">✕</button>
 </div>
 
+<dialog class="backup-dialog auth-dialog" id="authDialog" aria-labelledby="authTitle">
+  <div id="authBody"></div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite">Copiato negli appunti</div>
 
+<script src="firebase-config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

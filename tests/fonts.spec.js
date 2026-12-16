@@ -40,6 +40,6 @@ test('il service worker salva anche lo stile e il codice dell\'app, presi dalla 
     const linked = [...document.querySelectorAll('link[rel="stylesheet"], script[src]')].map(el => el.getAttribute('href') || el.getAttribute('src')).sort();
     return { shell, linked };
   });
-  expect(linked).toEqual(['app.js', 'style.css']);
+  expect(linked).toEqual(['app.js', 'firebase-config.js', 'style.css']);
   expect(shell).toEqual(linked);
 });
