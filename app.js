@@ -1670,7 +1670,13 @@ shareSheet.addEventListener('keydown', (e) => {
   if (e.key === 'Escape'){ e.stopPropagation(); closeShareSheet(false); }
 });
 
+// l'indirizzo pubblico dell'app (link canonical): lì ogni curiosità locale ha la sua pagina
+// c/<id>/, con titolo, testo e immagine, che è anche l'anteprima mostrata da WhatsApp e simili
+let SITE_URL = (document.querySelector('link[rel="canonical"]') || {}).href || '';
 function factUrl(id){
+  if (SITE_URL && /^f-\d+$/.test(id) && (location.origin + location.pathname).startsWith(SITE_URL)){
+    return SITE_URL + 'c/' + id + '/';
+  }
   return location.origin + location.pathname + '?' + SHARED_PARAM + '=' + encodeURIComponent(id);
 }
 
