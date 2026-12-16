@@ -4,11 +4,15 @@ on:
   push:
     paths:
       - 'facts.json'
+      - 'facts.en.json'
+      - 'i18n/**'
       - 'scripts/**'
       - '.github/workflows/check-facts.yml'
   pull_request:
     paths:
       - 'facts.json'
+      - 'facts.en.json'
+      - 'i18n/**'
       - 'scripts/**'
       - '.github/workflows/check-facts.yml'
   # una volta al mese: su Wikipedia le voci possono essere rinominate o cancellate
@@ -46,6 +50,10 @@ jobs:
           else
             python3 scripts/check_facts.py facts.json
           fi
+
+      # la versione inglese: ogni curiosità tradotta e facts.en.json rigenerato dopo ogni modifica
+      - name: Controlla facts.en.json
+        run: python3 scripts/make_facts_en.py --check
 
   wiki-links:
     name: Link a Wikipedia

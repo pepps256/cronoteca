@@ -30,12 +30,12 @@
   "actions": [
     {
       "type": "Action.Execute",
-      "title": "Apri in Cronoteca",
+      "title": "${openLabel}",
       "verb": "apri"
     },
     {
       "type": "Action.Execute",
-      "title": "Un'altra",
+      "title": "${moreLabel}",
       "verb": "altra"
     }
   ]
