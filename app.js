@@ -809,6 +809,7 @@ function buildSlide(fact, i){
       ${yearBigHtml(fact)}
       <h2 class="title" data-id="${fact.id}"></h2>
       <p class="body-text" data-id="${fact.id}"></p>
+      <button type="button" class="more-text" aria-expanded="false" hidden>Leggi tutto</button>
       <div class="src-row">
         ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
         ${listenButton(fact.id, false)}
@@ -833,6 +834,21 @@ function buildSlide(fact, i){
 }
 
 // fade-in + progress bar color, tracks whichever card is centered
+// «Leggi tutto» compare solo se il testo è davvero tagliato
+function checkClamp(slide){
+  const text = slide.querySelector('.body-text');
+  const more = slide.querySelector('.more-text');
+  if (!text || !more || more.getAttribute('aria-expanded') === 'true') return;
+  more.hidden = text.scrollHeight <= text.clientHeight + 2;
+}
+feed.addEventListener('click', (e) => {
+  const more = e.target.closest('.more-text');
+  if (!more) return;
+  const open = more.getAttribute('aria-expanded') !== 'true';
+  more.setAttribute('aria-expanded', String(open));
+  more.textContent = open ? 'Riduci' : 'Leggi tutto';
+  more.closest('.card').classList.toggle('expanded', open);
+});
 const viewObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     const el = entry.target;
@@ -842,6 +858,7 @@ const viewObserver = new IntersectionObserver((entries) => {
     }
     if (entry.isIntersecting && entry.intersectionRatio > 0.6){
       entry.target.classList.add('in-view');
+      checkClamp(el);
       if (el.dataset.id && !readTimers.has(el)){
         readTimers.set(el, setTimeout(() => { readTimers.delete(el); markRead(el.dataset.id); }, READ_AFTER_MS));
       }
@@ -1224,7 +1241,7 @@ async function loadToday(){
   // la scheda già in cima ora può offrirne altre
   const slide = feed.querySelector('.today-slide');
   if (slide && todayFacts.length > 1 && !slide.querySelector('.today-other')){
-    slide.querySelector('.today-badge').insertAdjacentHTML('beforeend', '<button type="button" class="today-other">un altro ↻</button>');
+    slide.querySelector('.today-badge').insertAdjacentHTML('beforeend', '<button type="button" class="today-other" aria-label="Un\'altra curiosità di questi giorni" title="Un\'altra"><span aria-hidden="true">↻</span></button>');
   }
 }
 
@@ -1234,7 +1251,7 @@ function buildTodaySlide(fact){
   const badge = document.createElement('div');
   badge.className = 'today-badge';
   badge.innerHTML = `<span></span>` +
-    (todayFacts.length > 1 ? '<button type="button" class="today-other">un altro ↻</button>' : '');
+    (todayFacts.length > 1 ? '<button type="button" class="today-other" aria-label="Un\'altra curiosità di questi giorni" title="Un\'altra"><span aria-hidden="true">↻</span></button>' : '');
   badge.firstElementChild.textContent = todayNear.get(fact.id) || `Oggi nella storia · ${todayLabel}`;
   const card = slide.querySelector('.card');
   card.insertBefore(badge, card.querySelector('.head-row'));
