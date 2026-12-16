@@ -26,7 +26,7 @@ test('promemoria: si accende e si spegne, chiedendo il permesso', async ({ page 
   const calls = [];
   await fakeSupport(page, calls);
   await openApp(page);
-  await page.click('#openFavs');
+  await page.click('#openSettings');
   const toggle = page.locator('#reminderToggle');
   await expect(toggle).toBeEnabled();
   await expect(toggle).not.toBeChecked();
@@ -44,7 +44,7 @@ test('promemoria: si accende e si spegne, chiedendo il permesso', async ({ page 
 test('promemoria: dove non si può lo dice, e resta il calendario', async ({ page }) => {
   await page.addInitScript(() => { delete ServiceWorkerRegistration.prototype.periodicSync; });
   await openApp(page);
-  await page.click('#openFavs');
+  await page.click('#openSettings');
   await expect(page.locator('#reminderToggle')).toBeDisabled();
   await expect(page.locator('#reminderNote')).toContainText('funziona solo con l\'app installata, con Chrome su Android');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#reminderCal')]);

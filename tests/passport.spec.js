@@ -95,7 +95,7 @@ test('il passaporto viaggia nel backup e si unisce a quello che c\'è', async ({
     'cronoteca-passport-v1': { journeys: 4, hops: 6, years: 9000, maxLeap: 1200, maxChain: 3, oldest: -2500,
       since: '2026-01-05', visited: ['f-1', 'f-2'], eras: { antichita: 2 }, themes: { miti: 1, bogus: 4 }, done: ['primo', 'mille'] },
   });
-  await page.click('#openFavs');
+  await page.click('#openSettings');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#exportBackup')]);
   const content = fs.readFileSync(await download.path());
   const data = JSON.parse(content.toString('utf8'));
@@ -106,7 +106,7 @@ test('il passaporto viaggia nel backup e si unisce a quello che c\'è', async ({
   await openApp(page, {
     'cronoteca-passport-v1': { journeys: 1, visited: ['f-9'], eras: { medioevo: 1 }, since: '2026-11-01', done: ['primo'] },
   });
-  await page.click('#openFavs');
+  await page.click('#openSettings');
   await page.setInputFiles('#importFile', { name: 'backup.json', mimeType: 'application/json', buffer: content });
   await expect(page.locator('#toast')).toHaveText('Passaporto aggiornato dal backup');
   const p = await readPassport(page);

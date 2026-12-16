@@ -19,7 +19,7 @@ test('feed, menu e pannelli', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);
   await page.waitForTimeout(600); // le schede entrano con una dissolvenza
   await expectNoViolations(page);
-  for (const [btn, panel] of [['#openSearch', '#search'], ['#openFavs', '#favs'], ['#openPassport', '#passport'], ['#openExplore', '#explore']]){
+  for (const [btn, panel] of [['#openSearch', '#search'], ['#openFavs', '#favs'], ['#openSettings', '#settings'], ['#openPassport', '#passport'], ['#openExplore', '#explore']]){
     await page.click(btn);
     await expect(page.locator(panel)).toBeVisible();
     await page.waitForTimeout(400);

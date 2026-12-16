@@ -12,7 +12,7 @@ test.describe('telefono in tema chiaro', () => {
     expect(await bg(page)).toBe('rgb(245, 239, 227)');
     expect(await page.locator('meta[name="theme-color"]').getAttribute('content')).toBe('#F5EFE3');
 
-    await page.click('#openFavs');
+    await page.click('#openSettings');
     await expect(page.locator('.theme-pick input[value="auto"]')).toBeChecked();
     await page.locator('.theme-pick label', { hasText: 'Scuro' }).click();
     expect(await theme(page)).toBe('dark');
@@ -23,7 +23,7 @@ test.describe('telefono in tema chiaro', () => {
     await page.reload();
     await page.waitForSelector('#feed .slide');
     expect(await theme(page)).toBe('dark');
-    await page.click('#openFavs');
+    await page.click('#openSettings');
     await expect(page.locator('.theme-pick input[value="dark"]')).toBeChecked();
 
     // «come il telefono» toglie la scelta
@@ -39,7 +39,7 @@ test.describe('telefono in tema scuro', () => {
   test('si può scegliere il chiaro, e cambiando il telefono vale la scelta', async ({ page }) => {
     await openApp(page);
     expect(await theme(page)).toBe('dark');
-    await page.click('#openFavs');
+    await page.click('#openSettings');
     await page.locator('.theme-pick label', { hasText: 'Chiaro' }).click();
     expect(await theme(page)).toBe('light');
     await page.emulateMedia({ colorScheme: 'dark' });

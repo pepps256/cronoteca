@@ -2495,6 +2495,36 @@ function closeFavs(fromPopState){
 
 openFavsBtn.addEventListener('click', openFavs);
 closeFavsBtn.addEventListener('click', () => closeFavs(false));
+
+// ---------- impostazioni: aspetto, promemoria, backup ----------
+const settingsEl = document.getElementById('settings');
+const openSettingsBtn = document.getElementById('openSettings');
+const closeSettingsBtn = document.getElementById('closeSettings');
+let settingsOpen = false;
+function openSettings(){
+  if (settingsOpen) return;
+  settingsOpen = true;
+  renderReminder();
+  document.getElementById('settingsBody').scrollTop = 0;
+  settingsEl.classList.add('open');
+  settingsEl.setAttribute('aria-hidden', 'false');
+  feed.inert = true;
+  progressTrackEl.inert = true;
+  history.pushState({ settings: true }, '');
+  closeSettingsBtn.focus({ preventScroll: true });
+}
+function closeSettings(fromPopState){
+  if (!settingsOpen) return;
+  settingsOpen = false;
+  settingsEl.classList.remove('open');
+  settingsEl.setAttribute('aria-hidden', 'true');
+  feed.inert = false;
+  progressTrackEl.inert = false;
+  if (!fromPopState && history.state && history.state.settings) popOwnState();
+  openSettingsBtn.focus({ preventScroll: true });
+}
+openSettingsBtn.addEventListener('click', openSettings);
+closeSettingsBtn.addEventListener('click', () => closeSettings(false));
 // Ogni pannello aggiunge un passo alla cronologia, così il tasto indietro lo chiude.
 // Quando lo si chiude in altro modo quel passo si toglie con history.back(): il popstate
 // che ne segue va ignorato, altrimenti chiuderebbe anche il pannello sottostante.
@@ -2505,7 +2535,7 @@ window.addEventListener('popstate', () => {
   if (closeShareSheet(true)) return; // il tasto indietro chiude prima il menu di condivisione
   if (closeJourney(true)) return;    // poi il viaggio, tornando dove si era
   if (closeQuiz(true)) return;       // poi il gioco
-  closeFavs(true); closeSearch(true); closePassport(true); closeExplore(true);
+  closeFavs(true); closeSearch(true); closePassport(true); closeExplore(true); closeSettings(true);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -2517,6 +2547,7 @@ document.addEventListener('keydown', (e) => {
   if (searchOpen) closeSearch(false);
   if (passportOpen) closePassport(false);
   if (exploreOpen) closeExplore(false);
+  if (settingsOpen) closeSettings(false);
 });
 
 // elenchi di schede (raccolta e ricerca): un tocco sul testo lo apre per intero
