@@ -1,6 +1,6 @@
 // Cambia questo numero a ogni rilascio: alla prossima apertura il nuovo service worker
 // si installa, cancella la cache vecchia e i file aggiornati arrivano agli utenti.
-const CACHE_NAME = 'cronoteca-v31';
+const CACHE_NAME = 'cronoteca-v32';
 // piccole informazioni che devono restare tra un rilascio e l'altro (il giorno dell'ultimo promemoria)
 const STATE_CACHE = 'cronoteca-stato';
 const REMINDER_TAG = 'cronoteca-oggi';

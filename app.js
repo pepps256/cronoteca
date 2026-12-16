@@ -572,7 +572,7 @@ function landmarkRinascimento(rnd, P, base){
   return s;
 }
 
-function landmarkModerna(rnd, P, base){
+function landmarkModerna(rnd, P, base, time){
   let s = '';
   const kind = rnd() < 0.6 ? 'porto' : 'mulini';
   if (kind === 'porto'){
@@ -596,7 +596,7 @@ function landmarkModerna(rnd, P, base){
     s += `<path d="M${lx - 16} ${base} L${lx - 9} ${base - 150} L${lx + 9} ${base - 150} L${lx + 16} ${base} Z" fill="${P[4]}"/>`;
     for (let k = 0; k < 3; k++) s += `<path d="M${lx - 14 + k * 2.3} ${base - 30 - k * 40} h${28 - k * 4.6}" stroke="#B23A3A" stroke-width="10" opacity="0.8"/>`;
     s += `<rect x="${lx - 11}" y="${base - 172}" width="22" height="22" fill="${P[7]}" class="glow-win"/><path d="M${lx - 14} ${base - 172} L${lx} ${base - 188} L${lx + 14} ${base - 172} Z" fill="${P[6]}"/>`;
-    s += `<path class="beam" d="M${lx} ${base - 161} L${lx + (lx > 200 ? -220 : 220)} ${base - 200} L${lx + (lx > 200 ? -220 : 220)} ${base - 130} Z" fill="${P[7]}" opacity="0.18"/>`;
+    if (time !== 'giorno') s += `<path class="beam" d="M${lx} ${base - 161} L${lx + (lx > 200 ? -220 : 220)} ${base - 200} L${lx + (lx > 200 ? -220 : 220)} ${base - 130} Z" fill="${P[7]}" opacity="0.18"/>`;
   } else {
     for (let i = 0; i < 3; i++){
       const mx = 70 + i * 120 + rnd() * 30, mh = 110 + rnd() * 30;
@@ -687,7 +687,9 @@ function constellation(rnd){
 function sceneSvg(fact, opts = {}){
   const rnd = seededRandom(hashString(fact.id || fact.title || 'x'));
   const era = SCENE_PALETTES[fact.era] ? fact.era : 'moderna';
-  const time = opts.time || SCENE_TIMES[Math.floor(rnd() * 3)];
+  let time = opts.time || SCENE_TIMES[Math.floor(rnd() * 3)];
+  // col tema chiaro niente cieli notturni: stonerebbero con la carta chiara sotto
+  if (!opts.time && time === 'notte' && document.documentElement.dataset.theme === 'light') time = 'giorno';
   const P = SCENE_PALETTES[era][time];
   const uid = 's' + (++sceneCounter);
   const theme = (fact.themes && fact.themes[0]) || null;
@@ -1864,6 +1866,14 @@ function applyTheme(){
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = light ? '#F5EFE3' : '#0D0B12';
   document.querySelectorAll('.theme-pick input').forEach(r => { r.checked = r.value === choice; });
+  // le scene già disegnate si ridisegnano con il cielo giusto
+  if (document.documentElement.dataset.scenesTheme !== document.documentElement.dataset.theme){
+    document.documentElement.dataset.scenesTheme = document.documentElement.dataset.theme;
+    document.querySelectorAll('.slide .scene').forEach(box => {
+      const fact = box.firstElementChild && findFact(box.dataset.id);
+      if (fact) box.innerHTML = sceneSvg(fact);
+    });
+  }
 }
 function setTheme(choice){
   try {
