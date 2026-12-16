@@ -17,7 +17,9 @@ test('quasi tutte le curiosità hanno un luogo, e il disegno del mondo è nella 
 
 test('il luogo sulla scheda porta alla mappa, con le curiosità di quel posto', async ({ page }) => {
   await openApp(page);
-  const chip = page.locator('.slide.in-view .place-chip');
+  // la prima scheda del feed è casuale e non tutte hanno un luogo: si va alla prima che ce l'ha
+  const chip = page.locator('#feed .slide .place-chip').first();
+  await chip.evaluate(el => el.closest('.slide').scrollIntoView());
   await expect(chip).toBeVisible();
   const name = await chip.getAttribute('data-place');
   await expect(chip).toHaveAccessibleName(`${name}: vedi sulla mappa`);

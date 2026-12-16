@@ -19,3 +19,25 @@ test('i link condivisi hanno un\'anteprima: titolo, descrizione e immagine 1200Ã
   expect(size).toEqual([Number(meta['og:image:width']), Number(meta['og:image:height'])]);
   expect(size).toEqual([1200, 630]);
 });
+
+test('i motori di ricerca trovano l\'indirizzo ufficiale, la sitemap e robots.txt', async ({ page }) => {
+  await page.goto('/');
+  const { canonical, ogUrl, ogImage } = await page.evaluate(() => ({
+    canonical: document.querySelector('link[rel="canonical"]').href,
+    ogUrl: document.querySelector('meta[property="og:url"]').content,
+    ogImage: document.querySelector('meta[property="og:image"]').content,
+  }));
+  expect(canonical).toMatch(/^https:\/\/.+\/$/);
+  expect(ogUrl).toBe(canonical);
+  expect(ogImage).toBe(canonical + 'icons/og-image.png');
+
+  const sitemap = await (await page.request.get('/sitemap.xml')).text();
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
+  expect(locs).toEqual([canonical]);
+  expect(sitemap).toMatch(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/);
+
+  const robots = await (await page.request.get('/robots.txt')).text();
+  expect(robots).toMatch(/^User-agent: \*$/m);
+  expect(robots).not.toMatch(/^Disallow: \/\s*$/m);
+  expect(robots).toContain(`Sitemap: ${canonical}sitemap.xml`);
+});

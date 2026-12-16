@@ -1,0 +1,9 @@
+# Tutto il sito può essere letto dai motori di ricerca.
+# Nota: i motori leggono robots.txt solo alla radice del dominio. Su
+# pepps256.github.io/mia-pwa/ questo file non viene letto (la radice è
+# pepps256.github.io); vale quando l'app avrà un dominio suo. La sitemap
+# si invia comunque dalla Google Search Console.
+User-agent: *
+Allow: /
+
+Sitemap: https://pepps256.github.io/mia-pwa/sitemap.xml

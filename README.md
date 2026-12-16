@@ -11,6 +11,7 @@
 - `icons/` — icone dell'app: `icon.svg` è il disegno originale, i PNG si rigenerano da lì con `node scripts/make_icons.js` (dopo `npm ci`)
 - `icons/og-image.png` — l'anteprima (1200×630) che compare quando si condivide un link all'app; si rigenera con `node scripts/make_og_image.js`. In `index.html` il meta `og:image` deve contenere l'indirizzo completo dell'immagine: ora punta a GitHub Pages (`https://pepps256.github.io/mia-pwa/`); se l'app è pubblicata altrove va cambiato lì
 - `map/world.svg` — il planisfero della mappa (terre di Natural Earth, pubblico dominio, tramite il pacchetto `world-atlas`); si rigenera con `npm i --no-save world-atlas@2 topojson-client@3` e poi `node scripts/make_world_map.js`
+- `sitemap.xml` e `robots.txt` — per i motori di ricerca (vedi «Farsi trovare su Google»)
 - `scripts/check_facts.py` — controlla la struttura di `facts.json`
 - `scripts/check_wiki_links.py` — verifica che le voci di Wikipedia indicate esistano
 - `tests/` — le prove automatiche dell'app e degli script
@@ -82,6 +83,19 @@ Consigliato: **GitHub Pages** (gratis per sempre, standard, niente limiti di tem
 4. Dopo un minuto l'app sarà live su `https://TUO-USERNAME.github.io/cronoteca/`
 
 Da lì Wikipedia dovrebbe caricarsi normalmente (niente più blocco da `file://`).
+
+## Farsi trovare su Google
+L'app è pubblicata su `https://pepps256.github.io/mia-pwa/`. Google la mostra nei risultati solo dopo averla indicizzata, e per un sito nuovo può volerci da qualche giorno a qualche settimana. Per accelerare:
+
+1. Apri la [Google Search Console](https://search.google.com/search-console), «Aggiungi proprietà», scegli **Prefisso URL** e scrivi `https://pepps256.github.io/mia-pwa/`.
+2. Verifica che il sito è tuo con il metodo **Tag HTML**: Google dà una riga `<meta name="google-site-verification" content="…">` da mettere nella `<head>` di `index.html`, accanto agli altri meta. Dopo la pubblicazione su main, torna nella Console e premi «Verifica». (Il metodo «File HTML» funziona allo stesso modo: il file va nella cartella dell'app.)
+3. Nella Console, alla voce **Sitemap**, invia `sitemap.xml`. Poi, in «Controllo URL», incolla l'indirizzo dell'app e chiedi l'indicizzazione.
+
+Cosa c'è già nell'app:
+- `<link rel="canonical">` e `og:url` in `index.html` indicano l'indirizzo ufficiale: i link con `?id=`, `?gioco`, `?cerca` ecc. contano come la stessa pagina, invece di sembrare copie
+- `sitemap.xml` elenca l'unica pagina dell'app; `lastmod` è la data dell'ultimo aggiornamento importante (va cambiata a mano, ma non è obbligatoria)
+- `robots.txt` permette tutto e indica la sitemap. Attenzione: i motori leggono `robots.txt` solo alla radice del dominio, quindi su `pepps256.github.io/mia-pwa/` questo file viene ignorato (senza un `robots.txt` alla radice è comunque tutto permesso). Diventa utile se l'app avrà un dominio suo
+- con un dominio proprio (per esempio `cronoteca.it`) va aggiornato l'indirizzo in `index.html` (canonical, `og:url`, `og:image`), in `sitemap.xml` e in `robots.txt`: una prova controlla che coincidano
 
 ## Passo 2 — Installabile oggi stesso, senza store
 Una volta online, aprendo il link da telefono (Android o iOS) e scegliendo
