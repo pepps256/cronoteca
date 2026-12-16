@@ -55,33 +55,17 @@ test.describe('telefono in tema scuro', () => {
   });
 });
 
-test('nel tema chiaro le scene non sono mai di notte, e cambiando tema si ridisegnano', async ({ page }) => {
+test('la carta dietro alle curiosità segue il tema, e cambiando tema si ridisegna', async ({ page }) => {
   await openApp(page, { 'cronoteca-theme': 'light' });
-  // in un tema chiaro nessuna delle curiosità ha il cielo notturno
-  const times = await page.evaluate(() => FACTS.slice(0, 120).map(f => {
+  const themes = () => page.evaluate(() => FACTS.slice(0, 40).map(f => {
     const box = document.createElement('div'); box.innerHTML = sceneSvg(f);
-    return box.firstElementChild.dataset.time;
+    return box.firstElementChild.dataset.theme;
   }));
-  expect(times).not.toContain('notte');
-  expect(new Set(times).size).toBeGreaterThan(1);
-  // nel tema scuro le notti ci sono
+  expect(new Set(await themes())).toEqual(new Set(['light']));
   await page.evaluate(() => setTheme('dark'));
-  const dark = await page.evaluate(() => FACTS.slice(0, 120).map(f => {
-    const box = document.createElement('div'); box.innerHTML = sceneSvg(f);
-    return box.firstElementChild.dataset.time;
-  }));
-  expect(dark).toContain('notte');
-  // una scena notturna già disegnata diventa di giorno passando al chiaro
-  const id = await page.evaluate(() => {
-    for (const box of document.querySelectorAll('.slide .scene')){
-      const svg = box.firstElementChild;
-      if (svg && svg.dataset.time === 'notte') return box.dataset.id;
-    }
-    const box = document.querySelector('.slide .scene');
-    const f = FACTS.find(x => { const d = document.createElement('div'); d.innerHTML = sceneSvg(x); return d.firstElementChild.dataset.time === 'notte'; });
-    box.dataset.id = f.id; box.innerHTML = sceneSvg(f);
-    return f.id;
-  });
+  expect(new Set(await themes())).toEqual(new Set(['dark']));
+  // una scena già disegnata nel feed cambia colori passando al chiaro
+  await expect.poll(() => page.evaluate(() => document.querySelector('.slide .scene svg')?.dataset.theme)).toBe('dark');
   await page.evaluate(() => setTheme('light'));
-  expect(await page.evaluate(id => document.querySelector(`.slide .scene[data-id="${id}"] svg`).dataset.time, id)).toBe('giorno');
+  expect(await page.evaluate(() => document.querySelector('.slide .scene svg').dataset.theme)).toBe('light');
 });

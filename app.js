@@ -417,10 +417,12 @@ function factYear(fact){
 }
 function formatYearNum(y){ return y < 0 ? `${-y} a.C.` : String(y); }
 
-// ---------- scene d'epoca ----------
-// Ogni curiosità ha la sua illustrazione, disegnata qui in SVG: l'ambientazione dipende
-// dall'epoca, l'oggetto in primo piano dal tema, e ora del giorno, colline, nuvole e
-// dettagli da un numero casuale ricavato dall'id (la stessa scheda ha sempre la stessa scena).
+// ---------- scene: la carta antica del luogo ----------
+// Dietro ogni curiosità c'è una carta nautica d'epoca centrata sul luogo dove è successa
+// (il campo "place" di facts.json): coste vere da map/world.svg con le linee d'acqua, reticolo,
+// rosa dei venti con le sue lossodromie e un cartiglio col nome. Le curiosità senza luogo
+// hanno un planisfero. I dettagli (dove sta la rosa, la navicella) vengono da un numero
+// casuale ricavato dall'id, così la stessa scheda ha sempre la stessa carta.
 function hashString(s){
   let h = 2166136261;
   for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -436,480 +438,126 @@ function seededRandom(seed){
   };
 }
 
-// colori: cielo (alto, basso), astro, colline lontane, piano di mezzo, luce sul piano di mezzo, primo piano, luci
-const SCENE_PALETTES = {
-  antichita: {
-    giorno:   ['#7FB4D6', '#F6D9A8', '#FFF3D0', '#D9A574', '#B4703F', '#E6B27A', '#5C3420', '#FFD27A'],
-    tramonto: ['#3B2C5C', '#F08A4B', '#FFD08A', '#9C5B4E', '#6E3A2E', '#C8754A', '#2E1A16', '#FFC56B'],
-    notte:    ['#0D1028', '#3A2F5B', '#F4EBC8', '#3C3155', '#2A2140', '#4A3D66', '#120E1E', '#FFCF7A']
-  },
-  medioevo: {
-    giorno:   ['#93B4C9', '#E3E6D3', '#FFF8E0', '#9DB08A', '#5E7350', '#8FA57A', '#2C3A24', '#FFD27A'],
-    tramonto: ['#2F2E52', '#D9825E', '#FFCB8A', '#6A6A5C', '#43473A', '#7E7058', '#1C2018', '#FFC56B'],
-    notte:    ['#0A1220', '#26344A', '#E8ECF2', '#2A3646', '#1C2633', '#34465A', '#0C1117', '#FFC86B']
-  },
-  rinascimento: {
-    giorno:   ['#8DBBDC', '#F7E7C1', '#FFF6D8', '#C9B27A', '#A27A44', '#D8B57A', '#4E3A1E', '#FFD27A'],
-    tramonto: ['#45305A', '#F2A65A', '#FFE0A0', '#A0705A', '#74503A', '#D49A62', '#2E2014', '#FFC56B'],
-    notte:    ['#101530', '#3D3560', '#F6EFD2', '#3A3558', '#282440', '#4C4470', '#14111F', '#FFD07A']
-  },
-  moderna: {
-    giorno:   ['#7DA7CF', '#DCE6EC', '#FFF8E6', '#8FA2B5', '#4F6378', '#8AA0B6', '#1F2A36', '#FFD27A'],
-    tramonto: ['#2A2C55', '#E58C6A', '#FFD09A', '#6A6680', '#43435C', '#8A7690', '#181A2A', '#FFC56B'],
-    notte:    ['#070C1C', '#1F2E50', '#E9EEF8', '#24304A', '#182136', '#2E3E5E', '#0A0E18', '#FFD27A']
-  },
-  contemporanea: {
-    giorno:   ['#6FA3D6', '#E6EEF2', '#FFFBEA', '#A3AEB8', '#5F6C78', '#9AA8B5', '#22282E', '#FFE08A'],
-    tramonto: ['#2B2350', '#EE7D63', '#FFC88E', '#6E5A72', '#47394E', '#94657A', '#1A1420', '#FFD27A'],
-    notte:    ['#05060F', '#1A1840', '#F2F2FF', '#1E1F3A', '#14152A', '#2B2C52', '#08080F', '#FFD86B']
-  }
+// colori della carta: mare, terra, inchiostro, rosso delle rubriche, cartiglio, ombra ai bordi
+const SCENE_INKS = {
+  light: { sea: '#DCD1B2', land: '#EBDCB6', ink: '#4A3424', red: '#8E2F25', label: '#F4EAD0', edge: '#5A3A1A' },
+  dark:  { sea: '#1C2230', land: '#3B3428', ink: '#D9C9A3', red: '#D07A5E', label: '#2A2419', edge: '#000000' }
 };
-const SCENE_TIMES = ['giorno', 'tramonto', 'notte'];
+// il luogo sta qui, nella parte di scena che il testo della scheda non copre
+const SCENE_PIN = [200, 190];
 
 let sceneCounter = 0;
-
-function pathHills(rnd, baseY, amp, segments, w = 400, h = 600){
-  const pts = [];
-  for (let i = 0; i <= segments; i++){
-    pts.push([i * w / segments, baseY - amp * (0.35 + 0.65 * rnd())]);
-  }
-  let d = `M0 ${h} L0 ${pts[0][1].toFixed(1)}`;
-  for (let i = 1; i < pts.length; i++){
-    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-    const mx = (x0 + x1) / 2;
-    d += ` C${mx.toFixed(1)} ${y0.toFixed(1)} ${mx.toFixed(1)} ${y1.toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
-  }
-  return d + ` L${w} ${h} Z`;
-}
-
-// --- monumenti di ogni epoca (base sull'orizzonte, y = base) ---
-function landmarkAntichita(rnd, P, base){
-  const kind = Math.floor(rnd() * 3);
-  let s = '';
-  if (kind === 0){ // piramidi
-    const n = 2 + Math.floor(rnd() * 2);
-    for (let i = 0; i < n; i++){
-      const cx = 90 + i * 115 + rnd() * 30, hgt = 150 - i * 32 + rnd() * 20, half = hgt * 0.95;
-      s += `<path d="M${cx - half} ${base} L${cx} ${base - hgt} L${cx + half} ${base} Z" fill="${P[4]}"/>`;
-      s += `<path d="M${cx} ${base - hgt} L${cx + half} ${base} L${cx + half * 0.25} ${base} Z" fill="${P[5]}" opacity="0.8"/>`;
+let sceneLand = null; // le terre di world.svg, spezzate in isole col loro riquadro
+function sceneLandParts(){
+  if (sceneLand || !mapLandD) return sceneLand;
+  sceneLand = mapLandD.split(/(?=M)/).map(d => {
+    const n = d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (let i = 0; i + 1 < n.length; i += 2){
+      if (n[i] < x0) x0 = n[i]; if (n[i] > x1) x1 = n[i];
+      if (n[i + 1] < y0) y0 = n[i + 1]; if (n[i + 1] > y1) y1 = n[i + 1];
     }
-  } else if (kind === 1){ // tempio greco
-    const x = 70 + rnd() * 40, w = 230, top = base - 140;
-    s += `<rect x="${x - 10}" y="${base - 14}" width="${w + 20}" height="14" fill="${P[4]}"/>`;
-    s += `<rect x="${x - 4}" y="${base - 24}" width="${w + 8}" height="10" fill="${P[5]}"/>`;
-    const cols = 7;
-    for (let i = 0; i < cols; i++){
-      const cx = x + 10 + i * (w - 20) / (cols - 1);
-      s += `<rect x="${cx - 8}" y="${top + 28}" width="16" height="${base - 24 - top - 28}" fill="${P[4]}"/>`;
-      s += `<rect x="${cx - 8}" y="${top + 28}" width="5" height="${base - 24 - top - 28}" fill="${P[5]}" opacity="0.7"/>`;
-    }
-    s += `<rect x="${x - 6}" y="${top + 16}" width="${w + 12}" height="14" fill="${P[4]}"/>`;
-    s += `<path d="M${x - 10} ${top + 16} L${x + w / 2} ${top - 24} L${x + w + 10} ${top + 16} Z" fill="${P[5]}"/>`;
-    s += `<path d="M${x + 18} ${top + 10} L${x + w / 2} ${top - 12} L${x + w - 18} ${top + 10} Z" fill="${P[4]}" opacity="0.6"/>`;
-  } else { // anfiteatro ad archi
-    const x = 50 + rnd() * 30, w = 300, hgt = 130;
-    s += `<path d="M${x} ${base} L${x} ${base - hgt + 20} Q${x + w / 2} ${base - hgt - 25} ${x + w} ${base - hgt + 20} L${x + w} ${base} Z" fill="${P[4]}"/>`;
-    for (let row = 0; row < 3; row++){
-      const y = base - 12 - row * 38;
-      for (let i = 0; i < 9; i++){
-        const ax = x + 14 + i * 32;
-        s += `<path d="M${ax} ${y} L${ax} ${y - 18} A9 9 0 0 1 ${ax + 18} ${y - 18} L${ax + 18} ${y} Z" fill="${P[6]}" opacity="${0.55 - row * 0.1}"/>`;
-      }
-    }
-  }
-  // palme o cipressi bassi
-  for (let i = 0; i < 2; i++){
-    const px = rnd() < 0.5 ? 20 + rnd() * 50 : 330 + rnd() * 50, ph = 70 + rnd() * 40;
-    s += `<path d="M${px} ${base} q4 -${ph / 2} 2 -${ph}" stroke="${P[6]}" stroke-width="5" fill="none"/>`;
-    for (let k = 0; k < 5; k++){
-      const ang = -2.6 + k * 0.55;
-      s += `<path d="M${px + 2} ${base - ph} q${Math.cos(ang) * 22} ${Math.sin(ang) * 22 - 6} ${Math.cos(ang) * 40} ${Math.sin(ang) * 40 + 10}" stroke="${P[6]}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-    }
-  }
-  return s;
-}
-
-function landmarkMedioevo(rnd, P, base){
-  let s = '';
-  const x = 90 + rnd() * 60, w = 170;
-  const hill = `M${x - 80} ${base} Q${x + w / 2} ${base - 70} ${x + w + 80} ${base} Z`;
-  s += `<path d="${hill}" fill="${P[4]}"/>`;
-  const wallTop = base - 110;
-  s += `<rect x="${x}" y="${wallTop}" width="${w}" height="70" fill="${P[4]}"/>`;
-  for (let i = 0; i < 9; i++) s += `<rect x="${x + i * (w / 9) + 2}" y="${wallTop - 10}" width="${w / 9 - 8}" height="10" fill="${P[4]}"/>`;
-  const towers = [[x - 18, 130], [x + w - 18, 130], [x + w / 2 - 24, 175]];
-  towers.forEach(([tx, th], i) => {
-    const tw = i === 2 ? 48 : 36;
-    s += `<rect x="${tx}" y="${base - 40 - th}" width="${tw}" height="${th}" fill="${P[4]}"/>`;
-    s += `<rect x="${tx}" y="${base - 40 - th}" width="${tw * 0.3}" height="${th}" fill="${P[5]}" opacity="0.55"/>`;
-    s += `<path d="M${tx - 6} ${base - 40 - th} L${tx + tw / 2} ${base - 40 - th - (i === 2 ? 46 : 34)} L${tx + tw + 6} ${base - 40 - th} Z" fill="${P[6]}"/>`;
-    s += `<rect x="${tx + tw / 2 - 4}" y="${base - 40 - th + 26}" width="8" height="14" rx="4" fill="${P[7]}" class="glow-win"/>`;
-    if (i === 2){
-      const fy = base - 40 - th - 46;
-      s += `<path d="M${tx + tw / 2} ${fy} v-26" stroke="${P[6]}" stroke-width="2"/>`;
-      s += `<path class="flag" d="M${tx + tw / 2} ${fy - 26} l22 6 l-22 6 Z" fill="#B23A3A"/>`;
-    }
+    return { d, x0, x1, y0, y1 };
   });
-  s += `<path d="M${x + w / 2 - 14} ${base - 40} v-26 a14 14 0 0 1 28 0 v26 Z" fill="${P[6]}"/>`;
-  // casette del borgo
-  for (let i = 0; i < 4; i++){
-    const hx = rnd() < 0.5 ? 10 + i * 22 : 300 + i * 22, hw = 20 + rnd() * 6, hh = 18 + rnd() * 8;
-    s += `<rect x="${hx}" y="${base - hh}" width="${hw}" height="${hh}" fill="${P[6]}"/><path d="M${hx - 3} ${base - hh} L${hx + hw / 2} ${base - hh - 12} L${hx + hw + 3} ${base - hh} Z" fill="${P[6]}"/>`;
-  }
-  return s;
+  return sceneLand;
 }
-
-function landmarkRinascimento(rnd, P, base){
-  let s = '';
-  // tetti della città
-  for (let i = 0; i < 12; i++){
-    const hx = i * 34 - 6 + rnd() * 8, hw = 34 + rnd() * 10, hh = 30 + rnd() * 40;
-    s += `<rect x="${hx}" y="${base - hh}" width="${hw}" height="${hh}" fill="${P[4]}"/>`;
-    s += `<path d="M${hx - 2} ${base - hh} L${hx + hw / 2} ${base - hh - 10} L${hx + hw + 2} ${base - hh} Z" fill="${P[5]}"/>`;
-    for (let k = 0; k < 2; k++) if (rnd() < 0.5) s += `<rect x="${hx + 7 + k * 14}" y="${base - hh + 10}" width="5" height="8" fill="${P[7]}" class="glow-win" opacity="0.8"/>`;
-  }
-  // cupola con lanterna
-  const cx = 150 + rnd() * 100, r = 62;
-  s += `<rect x="${cx - 78}" y="${base - 96}" width="156" height="60" fill="${P[4]}"/>`;
-  s += `<rect x="${cx - r}" y="${base - 126}" width="${r * 2}" height="32" fill="${P[5]}"/>`;
-  s += `<path d="M${cx - r} ${base - 126} Q${cx - r} ${base - 126 - r * 1.35} ${cx} ${base - 126 - r * 1.45} Q${cx + r} ${base - 126 - r * 1.35} ${cx + r} ${base - 126} Z" fill="#B5533A"/>`;
-  for (let k = -2; k <= 2; k++) s += `<path d="M${cx + k * 22} ${base - 126} Q${cx + k * 12} ${base - 126 - r * 1.1} ${cx} ${base - 126 - r * 1.42}" stroke="${P[0] === '#101530' ? '#5a3a40' : '#F3E3C8'}" stroke-width="2" fill="none" opacity="0.7"/>`;
-  s += `<rect x="${cx - 9}" y="${base - 126 - r * 1.45 - 24}" width="18" height="24" fill="${P[5]}"/><path d="M${cx - 11} ${base - 126 - r * 1.45 - 24} L${cx} ${base - 126 - r * 1.45 - 44} L${cx + 11} ${base - 126 - r * 1.45 - 24} Z" fill="${P[4]}"/>`;
-  // campanile
-  const bx = cx + (rnd() < 0.5 ? -120 : 100);
-  s += `<rect x="${bx}" y="${base - 210}" width="30" height="210" fill="${P[4]}"/><rect x="${bx}" y="${base - 210}" width="9" height="210" fill="${P[5]}" opacity="0.6"/>`;
-  s += `<rect x="${bx + 8}" y="${base - 196}" width="14" height="22" rx="7" fill="${P[6]}"/><path d="M${bx - 3} ${base - 210} h36 l-18 -26 Z" fill="${P[6]}"/>`;
-  // cipressi
-  for (let i = 0; i < 3; i++){
-    const tx = rnd() < 0.5 ? 14 + rnd() * 60 : 330 + rnd() * 60, th = 80 + rnd() * 50;
-    s += `<path d="M${tx} ${base} C${tx - 14} ${base - th * 0.5} ${tx - 6} ${base - th * 0.9} ${tx} ${base - th} C${tx + 6} ${base - th * 0.9} ${tx + 14} ${base - th * 0.5} ${tx} ${base} Z" fill="${P[6]}"/>`;
-  }
-  return s;
-}
-
-function landmarkModerna(rnd, P, base, time, port){
-  let s = '';
-  const kind = rnd() < 0.6 || port ? 'porto' : 'mulini';
-  if (kind === 'porto'){
-    // mare
-    s += `<rect x="0" y="${base - 6}" width="400" height="80" fill="${P[3]}" opacity="0.8"/>`;
-    for (let i = 0; i < 6; i++) s += `<path class="wave" d="M${rnd() * 360} ${base + 6 + i * 10} q10 -4 20 0 t20 0" stroke="${P[2]}" stroke-width="1.5" fill="none" opacity="0.5"/>`;
-    // veliero
-    const sx = 90 + rnd() * 120, sy = base + 4;
-    s += `<g class="bob"><path d="M${sx - 70} ${sy - 22} L${sx + 80} ${sy - 22} L${sx + 60} ${sy} L${sx - 55} ${sy} Z" fill="${P[6]}"/>`;
-    s += `<path d="M${sx + 80} ${sy - 22} L${sx + 100} ${sy - 36}" stroke="${P[6]}" stroke-width="3"/>`;
-    [[-35, 120], [10, 150], [52, 110]].forEach(([dx, mh]) => {
-      s += `<path d="M${sx + dx} ${sy - 22} v-${mh}" stroke="${P[6]}" stroke-width="3"/>`;
-      for (let k = 0; k < 3; k++){
-        const yy = sy - 30 - mh + 12 + k * (mh / 3.3), sw = 34 - k * 3;
-        s += `<path d="M${sx + dx - sw / 2} ${yy} Q${sx + dx} ${yy + 6} ${sx + dx + sw / 2} ${yy} L${sx + dx + sw / 2 + 2} ${yy + mh / 4} Q${sx + dx} ${yy + mh / 4 + 8} ${sx + dx - sw / 2 - 2} ${yy + mh / 4} Z" fill="${P[5]}"/>`;
-      }
+// finché world.svg non è arrivato le carte restano senza coste: appena c'è si ridisegnano
+let sceneLandWaiting = false;
+function sceneWaitLand(){
+  if (sceneLandWaiting) return;
+  sceneLandWaiting = true;
+  loadMapLand().then(d => {
+    sceneLandWaiting = false;
+    if (!d) return;
+    document.querySelectorAll('.slide .scene').forEach(box => {
+      const svg = box.firstElementChild;
+      const fact = svg && svg.dataset.land === '0' && findFact(box.dataset.id);
+      if (fact) box.innerHTML = sceneSvg(fact);
     });
-    s += `<path class="flag" d="M${sx + 10} ${sy - 172} l20 5 l-20 5 Z" fill="#B23A3A"/></g>`;
-    // faro
-    const lx = rnd() < 0.5 ? 330 : 30;
-    s += `<path d="M${lx - 16} ${base} L${lx - 9} ${base - 150} L${lx + 9} ${base - 150} L${lx + 16} ${base} Z" fill="${P[4]}"/>`;
-    for (let k = 0; k < 3; k++) s += `<path d="M${lx - 14 + k * 2.3} ${base - 30 - k * 40} h${28 - k * 4.6}" stroke="#B23A3A" stroke-width="10" opacity="0.8"/>`;
-    s += `<rect x="${lx - 11}" y="${base - 172}" width="22" height="22" fill="${P[7]}" class="glow-win"/><path d="M${lx - 14} ${base - 172} L${lx} ${base - 188} L${lx + 14} ${base - 172} Z" fill="${P[6]}"/>`;
-    if (time !== 'giorno') s += `<path class="beam" d="M${lx} ${base - 161} L${lx + (lx > 200 ? -220 : 220)} ${base - 200} L${lx + (lx > 200 ? -220 : 220)} ${base - 130} Z" fill="${P[7]}" opacity="0.18"/>`;
-  } else {
-    for (let i = 0; i < 3; i++){
-      const mx = 70 + i * 120 + rnd() * 30, mh = 110 + rnd() * 30;
-      s += `<path d="M${mx - 18} ${base} L${mx - 10} ${base - mh} L${mx + 10} ${base - mh} L${mx + 18} ${base} Z" fill="${P[4]}"/>`;
-      s += `<path d="M${mx - 12} ${base - mh} L${mx} ${base - mh - 18} L${mx + 12} ${base - mh} Z" fill="${P[6]}"/>`;
-      s += `<g class="spin" style="transform-origin:${mx}px ${base - mh}px">`;
-      for (let k = 0; k < 4; k++) s += `<rect x="${mx - 4}" y="${base - mh - 62}" width="8" height="62" fill="${P[6]}" transform="rotate(${k * 90 + i * 20} ${mx} ${base - mh})"/><rect x="${mx + 4}" y="${base - mh - 58}" width="12" height="44" fill="${P[5]}" opacity="0.9" transform="rotate(${k * 90 + i * 20} ${mx} ${base - mh})"/>`;
-      s += `</g><circle cx="${mx}" cy="${base - mh}" r="5" fill="${P[6]}"/>`;
-    }
-  }
-  return s;
+  });
 }
 
-function landmarkContemporanea(rnd, P, base, time){
-  let s = '';
-  let x = -10;
-  while (x < 410){
-    const w = 26 + rnd() * 34, h = 60 + rnd() * 190;
-    const tall = h > 190;
-    s += `<rect x="${x}" y="${base - h}" width="${w}" height="${h}" fill="${rnd() < 0.5 ? P[4] : P[5]}"/>`;
-    if (tall && rnd() < 0.6) s += `<path d="M${x + w / 2} ${base - h} v-30" stroke="${P[4]}" stroke-width="2"/><circle class="blink" cx="${x + w / 2}" cy="${base - h - 30}" r="2.5" fill="#FF5A5A"/>`;
-    // finestre
-    const lit = time === 'notte' ? 0.45 : time === 'tramonto' ? 0.25 : 0.06;
-    for (let wy = base - h + 8; wy < base - 10; wy += 12){
-      for (let wx = x + 5; wx < x + w - 6; wx += 9){
-        if (rnd() < lit) s += `<rect x="${wx.toFixed(1)}" y="${wy.toFixed(1)}" width="4" height="6" fill="${P[7]}" opacity="${(0.6 + rnd() * 0.4).toFixed(2)}"/>`;
-      }
-    }
-    x += w + 2 + rnd() * 6;
-  }
-  // ciminiere con fumo
-  for (let i = 0; i < 2; i++){
-    const cx = 40 + rnd() * 320;
-    s += `<path d="M${cx - 9} ${base} L${cx - 6} ${base - 150} L${cx + 6} ${base - 150} L${cx + 9} ${base} Z" fill="${P[6]}"/>`;
-    s += `<path d="M${cx - 6} ${base - 140} h12" stroke="#B23A3A" stroke-width="5"/>`;
-    for (let k = 0; k < 3; k++) s += `<circle class="smoke" style="animation-delay:${k * 1.3}s" cx="${cx + k * 8}" cy="${base - 162 - k * 14}" r="${9 + k * 5}" fill="${P[2]}" opacity="0.35"/>`;
-  }
-  return s;
-}
-
-// --- oggetto in primo piano, secondo il tema (base y = ground) ---
-function themeProp(theme, rnd, P, g){
-  const c = P[6], x = 300 + rnd() * 40;
-  switch (theme){
-    case 'scienza': // cannocchiale su treppiede
-      return `<g><path d="M${x} ${g - 62} l-30 62 M${x} ${g - 62} l30 62 M${x} ${g - 62} l4 62" stroke="${c}" stroke-width="4"/><g transform="rotate(-32 ${x} ${g - 66})"><rect x="${x - 56}" y="${g - 75}" width="96" height="16" rx="3" fill="${c}"/><rect x="${x + 36}" y="${g - 80}" width="18" height="26" rx="3" fill="${c}"/><rect x="${x - 66}" y="${g - 71}" width="12" height="8" fill="${c}"/></g><circle cx="${x}" cy="${g - 64}" r="6" fill="${P[5]}"/></g>`;
-    case 'tecnologia': { // ingranaggi
-      const gear = (cx, cy, r, n, cls) => {
-        let d = '';
-        for (let i = 0; i < n; i++){
-          const a = i / n * Math.PI * 2;
-          d += `<rect x="${cx - 5}" y="${cy - r - 9}" width="10" height="14" fill="${c}" transform="rotate(${a * 180 / Math.PI} ${cx} ${cy})"/>`;
-        }
-        return `<g class="${cls}" style="transform-origin:${cx}px ${cy}px">${d}<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}"/><circle cx="${cx}" cy="${cy}" r="${r * 0.35}" fill="${P[5]}"/></g>`;
-      };
-      return gear(x, g - 34, 30, 10, 'spin') + gear(x - 50, g - 18, 18, 7, 'spin-rev');
-    }
-    case 'arte': // cavalletto con quadro
-      return `<g><path d="M${x} ${g - 110} l-26 110 M${x} ${g - 110} l26 110 M${x} ${g - 110} l6 110" stroke="${c}" stroke-width="4"/><rect x="${x - 38}" y="${g - 96}" width="76" height="58" fill="${c}"/><rect x="${x - 32}" y="${g - 90}" width="64" height="46" fill="${P[5]}"/><path d="M${x - 32} ${g - 50} l18 -18 l14 12 l12 -16 l20 22 Z" fill="${P[4]}"/><circle cx="${x + 14}" cy="${g - 78}" r="6" fill="${P[7]}"/></g>`;
-    case 'cibo': // anfora e ciotola
-      return `<g><path d="M${x - 14} ${g - 92} h28 l-4 10 c22 10 26 46 8 70 l-6 12 h-24 l-6 -12 c-18 -24 -14 -60 8 -70 Z" fill="${c}"/><path d="M${x - 10} ${g - 80} c-16 0 -18 22 -6 26 M${x + 10} ${g - 80} c16 0 18 22 6 26" stroke="${c}" stroke-width="4" fill="none"/><path d="M${x - 70} ${g - 18} h48 a24 18 0 0 1 -48 0 Z" fill="${c}"/></g>`;
-    case 'guerre': // stendardi e lance
-      return `<g><path d="M${x - 20} ${g} L${x + 20} ${g - 120} M${x + 20} ${g} L${x - 20} ${g - 120}" stroke="${c}" stroke-width="4"/><path d="M${x + 20} ${g - 120} l-4 -14 l10 6 Z M${x - 20} ${g - 120} l-6 -12 l10 2 Z" fill="${c}"/><path d="M${x - 26} ${g - 52} h52 v26 a26 30 0 0 1 -52 0 Z" fill="${c}"/><path d="M${x} ${g - 50} v40 M${x - 18} ${g - 36} h36" stroke="${P[5]}" stroke-width="4"/><path class="flag" d="M${x - 50} ${g - 140} v140 M${x - 50} ${g - 140} h40 l-10 14 l10 14 h-40" stroke="${c}" stroke-width="3" fill="#8B3A3A"/></g>`;
-    case 'politica': // corona su colonna
-      return `<g><rect x="${x - 16}" y="${g - 70}" width="32" height="70" fill="${c}"/><rect x="${x - 24}" y="${g - 80}" width="48" height="12" fill="${c}"/><path d="M${x - 24} ${g - 84} l0 -30 l12 16 l12 -24 l12 24 l12 -16 l0 30 Z" fill="#C9A23A"/><circle cx="${x}" cy="${g - 112}" r="4" fill="#C9A23A"/></g>`;
-    case 'religione': // campanella e candele
-      return `<g><path d="M${x - 30} ${g} v-110 h60 v110 M${x - 36} ${g - 110} l36 -30 l36 30" stroke="${c}" stroke-width="5" fill="none"/><path class="swing" style="transform-origin:${x}px ${g - 104}px" d="M${x - 18} ${g - 62} c0 -40 36 -40 36 0 l6 8 h-48 Z" fill="${c}"/><circle cx="${x}" cy="${g - 48}" r="5" fill="${c}"/></g>`;
-    case 'esplorazioni': // mappamondo
-      return `<g><path d="M${x - 30} ${g} h60 M${x} ${g} v-22" stroke="${c}" stroke-width="5"/><circle cx="${x}" cy="${g - 62}" r="38" fill="${c}"/><path d="M${x - 38} ${g - 62} h76 M${x} ${g - 100} c-24 20 -24 56 0 76 M${x} ${g - 100} c24 20 24 56 0 76" stroke="${P[5]}" stroke-width="2.5" fill="none"/><path d="M${x - 44} ${g - 62} a44 44 0 0 1 88 0" stroke="${c}" stroke-width="4" fill="none" transform="rotate(-20 ${x} ${g - 62})"/></g>`;
-    case 'economia': // bilancia e monete
-      return `<g><path d="M${x} ${g} v-110 M${x - 22} ${g} h44 M${x - 50} ${g - 100} h100" stroke="${c}" stroke-width="5"/><path d="M${x - 50} ${g - 100} l-16 40 h32 Z M${x + 50} ${g - 100} l-16 40 h32 Z" stroke="${c}" stroke-width="2" fill="none"/><path d="M${x - 70} ${g - 60} a20 10 0 0 0 40 0 Z M${x + 30} ${g - 60} a20 10 0 0 0 40 0 Z" fill="${c}"/>${[0, 1, 2, 3].map(k => `<ellipse cx="${x - 80}" cy="${g - 6 - k * 7}" rx="16" ry="5" fill="#C9A23A" stroke="${c}"/>`).join('')}</g>`;
-    case 'vita': // lanterna su palo
-      return `<g><path d="M${x} ${g} v-120 h24" stroke="${c}" stroke-width="5" fill="none"/><path d="M${x + 24} ${g - 120} v8" stroke="${c}" stroke-width="2"/><path d="M${x + 14} ${g - 112} h20 l-4 30 h-12 Z" fill="${c}"/><rect x="${x + 18}" y="${g - 106}" width="12" height="18" fill="${P[7]}" class="glow-win"/><circle cx="${x + 24}" cy="${g - 97}" r="26" fill="${P[7]}" opacity="0.14" class="glow-win"/></g>`;
-    case 'miti': { // serpente marino tra le onde
-      return `<g>${[0, 1, 2].map(k => `<path d="M${x - 90 + k * 40} ${g} a18 26 0 0 1 36 0" stroke="${c}" stroke-width="12" fill="none" stroke-linecap="round"/>`).join('')}<path d="M${x + 30} ${g} c0 -40 10 -70 34 -74 c12 -2 16 8 8 12 c-10 4 -18 20 -18 62" fill="${c}"/><circle cx="${x + 62}" cy="${g - 70}" r="2.5" fill="${P[7]}"/></g>`;
-    }
-    default: // clessidra
-      return `<g><path d="M${x - 30} ${g - 104} h60 M${x - 30} ${g} h60" stroke="${c}" stroke-width="7"/><path d="M${x - 24} ${g - 100} v96 M${x + 24} ${g - 100} v96" stroke="${c}" stroke-width="4"/><path d="M${x - 17} ${g - 98} h34 L${x + 3} ${g - 52} L${x + 17} ${g - 6} h-34 L${x - 3} ${g - 52} Z" fill="${P[5]}" stroke="${c}" stroke-width="3"/><path d="M${x - 9} ${g - 80} h18 L${x} ${g - 58} Z M${x - 13} ${g - 7} h26 L${x} ${g - 26} Z" fill="${P[7]}"/><path d="M${x} ${g - 52} v24" stroke="${P[7]}" stroke-width="1.5"/></g>`;
-  }
-}
-
-// costellazione per i miti: linee tra stelle nel cielo
-function constellation(rnd){
-  const pts = Array.from({ length: 6 }, (_, i) => [70 + i * 48 + rnd() * 20, 70 + rnd() * 80]);
-  return `<g class="twinkle" opacity="0.8"><path d="M${pts.map(p => p.map(n => n.toFixed(0)).join(' ')).join(' L')}" stroke="#F6EFD2" stroke-width="0.8" fill="none" opacity="0.5"/>${pts.map(p => `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="2.2" fill="#FFF8DC"/>`).join('')}</g>`;
-}
-
-// --- ambientazioni: mare, montagna, neve, deserto ---
-// Oltre all'epoca, il paesaggio segue l'argomento: una curiosità di navi va in mare, una
-// sull'Himalaya tra le vette, una al Polo nella neve, una sulle piramidi tra le dune.
-// Si decide dalle parole del titolo, del testo e del luogo; SCENE_SETTING_FIX corregge
-// i casi in cui le parole ingannano («navigare» in internet, lo sbarco sulla Luna…).
-const SCENE_SETTINGS = [
-  ['neve', /\b(neve|nevi|nevicat\w*|ghiaccio|ghiacci|ghiacciai\w*|iceberg|polo (sud|nord)|polare|antartid\w*|antartic\w*|artic\w*|siberia\w*|bufera|tormenta)\b/],
-  ['deserto', /\b(desert\w*|sahara|dun[ae]|cammell\w*|oasi|carovan\w*|piramid\w*|egizi\w*|egizian\w*|faraon\w*|mummi\w*|egitto|nilo|mesopotami\w*|babilon\w*|sumer\w*|mecca|giza)\b/],
-  ['mare', /\b(nave|navi|navigator\w*|naviganti|mare|mari|oceano|oceani|porto|flotta|flotte|vascell\w*|velier\w*|caravell\w*|naufrag\w*|pirat\w*|traversata|marinai|transatlantic\w*|zattera|scialupp\w*|sbarc\w*)\b/],
-  ['montagna', /\b(alpi|monte|monti|montagn\w*|vetta|vette|valico|himalaya|ande|everest|vulcano|vesuvio|etna|pirenei)\b/]
-];
-const SCENE_SETTING_FIX = {
-  'f-2': 'mare', 'f-226': 'mare', // i porti di Alessandria
-  'f-5': null, 'f-254': null, 'f-346': null, 'f-413': null, 'f-446': null,
-  'f-503': null, 'f-559': null, 'f-588': null, 'f-624': null
-};
-function sceneSetting(fact){
-  if (fact.id in SCENE_SETTING_FIX) return SCENE_SETTING_FIX[fact.id];
-  const words = `${fact.title || ''} ${fact.text || ''} ${(fact.place && fact.place.name) || ''}`.toLowerCase();
-  for (const [name, re] of SCENE_SETTINGS) if (re.test(words)) return name;
-  return null;
-}
-
-// mescola due colori #rrggbb (t = 0 il primo, 1 il secondo)
-function mixColor(a, b, t){
-  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
-  const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
-  return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
-}
-
-// vette frastagliate con la neve in cima
-function mountainRange(rnd, P, base, time){
-  let s = '';
-  const snow = time === 'notte' ? mixColor(P[3], '#DDE4F0', 0.45) : time === 'tramonto' ? mixColor(P[2], '#FFFFFF', 0.4) : '#F7F9FC';
-  const peaks = 4 + Math.floor(rnd() * 2);
-  for (let i = 0; i < peaks; i++){
-    const cx = -30 + i * (460 / peaks) + rnd() * 40, h = 170 + rnd() * 120, half = 80 + rnd() * 50;
-    const top = base - h, sh = 0.28 + rnd() * 0.1; // quota della neve
-    s += `<path d="M${cx - half} ${base} L${cx - half * 0.35} ${top + h * 0.45} L${cx - half * 0.15} ${top + h * 0.3} L${cx} ${top} L${cx + half * 0.3} ${top + h * 0.38} L${cx + half * 0.5} ${top + h * 0.33} L${cx + half} ${base} Z" fill="${i % 2 ? P[3] : mixColor(P[3], P[4], 0.3)}"/>`;
-    const k = sh; // la neve segue il profilo della vetta fino a quota k
-    s += `<path d="M${cx - half * 0.15 * k / 0.3} ${top + h * k} L${cx} ${top} L${cx + half * 0.3 * k / 0.38} ${top + h * k} l-12 -10 l-10 12 l-12 -14 l-10 10 Z" fill="${snow}" opacity="0.92"/>`;
-  }
-  return s;
-}
-
-// dune lunghe e morbide, con una carovana che le attraversa
-function dunes(rnd, P, base, time){
-  const sand = mixColor(P[3], time === 'notte' ? '#6A5A7A' : '#E8BE7A', time === 'notte' ? 0.25 : 0.55);
-  const sand2 = mixColor(P[5], time === 'notte' ? '#5A4A66' : '#D9A35E', time === 'notte' ? 0.25 : 0.5);
-  let s = `<path d="${pathHills(rnd, base + 10, 60, 3)}" fill="${sand}"/>`;
-  s += `<path d="${pathHills(rnd, base + 40, 40, 2)}" fill="${sand2}" opacity="0.9"/>`;
-  const cx = 60 + rnd() * 220, cy = base + 8;
-  for (let i = 0; i < 3; i++){
-    const x = cx + i * 26;
-    s += `<path d="M${x} ${cy} v-9 c0 -6 3 -9 6 -9 c2 -5 6 -5 8 0 c3 -2 6 0 6 4 l4 -4 l2 2 l-4 6 v10 M${x + 14} ${cy} v-8" stroke="${P[6]}" stroke-width="2.2" fill="none" opacity="0.75"/>`;
-  }
-  return s;
-}
-
-// navi diverse per ogni epoca, con la linea di galleggiamento in y
-function shipSvg(era, rnd, P, x, y){
-  const c = P[6], sail = mixColor(P[2], '#FFFFFF', 0.4);
-  switch (era){
-    case 'antichita': { // trireme: scafo lungo, remi, vela quadra a righe, prua a rostro
-      let s = `<path d="M${x - 90} ${y - 18} L${x + 70} ${y - 18} L${x + 96} ${y - 8} L${x + 70} ${y} L${x - 70} ${y} Q${x - 92} ${y - 6} ${x - 100} ${y - 30} Z" fill="${c}"/>`;
-      for (let k = 0; k < 11; k++) s += `<path d="M${x - 66 + k * 13} ${y - 6} l-8 16" stroke="${c}" stroke-width="2"/>`;
-      s += `<path d="M${x} ${y - 18} v-96" stroke="${c}" stroke-width="4"/><path d="M${x - 44} ${y - 108} h88 l-6 70 h-76 Z" fill="${sail}"/>`;
-      s += `<path d="M${x - 40} ${y - 84} h80 M${x - 38} ${y - 62} h76" stroke="#9E3A2E" stroke-width="7" opacity="0.8"/>`;
-      return `<g class="bob">${s}<circle cx="${x + 74}" cy="${y - 12}" r="3" fill="${P[5]}"/></g>`;
-    }
-    case 'medioevo': { // cocca: scafo tondo, castelli a prua e poppa, un albero
-      let s = `<path d="M${x - 70} ${y - 34} Q${x - 66} ${y} ${x - 40} ${y} L${x + 46} ${y} Q${x + 72} ${y} ${x + 78} ${y - 34} Z" fill="${c}"/>`;
-      s += `<rect x="${x - 72}" y="${y - 50}" width="30" height="16" fill="${c}"/><rect x="${x + 50}" y="${y - 48}" width="26" height="14" fill="${c}"/>`;
-      s += `<path d="M${x} ${y - 34} v-120" stroke="${c}" stroke-width="4"/><path d="M${x - 40} ${y - 140} Q${x} ${y - 128} ${x + 40} ${y - 140} L${x + 44} ${y - 60} Q${x} ${y - 48} ${x - 44} ${y - 60} Z" fill="${sail}"/>`;
-      s += `<path d="M${x} ${y - 132} v74 M${x - 30} ${y - 98} h60" stroke="#9E3A2E" stroke-width="6" opacity="0.75"/>`;
-      return `<g class="bob">${s}<path class="flag" d="M${x} ${y - 154} l18 5 l-18 5 Z" fill="#B23A3A"/></g>`;
-    }
-    case 'rinascimento': { // caravella: vele latine triangolari su tre alberi
-      let s = `<path d="M${x - 80} ${y - 30} L${x - 66} ${y - 30} L${x - 50} ${y} L${x + 54} ${y} Q${x + 80} ${y - 10} ${x + 86} ${y - 30} Z" fill="${c}"/>`;
-      s += `<rect x="${x - 84}" y="${y - 44}" width="36" height="14" fill="${c}"/>`;
-      [[-46, 104], [6, 130], [52, 92]].forEach(([dx, mh], i) => {
-        s += `<path d="M${x + dx} ${y - 30} v-${mh}" stroke="${c}" stroke-width="3"/>`;
-        if (i === 1) s += `<path d="M${x + dx - 30} ${y - 30 - mh + 16} Q${x + dx} ${y - 30 - mh + 26} ${x + dx + 30} ${y - 30 - mh + 16} L${x + dx + 32} ${y - 62} Q${x + dx} ${y - 54} ${x + dx - 32} ${y - 62} Z" fill="${sail}"/><path d="M${x + dx} ${y - 30 - mh + 34} m-9 14 h18 m-9 -9 v18" stroke="#9E3A2E" stroke-width="4"/>`;
-        else s += `<path d="M${x + dx - 34} ${y - 50} L${x + dx + 14} ${y - 30 - mh + 4} L${x + dx + 4} ${y - 44} Z" fill="${sail}"/>`;
-      });
-      return `<g class="bob">${s}<path class="flag" d="M${x + 6} ${y - 160} l18 5 l-18 5 Z" fill="#B23A3A"/></g>`;
-    }
-    case 'contemporanea': { // piroscafo con due ciminiere che fumano
-      let s = `<path d="M${x - 110} ${y - 30} L${x + 104} ${y - 30} L${x + 88} ${y} L${x - 96} ${y} Z" fill="${c}"/>`;
-      s += `<rect x="${x - 70}" y="${y - 50}" width="130" height="20" fill="${P[5]}"/><rect x="${x - 50}" y="${y - 64}" width="88" height="14" fill="${P[5]}"/>`;
-      for (let k = 0; k < 9; k++) s += `<circle cx="${x - 62 + k * 14}" cy="${y - 40}" r="2.5" fill="${P[7]}" opacity="0.7"/>`;
-      [-30, 14].forEach((dx, i) => {
-        s += `<path d="M${x + dx - 9} ${y - 64} L${x + dx - 7} ${y - 100} h16 L${x + dx + 9} ${y - 64} Z" fill="${c}"/><path d="M${x + dx - 7} ${y - 94} h16" stroke="#B23A3A" stroke-width="6"/>`;
-        for (let k = 0; k < 2; k++) s += `<circle class="smoke" style="animation-delay:${(i * 0.8 + k * 1.6).toFixed(1)}s" cx="${x + dx + k * 8}" cy="${y - 112 - k * 12}" r="${8 + k * 4}" fill="${P[2]}" opacity="0.35"/>`;
-      });
-      return `<g class="bob">${s}</g>`;
-    }
-    default: return null; // l'età moderna ha già il veliero del porto
-  }
-}
-
-// il mare al posto del monumento: acqua, onde, una nave dell'epoca e una costa lontana
-function seaMid(rnd, P, base, era, time){
-  if (era === 'moderna') return null;
-  const water = mixColor(P[3], P[0], 0.35);
-  let s = `<path d="M-10 ${base - 6} Q60 ${base - 70} 130 ${base - 30} Q170 ${base - 10} 200 ${base - 6} Z" fill="${P[4]}" opacity="0.8" transform="translate(${rnd() < 0.5 ? 0 : 210} 0)"/>`;
-  s += `<rect x="0" y="${base - 6}" width="400" height="90" fill="${water}"/>`;
-  s += `<rect x="0" y="${base - 6}" width="400" height="3" fill="${P[2]}" opacity="0.35"/>`;
-  for (let i = 0; i < 8; i++) s += `<path class="wave" style="animation-delay:-${(rnd() * 3).toFixed(1)}s" d="M${(rnd() * 360).toFixed(0)} ${base + 4 + i * 9} q10 -4 20 0 t20 0" stroke="${P[2]}" stroke-width="1.5" fill="none" opacity="0.5"/>`;
-  // riflesso dell'astro sull'acqua
-  if (time !== 'giorno') s += `<rect x="${140 + rnd() * 120}" y="${base}" width="40" height="60" fill="${P[2]}" opacity="0.12"/>`;
-  return s + shipSvg(era, rnd, P, 130 + rnd() * 130, base + 10);
-}
-
-// un paesaggio innevato: abeti, terreno bianco e fiocchi che scendono
-function snowPines(rnd, P, ground){
-  let s = '';
-  for (let i = 0; i < 5; i++){
-    const x = rnd() < 0.5 ? 10 + rnd() * 110 : 260 + rnd() * 130, h = 50 + rnd() * 60;
-    s += `<path d="M${x} ${ground - h} L${x - h * 0.32} ${ground - 4} H${x + h * 0.32} Z" fill="${mixColor(P[6], '#2E5A4A', 0.35)}"/><path d="M${x} ${ground - h} l-${(h * 0.12).toFixed(1)} ${(h * 0.35).toFixed(1)} h${(h * 0.24).toFixed(1)} Z" fill="#F7F9FC" opacity="0.85"/>`;
-  }
-  return s;
-}
-function snowfall(rnd){
-  let s = '';
-  for (let i = 0; i < 40; i++){
-    s += `<circle class="snowflake" style="animation-delay:-${(rnd() * 8).toFixed(1)}s;animation-duration:${(6 + rnd() * 5).toFixed(1)}s" cx="${(rnd() * 400).toFixed(0)}" cy="${(rnd() * 560).toFixed(0)}" r="${(1 + rnd() * 1.8).toFixed(1)}" fill="#FFFFFF" opacity="${(0.5 + rnd() * 0.5).toFixed(2)}"/>`;
-  }
-  return `<g class="l-snow">${s}</g>`;
-}
-
-// qualcosa nel cielo, ogni tanto: una mongolfiera nell'età moderna, un aereo nel Novecento
-function skyExtra(era, rnd, P, time){
-  if (time === 'notte') return '';
-  if (era === 'moderna' && rnd() < 0.3){
-    const x = 70 + rnd() * 260, y = 130 + rnd() * 90;
-    return `<g class="bob" opacity="0.9"><path d="M${x} ${y + 34} C${x - 40} ${y + 6} ${x - 34} ${y - 40} ${x} ${y - 40} C${x + 34} ${y - 40} ${x + 40} ${y + 6} ${x} ${y + 34} Z" fill="#B5533A"/><path d="M${x} ${y - 40} C${x - 14} ${y - 20} ${x - 12} ${y + 14} ${x} ${y + 34} C${x + 12} ${y + 14} ${x + 14} ${y - 20} ${x} ${y - 40}" fill="#E2B04A"/><path d="M${x - 6} ${y + 34} l-2 14 M${x + 6} ${y + 34} l2 14" stroke="${P[6]}" stroke-width="1.2"/><rect x="${x - 9}" y="${y + 48}" width="18" height="10" fill="${P[6]}"/></g>`;
-  }
-  if (era === 'contemporanea' && rnd() < 0.35){
-    const x = 60 + rnd() * 220, y = 90 + rnd() * 90;
-    return `<g class="drift" style="animation-duration:60s" opacity="0.85"><path d="M${x - 260} ${y + 1} H${x - 26}" stroke="#FFFFFF" stroke-width="2.5" opacity="0.5"/><path d="M${x - 26} ${y} h46 q8 0 8 3 q0 3 -8 3 h-46 Z M${x - 4} ${y + 2} l-14 16 h6 l18 -16 Z M${x - 4} ${y + 2} l-10 -10 h5 l14 10 Z M${x - 26} ${y} l-6 -10 h5 l8 10 Z" fill="${P[6]}"/></g>`;
-  }
-  return '';
-}
+const f1 = n => Math.round(n * 10) / 10;
 
 function sceneSvg(fact, opts = {}){
   const rnd = seededRandom(hashString(fact.id || fact.title || 'x'));
-  const era = SCENE_PALETTES[fact.era] ? fact.era : 'moderna';
-  let time = opts.time || SCENE_TIMES[Math.floor(rnd() * 3)];
-  // col tema chiaro niente cieli notturni: stonerebbero con la carta chiara sotto
-  if (!opts.time && time === 'notte' && document.documentElement.dataset.theme === 'light') time = 'giorno';
-  const P = SCENE_PALETTES[era][time];
+  const mode = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+  const C = SCENE_INKS[mode];
   const uid = 's' + (++sceneCounter);
-  const theme = (fact.themes && fact.themes[0]) || null;
-  const horizon = 420;
+  const accent = ERA_COLORS[fact.era] || C.red;
+  const pl = fact.place && Number.isFinite(fact.place.lat) && Number.isFinite(fact.place.lon) ? fact.place : null;
+  // senza luogo: un planisfero; col luogo: una carta regionale larga circa 26 gradi
+  const lat0 = pl ? pl.lat : 28, lon0 = pl ? pl.lon : 15;
+  const span = pl ? 26 : 150;
+  const k = 400 / span, ky = k / Math.cos(Math.min(70, Math.abs(lat0)) * Math.PI / 180) * 0.82;
+  const [px, py] = pl ? SCENE_PIN : [200, 230];
+  const wx = lon0 + 180, wy = 90 - lat0;
+  const tx = px - wx * k, ty = py - wy * ky;
+  const vx0 = (0 - tx) / k - 1, vx1 = (400 - tx) / k + 1, vy0 = (0 - ty) / ky - 1, vy1 = (600 - ty) / ky + 1;
+  const parts = sceneLandParts();
+  if (!parts) sceneWaitLand();
+  const land = parts ? parts.filter(p => p.x1 > vx0 && p.x0 < vx1 && p.y1 > vy0 && p.y0 < vy1).map(p => p.d).join('') : '';
+  const T = `matrix(${k.toFixed(4)} 0 0 ${ky.toFixed(4)} ${tx.toFixed(2)} ${ty.toFixed(2)})`;
 
-  let sky = '';
-  if (time === 'notte'){
-    for (let i = 0; i < 70; i++){
-      const r = rnd() < 0.15 ? 1.6 : 0.8;
-      sky += `<circle cx="${(rnd() * 400).toFixed(0)}" cy="${(rnd() * 330).toFixed(0)}" r="${r}" fill="#FFF8E8" opacity="${(0.4 + rnd() * 0.6).toFixed(2)}"${rnd() < 0.3 ? ' class="twinkle" style="animation-delay:' + (rnd() * 3).toFixed(1) + 's"' : ''}/>`;
-    }
-  }
-  const sunX = 60 + rnd() * 280;
-  const sunY = time === 'giorno' ? 110 + rnd() * 60 : time === 'tramonto' ? 300 + rnd() * 50 : 90 + rnd() * 70;
-  const sunR = time === 'notte' ? 22 : time === 'tramonto' ? 46 : 30;
-  sky += `<circle cx="${sunX}" cy="${sunY}" r="${sunR * 4}" fill="url(#${uid}g)"/>`;
-  sky += `<circle cx="${sunX}" cy="${sunY}" r="${sunR}" fill="${P[2]}"/>`;
-  if (time === 'notte') sky += `<circle cx="${sunX + sunR * 0.45}" cy="${sunY - sunR * 0.2}" r="${sunR * 0.9}" fill="${P[0]}" opacity="0.92"/>`;
-  if (theme === 'miti') sky += constellation(rnd);
-
-  let clouds = '';
-  const nClouds = time === 'notte' ? 2 : 3 + Math.floor(rnd() * 3);
-  for (let i = 0; i < nClouds; i++){
-    const cx = rnd() * 400, cy = 60 + rnd() * 220, w = 50 + rnd() * 70;
-    clouds += `<g class="drift" style="animation-duration:${(40 + rnd() * 40).toFixed(0)}s;animation-delay:-${(rnd() * 40).toFixed(0)}s" opacity="${time === 'notte' ? 0.25 : 0.7}"><ellipse cx="${cx}" cy="${cy}" rx="${w}" ry="${w * 0.22}" fill="${time === 'giorno' ? '#FFFFFF' : P[2]}"/><ellipse cx="${cx + w * 0.25}" cy="${cy - w * 0.12}" rx="${w * 0.5}" ry="${w * 0.22}" fill="${time === 'giorno' ? '#FFFFFF' : P[2]}"/></g>`;
-  }
-  let birds = '';
-  if (time !== 'notte'){
-    for (let i = 0; i < 4; i++){
-      const bx = 40 + rnd() * 320, by = 120 + rnd() * 140;
-      birds += `<path class="bird" style="animation-delay:-${(rnd() * 2).toFixed(1)}s" d="M${bx.toFixed(0)} ${by.toFixed(0)} q6 -6 12 0 q6 -6 12 0" stroke="${P[6]}" stroke-width="1.8" fill="none"/>`;
-    }
+  // lossodromie: sedici rotte che partono dalla rosa dei venti
+  const rx = rnd() < 0.5 ? 316 : 84, ry = 128 + rnd() * 24;
+  let far = `<rect width="400" height="600" fill="${C.sea}"/>`;
+  for (let i = 0; i < 16; i++){
+    const a = i / 16 * Math.PI * 2;
+    far += `<path d="M${f1(rx)} ${f1(ry)}L${f1(rx + Math.cos(a) * 720)} ${f1(ry + Math.sin(a) * 720)}" stroke="${i % 4 ? C.ink : C.red}" stroke-width="${i % 4 ? 0.5 : 0.8}" opacity="0.4"/>`;
   }
 
-  // l'ambientazione usa un suo numero casuale, così il resto della scena non cambia
-  const setting = sceneSetting(fact);
-  const rs = seededRandom(hashString(fact.id || fact.title || 'x') ^ 0x5f3759df);
-  sky += skyExtra(era, rs, P, time);
-  let far = `<path d="${pathHills(rnd, horizon - 40, 90, 5)}" fill="${P[3]}"/>`;
-  if (setting === 'montagna' || setting === 'neve') far = mountainRange(rs, P, horizon + 10, time);
-  const landmarks = { antichita: landmarkAntichita, medioevo: landmarkMedioevo, rinascimento: landmarkRinascimento, moderna: landmarkModerna, contemporanea: landmarkContemporanea };
-  let mid = landmarks[era](rnd, P, horizon, time);
-  if (setting === 'mare') mid = seaMid(rs, P, horizon, era, time) || landmarkModerna(rs, P, horizon, time, true);
-  if (setting === 'deserto') mid = dunes(rs, P, horizon - 10, time) + (era === 'antichita' ? landmarkAntichita(seededRandom(7), P, horizon) : mid);
-  const ground = horizon + 50;
-  // il primo piano prende il colore della sabbia o della neve
-  let groundColor = P[6];
-  if (setting === 'neve') groundColor = mixColor(P[6], time === 'notte' ? '#9AA6C0' : '#E9EEF4', time === 'notte' ? 0.45 : 0.72);
-  if (setting === 'deserto') groundColor = mixColor(P[6], '#B98547', time === 'notte' ? 0.25 : 0.45);
-  const near = `<path d="${pathHills(rnd, ground, 30, 4)}" fill="${groundColor}"/>` + (setting === 'neve' ? snowPines(rs, P, ground + 14) : '') + themeProp(theme, rnd, P, ground + 8);
+  // le coste con le linee d'acqua concentriche, come sulle carte antiche
+  let mid = '', defs = '';
+  if (land){
+    defs = `<path id="${uid}l" d="${land}" transform="${T}" vector-effect="non-scaling-stroke"/>`;
+    mid += `<g fill="none" stroke="${C.ink}" stroke-linejoin="round">` +
+      [[14, 0.1], [9, 0.14], [5, 0.2]].map(([w, o]) => `<use href="#${uid}l" stroke-width="${w}" stroke-opacity="${o}"/>`).join('') +
+      `</g><use href="#${uid}l" fill="${C.land}" stroke="${C.ink}" stroke-width="1.3" stroke-linejoin="round"/>`;
+  }
+  const labels = opts.labels !== false; // nelle miniature le scritte non si leggerebbero
+  // reticolo di meridiani e paralleli ogni 5 gradi (ogni 30 sul planisfero)
+  const step = pl ? 5 : 30;
+  for (let lon = Math.ceil((vx0 - 180) / step) * step; lon < vx1 - 180; lon += step){
+    const x = f1((lon + 180) * k + tx);
+    mid += `<path d="M${x} 0V600" stroke="${C.ink}" stroke-width="0.5" stroke-dasharray="2 4" opacity="0.5"/>`;
+  }
+  for (let lat = Math.floor((90 - vy0) / step) * step; lat > 90 - vy1; lat -= step){
+    const y = f1((90 - lat) * ky + ty);
+    if (y < 0 || y > 600) continue;
+    mid += `<path d="M0 ${y}H400" stroke="${C.ink}" stroke-width="0.5" stroke-dasharray="2 4" opacity="0.5"/>`;
+    if (labels) mid += `<text aria-hidden="true" x="6" y="${f1(y - 3)}" font-family="IBM Plex Mono, monospace" font-size="8" fill="${C.ink}" opacity="0.7">${Math.abs(lat)}°${lat > 0 ? 'N' : lat < 0 ? 'S' : ''}</text>`;
+  }
+  // il luogo: punto, anello che pulsa e cartiglio col nome
+  const name = !labels ? '' : pl ? pl.name.replace(/\s*\(.*\)/, '') : (ERA_LABELS[fact.era] || '');
+  if (pl){
+    mid += `<circle class="glow-win" cx="${px}" cy="${py}" r="22" fill="none" stroke="${accent}" stroke-width="1.8" stroke-dasharray="4 3"/>`;
+    mid += `<circle cx="${px}" cy="${py}" r="6" fill="${accent}" stroke="${C.ink}" stroke-width="1.2"/>`;
+  }
+  let near = '';
+  if (name){
+    const tw = Math.min(360, name.length * 8.6 + 30), lx = Math.min(390 - tw, Math.max(10, px - tw / 2)), ly = pl ? py + 38 : 64;
+    near += `<path d="M${f1(lx)} ${ly}h${f1(tw)}l-8 13l8 13h${f1(-tw)}l8 -13Z" fill="${C.label}" stroke="${C.ink}" stroke-width="1"/>`;
+    near += `<text aria-hidden="true" x="${f1(lx + tw / 2)}" y="${ly + 18}" text-anchor="middle" font-family="Lora, Georgia, serif" font-style="italic" font-weight="500" font-size="15" fill="${C.ink}">${escapeHtml(name)}</text>`;
+  }
+  // rosa dei venti
+  near += `<g transform="translate(${f1(rx)} ${f1(ry)})"><circle r="30" fill="${C.sea}" stroke="${C.ink}" stroke-width="1"/><circle r="24" fill="none" stroke="${C.ink}" stroke-width="0.6"/>`;
+  for (let i = 0; i < 8; i++){
+    const L = i % 2 ? 20 : 34, w = i % 2 ? 4 : 6;
+    near += `<path d="M0 ${-L}L${w} 0L0 0Z" fill="${C.ink}" transform="rotate(${i * 45})"/><path d="M0 ${-L}L${-w} 0L0 0Z" fill="${i % 2 ? C.sea : C.red}" stroke="${C.ink}" stroke-width="0.6" transform="rotate(${i * 45})"/>`;
+  }
+  if (labels) near += `<text aria-hidden="true" y="-38" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="11" fill="${C.ink}">N</text>`;
+  near += '</g>';
+  // una navicella dalla parte opposta della rosa
+  const sx = rx > 200 ? 60 + rnd() * 50 : 290 + rnd() * 50, sy = 120 + rnd() * 40;
+  near += `<g class="bob"><g transform="translate(${f1(sx)} ${f1(sy)})" fill="${C.ink}" opacity="0.8"><path d="M-16 0h32l-6 8h-20z"/><path d="M0 0v-24" stroke="${C.ink}" stroke-width="1.5"/><path d="M-12 -22q12 4 24 0l-2 18q-10 3 -20 0z" fill="${C.label}" stroke="${C.ink}" stroke-width="1"/></g></g>`;
 
-  return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-time="${time}"${setting ? ` data-setting="${setting}"` : ''}>
-<defs><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset="0.75" stop-color="${P[1]}"/></linearGradient>
-<radialGradient id="${uid}g"><stop offset="0" stop-color="${P[2]}" stop-opacity="0.55"/><stop offset="1" stop-color="${P[2]}" stop-opacity="0"/></radialGradient>
-<linearGradient id="${uid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[1]}" stop-opacity="0"/><stop offset="1" stop-color="${P[1]}" stop-opacity="0.55"/></linearGradient></defs>
-<rect width="400" height="600" fill="url(#${uid}s)"/>
-<g class="l-sky">${sky}${clouds}${birds}</g>
-<g class="l-far">${far}<rect y="${horizon - 120}" width="400" height="140" fill="url(#${uid}h)"/></g>
+  return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-theme="${mode}" data-land="${land ? 1 : 0}">
+<defs>${defs}<radialGradient id="${uid}v" cx="0.5" cy="0.35" r="0.75"><stop offset="0.55" stop-color="${C.edge}" stop-opacity="0"/><stop offset="1" stop-color="${C.edge}" stop-opacity="${mode === 'light' ? 0.35 : 0.55}"/></radialGradient></defs>
+<g class="l-far">${far}</g>
 <g class="l-mid">${mid}</g>
-<g class="l-near">${near}<rect y="${ground + 30}" width="400" height="200" fill="${groundColor}"/></g>${setting === 'neve' ? snowfall(rs) : ''}
+<g class="l-near">${near}</g>
+<rect width="400" height="600" fill="url(#${uid}v)"/>
 </svg>`;
 }
 
@@ -973,7 +621,7 @@ function buildSlide(fact, i){
 
   slide.style.setProperty('--era-c', color);
   slide.innerHTML = `
-    <div class="scene" data-id="${fact.id}" role="button" tabindex="-1" aria-label="Viaggia nel tempo"></div>
+    <div class="scene" data-id="${fact.id}"></div>
     <div class="card">
       <div class="head-row">
         <button type="button" class="tab" data-era="${fact.era}" aria-label="${currentEra === fact.era ? 'Mostra tutte le epoche' : 'Mostra solo ' + eraLabel}">${eraLabel}</button>
@@ -1668,6 +1316,7 @@ async function drawFactImage(fact){
   try {
     await Promise.all(IMG_FONTS.map(f => document.fonts.load(f, fact.title + fact.text + fact.year)));
   } catch (e) { /* senza i caratteri dell'app si usano quelli di sistema */ }
+  await loadMapLand(); // le coste della carta dietro alla curiosità
   const canvas = document.createElement('canvas');
   canvas.width = IMG_W; canvas.height = IMG_H;
   const ctx = canvas.getContext('2d');
@@ -2475,7 +2124,7 @@ function hopHtml(f, from, label){
   let delta = deltaLabel(from, f);
   if (/circa/.test(label)) delta = delta.replace(/^circa /, '');
   return `<li><button type="button" class="j-hop" data-hop="${f.id}" style="--hop-c:${color}">
-    <span class="j-hop-thumb">${sceneSvg(f)}</span>
+    <span class="j-hop-thumb">${sceneSvg(f, { labels: false })}</span>
     <span class="j-hop-body"><span class="j-hop-meta">${escapeHtml(label)} · ${escapeHtml(delta)}</span>
     <span class="j-hop-title">${escapeHtml(f.title)}</span></span>
     ${nextIcon.replace('<svg ', '<svg class="j-hop-go" ')}
@@ -2828,7 +2477,7 @@ function buildFavItem(fact, isSaved = true){
   li.dataset.id = fact.id;
   li.style.setProperty('--era', ERA_COLORS[fact.era] || '#E9B95B');
   li.innerHTML = `
-    <button type="button" class="fav-thumb" data-id="" aria-label="Viaggia nel tempo">${sceneSvg(fact)}</button>
+    <button type="button" class="fav-thumb" data-id="" aria-label="Viaggia nel tempo">${sceneSvg(fact, { labels: false })}</button>
     <div class="fav-meta"><span class="fav-era"></span><span class="fav-year"></span></div>
     <h3 class="fav-title"></h3>
     <p class="fav-text" tabindex="0" role="button" aria-expanded="false"></p>
