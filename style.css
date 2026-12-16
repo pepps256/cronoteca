@@ -107,6 +107,8 @@ button{ font:inherit; color:inherit; }
 .scene-svg .blink{ animation:twinkle 1.6s steps(2) infinite; }
 .scene-svg .glow-win{ animation:glow 3.2s ease-in-out infinite; }
 @keyframes glow{ 0%,100%{ opacity:0.75; } 50%{ opacity:1; } }
+.scene-svg .snowflake{ animation:snow 8s linear infinite; }
+@keyframes snow{ 0%{ transform:translate(0,-40px); opacity:0; } 15%,85%{ opacity:0.9; } 100%{ transform:translate(-14px,60px); opacity:0; } }
 .scene-svg .beam{ animation:glow 2s ease-in-out infinite; }
 /* nel feed le animazioni girano solo sulla scheda che si sta guardando */
 .slide:not(.in-view) .scene-svg *, .fav-thumb .scene-svg *{ animation-play-state:paused !important; }

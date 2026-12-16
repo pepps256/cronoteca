@@ -573,9 +573,9 @@ function landmarkRinascimento(rnd, P, base){
   return s;
 }
 
-function landmarkModerna(rnd, P, base, time){
+function landmarkModerna(rnd, P, base, time, port){
   let s = '';
-  const kind = rnd() < 0.6 ? 'porto' : 'mulini';
+  const kind = rnd() < 0.6 || port ? 'porto' : 'mulini';
   if (kind === 'porto'){
     // mare
     s += `<rect x="0" y="${base - 6}" width="400" height="80" fill="${P[3]}" opacity="0.8"/>`;
@@ -685,6 +685,151 @@ function constellation(rnd){
   return `<g class="twinkle" opacity="0.8"><path d="M${pts.map(p => p.map(n => n.toFixed(0)).join(' ')).join(' L')}" stroke="#F6EFD2" stroke-width="0.8" fill="none" opacity="0.5"/>${pts.map(p => `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="2.2" fill="#FFF8DC"/>`).join('')}</g>`;
 }
 
+// --- ambientazioni: mare, montagna, neve, deserto ---
+// Oltre all'epoca, il paesaggio segue l'argomento: una curiosità di navi va in mare, una
+// sull'Himalaya tra le vette, una al Polo nella neve, una sulle piramidi tra le dune.
+// Si decide dalle parole del titolo, del testo e del luogo; SCENE_SETTING_FIX corregge
+// i casi in cui le parole ingannano («navigare» in internet, lo sbarco sulla Luna…).
+const SCENE_SETTINGS = [
+  ['neve', /\b(neve|nevi|nevicat\w*|ghiaccio|ghiacci|ghiacciai\w*|iceberg|polo (sud|nord)|polare|antartid\w*|antartic\w*|artic\w*|siberia\w*|bufera|tormenta)\b/],
+  ['deserto', /\b(desert\w*|sahara|dun[ae]|cammell\w*|oasi|carovan\w*|piramid\w*|egizi\w*|egizian\w*|faraon\w*|mummi\w*|egitto|nilo|mesopotami\w*|babilon\w*|sumer\w*|mecca|giza)\b/],
+  ['mare', /\b(nave|navi|navigator\w*|naviganti|mare|mari|oceano|oceani|porto|flotta|flotte|vascell\w*|velier\w*|caravell\w*|naufrag\w*|pirat\w*|traversata|marinai|transatlantic\w*|zattera|scialupp\w*|sbarc\w*)\b/],
+  ['montagna', /\b(alpi|monte|monti|montagn\w*|vetta|vette|valico|himalaya|ande|everest|vulcano|vesuvio|etna|pirenei)\b/]
+];
+const SCENE_SETTING_FIX = {
+  'f-2': 'mare', 'f-226': 'mare', // i porti di Alessandria
+  'f-5': null, 'f-254': null, 'f-346': null, 'f-413': null, 'f-446': null,
+  'f-503': null, 'f-559': null, 'f-588': null, 'f-624': null
+};
+function sceneSetting(fact){
+  if (fact.id in SCENE_SETTING_FIX) return SCENE_SETTING_FIX[fact.id];
+  const words = `${fact.title || ''} ${fact.text || ''} ${(fact.place && fact.place.name) || ''}`.toLowerCase();
+  for (const [name, re] of SCENE_SETTINGS) if (re.test(words)) return name;
+  return null;
+}
+
+// mescola due colori #rrggbb (t = 0 il primo, 1 il secondo)
+function mixColor(a, b, t){
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
+}
+
+// vette frastagliate con la neve in cima
+function mountainRange(rnd, P, base, time){
+  let s = '';
+  const snow = time === 'notte' ? mixColor(P[3], '#DDE4F0', 0.45) : time === 'tramonto' ? mixColor(P[2], '#FFFFFF', 0.4) : '#F7F9FC';
+  const peaks = 4 + Math.floor(rnd() * 2);
+  for (let i = 0; i < peaks; i++){
+    const cx = -30 + i * (460 / peaks) + rnd() * 40, h = 170 + rnd() * 120, half = 80 + rnd() * 50;
+    const top = base - h, sh = 0.28 + rnd() * 0.1; // quota della neve
+    s += `<path d="M${cx - half} ${base} L${cx - half * 0.35} ${top + h * 0.45} L${cx - half * 0.15} ${top + h * 0.3} L${cx} ${top} L${cx + half * 0.3} ${top + h * 0.38} L${cx + half * 0.5} ${top + h * 0.33} L${cx + half} ${base} Z" fill="${i % 2 ? P[3] : mixColor(P[3], P[4], 0.3)}"/>`;
+    const k = sh; // la neve segue il profilo della vetta fino a quota k
+    s += `<path d="M${cx - half * 0.15 * k / 0.3} ${top + h * k} L${cx} ${top} L${cx + half * 0.3 * k / 0.38} ${top + h * k} l-12 -10 l-10 12 l-12 -14 l-10 10 Z" fill="${snow}" opacity="0.92"/>`;
+  }
+  return s;
+}
+
+// dune lunghe e morbide, con una carovana che le attraversa
+function dunes(rnd, P, base, time){
+  const sand = mixColor(P[3], time === 'notte' ? '#6A5A7A' : '#E8BE7A', time === 'notte' ? 0.25 : 0.55);
+  const sand2 = mixColor(P[5], time === 'notte' ? '#5A4A66' : '#D9A35E', time === 'notte' ? 0.25 : 0.5);
+  let s = `<path d="${pathHills(rnd, base + 10, 60, 3)}" fill="${sand}"/>`;
+  s += `<path d="${pathHills(rnd, base + 40, 40, 2)}" fill="${sand2}" opacity="0.9"/>`;
+  const cx = 60 + rnd() * 220, cy = base + 8;
+  for (let i = 0; i < 3; i++){
+    const x = cx + i * 26;
+    s += `<path d="M${x} ${cy} v-9 c0 -6 3 -9 6 -9 c2 -5 6 -5 8 0 c3 -2 6 0 6 4 l4 -4 l2 2 l-4 6 v10 M${x + 14} ${cy} v-8" stroke="${P[6]}" stroke-width="2.2" fill="none" opacity="0.75"/>`;
+  }
+  return s;
+}
+
+// navi diverse per ogni epoca, con la linea di galleggiamento in y
+function shipSvg(era, rnd, P, x, y){
+  const c = P[6], sail = mixColor(P[2], '#FFFFFF', 0.4);
+  switch (era){
+    case 'antichita': { // trireme: scafo lungo, remi, vela quadra a righe, prua a rostro
+      let s = `<path d="M${x - 90} ${y - 18} L${x + 70} ${y - 18} L${x + 96} ${y - 8} L${x + 70} ${y} L${x - 70} ${y} Q${x - 92} ${y - 6} ${x - 100} ${y - 30} Z" fill="${c}"/>`;
+      for (let k = 0; k < 11; k++) s += `<path d="M${x - 66 + k * 13} ${y - 6} l-8 16" stroke="${c}" stroke-width="2"/>`;
+      s += `<path d="M${x} ${y - 18} v-96" stroke="${c}" stroke-width="4"/><path d="M${x - 44} ${y - 108} h88 l-6 70 h-76 Z" fill="${sail}"/>`;
+      s += `<path d="M${x - 40} ${y - 84} h80 M${x - 38} ${y - 62} h76" stroke="#9E3A2E" stroke-width="7" opacity="0.8"/>`;
+      return `<g class="bob">${s}<circle cx="${x + 74}" cy="${y - 12}" r="3" fill="${P[5]}"/></g>`;
+    }
+    case 'medioevo': { // cocca: scafo tondo, castelli a prua e poppa, un albero
+      let s = `<path d="M${x - 70} ${y - 34} Q${x - 66} ${y} ${x - 40} ${y} L${x + 46} ${y} Q${x + 72} ${y} ${x + 78} ${y - 34} Z" fill="${c}"/>`;
+      s += `<rect x="${x - 72}" y="${y - 50}" width="30" height="16" fill="${c}"/><rect x="${x + 50}" y="${y - 48}" width="26" height="14" fill="${c}"/>`;
+      s += `<path d="M${x} ${y - 34} v-120" stroke="${c}" stroke-width="4"/><path d="M${x - 40} ${y - 140} Q${x} ${y - 128} ${x + 40} ${y - 140} L${x + 44} ${y - 60} Q${x} ${y - 48} ${x - 44} ${y - 60} Z" fill="${sail}"/>`;
+      s += `<path d="M${x} ${y - 132} v74 M${x - 30} ${y - 98} h60" stroke="#9E3A2E" stroke-width="6" opacity="0.75"/>`;
+      return `<g class="bob">${s}<path class="flag" d="M${x} ${y - 154} l18 5 l-18 5 Z" fill="#B23A3A"/></g>`;
+    }
+    case 'rinascimento': { // caravella: vele latine triangolari su tre alberi
+      let s = `<path d="M${x - 80} ${y - 30} L${x - 66} ${y - 30} L${x - 50} ${y} L${x + 54} ${y} Q${x + 80} ${y - 10} ${x + 86} ${y - 30} Z" fill="${c}"/>`;
+      s += `<rect x="${x - 84}" y="${y - 44}" width="36" height="14" fill="${c}"/>`;
+      [[-46, 104], [6, 130], [52, 92]].forEach(([dx, mh], i) => {
+        s += `<path d="M${x + dx} ${y - 30} v-${mh}" stroke="${c}" stroke-width="3"/>`;
+        if (i === 1) s += `<path d="M${x + dx - 30} ${y - 30 - mh + 16} Q${x + dx} ${y - 30 - mh + 26} ${x + dx + 30} ${y - 30 - mh + 16} L${x + dx + 32} ${y - 62} Q${x + dx} ${y - 54} ${x + dx - 32} ${y - 62} Z" fill="${sail}"/><path d="M${x + dx} ${y - 30 - mh + 34} m-9 14 h18 m-9 -9 v18" stroke="#9E3A2E" stroke-width="4"/>`;
+        else s += `<path d="M${x + dx - 34} ${y - 50} L${x + dx + 14} ${y - 30 - mh + 4} L${x + dx + 4} ${y - 44} Z" fill="${sail}"/>`;
+      });
+      return `<g class="bob">${s}<path class="flag" d="M${x + 6} ${y - 160} l18 5 l-18 5 Z" fill="#B23A3A"/></g>`;
+    }
+    case 'contemporanea': { // piroscafo con due ciminiere che fumano
+      let s = `<path d="M${x - 110} ${y - 30} L${x + 104} ${y - 30} L${x + 88} ${y} L${x - 96} ${y} Z" fill="${c}"/>`;
+      s += `<rect x="${x - 70}" y="${y - 50}" width="130" height="20" fill="${P[5]}"/><rect x="${x - 50}" y="${y - 64}" width="88" height="14" fill="${P[5]}"/>`;
+      for (let k = 0; k < 9; k++) s += `<circle cx="${x - 62 + k * 14}" cy="${y - 40}" r="2.5" fill="${P[7]}" opacity="0.7"/>`;
+      [-30, 14].forEach((dx, i) => {
+        s += `<path d="M${x + dx - 9} ${y - 64} L${x + dx - 7} ${y - 100} h16 L${x + dx + 9} ${y - 64} Z" fill="${c}"/><path d="M${x + dx - 7} ${y - 94} h16" stroke="#B23A3A" stroke-width="6"/>`;
+        for (let k = 0; k < 2; k++) s += `<circle class="smoke" style="animation-delay:${(i * 0.8 + k * 1.6).toFixed(1)}s" cx="${x + dx + k * 8}" cy="${y - 112 - k * 12}" r="${8 + k * 4}" fill="${P[2]}" opacity="0.35"/>`;
+      });
+      return `<g class="bob">${s}</g>`;
+    }
+    default: return null; // l'età moderna ha già il veliero del porto
+  }
+}
+
+// il mare al posto del monumento: acqua, onde, una nave dell'epoca e una costa lontana
+function seaMid(rnd, P, base, era, time){
+  if (era === 'moderna') return null;
+  const water = mixColor(P[3], P[0], 0.35);
+  let s = `<path d="M-10 ${base - 6} Q60 ${base - 70} 130 ${base - 30} Q170 ${base - 10} 200 ${base - 6} Z" fill="${P[4]}" opacity="0.8" transform="translate(${rnd() < 0.5 ? 0 : 210} 0)"/>`;
+  s += `<rect x="0" y="${base - 6}" width="400" height="90" fill="${water}"/>`;
+  s += `<rect x="0" y="${base - 6}" width="400" height="3" fill="${P[2]}" opacity="0.35"/>`;
+  for (let i = 0; i < 8; i++) s += `<path class="wave" style="animation-delay:-${(rnd() * 3).toFixed(1)}s" d="M${(rnd() * 360).toFixed(0)} ${base + 4 + i * 9} q10 -4 20 0 t20 0" stroke="${P[2]}" stroke-width="1.5" fill="none" opacity="0.5"/>`;
+  // riflesso dell'astro sull'acqua
+  if (time !== 'giorno') s += `<rect x="${140 + rnd() * 120}" y="${base}" width="40" height="60" fill="${P[2]}" opacity="0.12"/>`;
+  return s + shipSvg(era, rnd, P, 130 + rnd() * 130, base + 10);
+}
+
+// un paesaggio innevato: abeti, terreno bianco e fiocchi che scendono
+function snowPines(rnd, P, ground){
+  let s = '';
+  for (let i = 0; i < 5; i++){
+    const x = rnd() < 0.5 ? 10 + rnd() * 110 : 260 + rnd() * 130, h = 50 + rnd() * 60;
+    s += `<path d="M${x} ${ground - h} L${x - h * 0.32} ${ground - 4} H${x + h * 0.32} Z" fill="${mixColor(P[6], '#2E5A4A', 0.35)}"/><path d="M${x} ${ground - h} l-${(h * 0.12).toFixed(1)} ${(h * 0.35).toFixed(1)} h${(h * 0.24).toFixed(1)} Z" fill="#F7F9FC" opacity="0.85"/>`;
+  }
+  return s;
+}
+function snowfall(rnd){
+  let s = '';
+  for (let i = 0; i < 40; i++){
+    s += `<circle class="snowflake" style="animation-delay:-${(rnd() * 8).toFixed(1)}s;animation-duration:${(6 + rnd() * 5).toFixed(1)}s" cx="${(rnd() * 400).toFixed(0)}" cy="${(rnd() * 560).toFixed(0)}" r="${(1 + rnd() * 1.8).toFixed(1)}" fill="#FFFFFF" opacity="${(0.5 + rnd() * 0.5).toFixed(2)}"/>`;
+  }
+  return `<g class="l-snow">${s}</g>`;
+}
+
+// qualcosa nel cielo, ogni tanto: una mongolfiera nell'età moderna, un aereo nel Novecento
+function skyExtra(era, rnd, P, time){
+  if (time === 'notte') return '';
+  if (era === 'moderna' && rnd() < 0.3){
+    const x = 70 + rnd() * 260, y = 130 + rnd() * 90;
+    return `<g class="bob" opacity="0.9"><path d="M${x} ${y + 34} C${x - 40} ${y + 6} ${x - 34} ${y - 40} ${x} ${y - 40} C${x + 34} ${y - 40} ${x + 40} ${y + 6} ${x} ${y + 34} Z" fill="#B5533A"/><path d="M${x} ${y - 40} C${x - 14} ${y - 20} ${x - 12} ${y + 14} ${x} ${y + 34} C${x + 12} ${y + 14} ${x + 14} ${y - 20} ${x} ${y - 40}" fill="#E2B04A"/><path d="M${x - 6} ${y + 34} l-2 14 M${x + 6} ${y + 34} l2 14" stroke="${P[6]}" stroke-width="1.2"/><rect x="${x - 9}" y="${y + 48}" width="18" height="10" fill="${P[6]}"/></g>`;
+  }
+  if (era === 'contemporanea' && rnd() < 0.35){
+    const x = 60 + rnd() * 220, y = 90 + rnd() * 90;
+    return `<g class="drift" style="animation-duration:60s" opacity="0.85"><path d="M${x - 260} ${y + 1} H${x - 26}" stroke="#FFFFFF" stroke-width="2.5" opacity="0.5"/><path d="M${x - 26} ${y} h46 q8 0 8 3 q0 3 -8 3 h-46 Z M${x - 4} ${y + 2} l-14 16 h6 l18 -16 Z M${x - 4} ${y + 2} l-10 -10 h5 l14 10 Z M${x - 26} ${y} l-6 -10 h5 l8 10 Z" fill="${P[6]}"/></g>`;
+  }
+  return '';
+}
+
 function sceneSvg(fact, opts = {}){
   const rnd = seededRandom(hashString(fact.id || fact.title || 'x'));
   const era = SCENE_PALETTES[fact.era] ? fact.era : 'moderna';
@@ -725,13 +870,24 @@ function sceneSvg(fact, opts = {}){
     }
   }
 
-  const far = `<path d="${pathHills(rnd, horizon - 40, 90, 5)}" fill="${P[3]}"/>`;
+  // l'ambientazione usa un suo numero casuale, così il resto della scena non cambia
+  const setting = sceneSetting(fact);
+  const rs = seededRandom(hashString(fact.id || fact.title || 'x') ^ 0x5f3759df);
+  sky += skyExtra(era, rs, P, time);
+  let far = `<path d="${pathHills(rnd, horizon - 40, 90, 5)}" fill="${P[3]}"/>`;
+  if (setting === 'montagna' || setting === 'neve') far = mountainRange(rs, P, horizon + 10, time);
   const landmarks = { antichita: landmarkAntichita, medioevo: landmarkMedioevo, rinascimento: landmarkRinascimento, moderna: landmarkModerna, contemporanea: landmarkContemporanea };
-  const mid = landmarks[era](rnd, P, horizon, time);
+  let mid = landmarks[era](rnd, P, horizon, time);
+  if (setting === 'mare') mid = seaMid(rs, P, horizon, era, time) || landmarkModerna(rs, P, horizon, time, true);
+  if (setting === 'deserto') mid = dunes(rs, P, horizon - 10, time) + (era === 'antichita' ? landmarkAntichita(seededRandom(7), P, horizon) : mid);
   const ground = horizon + 50;
-  const near = `<path d="${pathHills(rnd, ground, 30, 4)}" fill="${P[6]}"/>` + themeProp(theme, rnd, P, ground + 8);
+  // il primo piano prende il colore della sabbia o della neve
+  let groundColor = P[6];
+  if (setting === 'neve') groundColor = mixColor(P[6], time === 'notte' ? '#9AA6C0' : '#E9EEF4', time === 'notte' ? 0.45 : 0.72);
+  if (setting === 'deserto') groundColor = mixColor(P[6], '#B98547', time === 'notte' ? 0.25 : 0.45);
+  const near = `<path d="${pathHills(rnd, ground, 30, 4)}" fill="${groundColor}"/>` + (setting === 'neve' ? snowPines(rs, P, ground + 14) : '') + themeProp(theme, rnd, P, ground + 8);
 
-  return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-time="${time}">
+  return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-time="${time}"${setting ? ` data-setting="${setting}"` : ''}>
 <defs><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset="0.75" stop-color="${P[1]}"/></linearGradient>
 <radialGradient id="${uid}g"><stop offset="0" stop-color="${P[2]}" stop-opacity="0.55"/><stop offset="1" stop-color="${P[2]}" stop-opacity="0"/></radialGradient>
 <linearGradient id="${uid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[1]}" stop-opacity="0"/><stop offset="1" stop-color="${P[1]}" stop-opacity="0.55"/></linearGradient></defs>
@@ -739,7 +895,7 @@ function sceneSvg(fact, opts = {}){
 <g class="l-sky">${sky}${clouds}${birds}</g>
 <g class="l-far">${far}<rect y="${horizon - 120}" width="400" height="140" fill="url(#${uid}h)"/></g>
 <g class="l-mid">${mid}</g>
-<g class="l-near">${near}<rect y="${ground + 30}" width="400" height="200" fill="${P[6]}"/></g>
+<g class="l-near">${near}<rect y="${ground + 30}" width="400" height="200" fill="${groundColor}"/></g>${setting === 'neve' ? snowfall(rs) : ''}
 </svg>`;
 }
 
