@@ -33,6 +33,9 @@
 (function(){ var c = ''; try { c = localStorage.getItem('cronoteca-theme') || ''; } catch (e) {}
   var light = c === 'light' || (c !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  // le curiosità si chiedono subito, insieme a stile e codice, invece di aspettare che app.js
+  // sia scaricato ed eseguito: app.js usa questa richiesta se c'è (vedi loadSeedFacts)
+  try { if (window.fetch) window.__factsRequest = fetch('facts.json', { cache: 'no-cache' }); } catch (e) {}
   // dimensione del testo e carattere più leggibile (Impostazioni > Aspetto)
   try { var s = localStorage.getItem('cronoteca-text-size'); if (s === 'grande' || s === 'enorme') document.documentElement.dataset.textSize = s;
     if (localStorage.getItem('cronoteca-font') === 'leggibile') document.documentElement.dataset.font = 'leggibile'; } catch (e) {} })();
@@ -344,7 +347,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite">Copiato negli appunti</div>
 
-<script src="firebase-config.js"></script>
-<script src="app.js"></script>
+<script src="firebase-config.js" defer></script>
+<script src="app.js" defer></script>
 </body>
 </html>

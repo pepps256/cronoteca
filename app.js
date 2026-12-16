@@ -86,7 +86,11 @@ function sourceLine(fact){
 }
 
 async function loadSeedFacts(){
-  const res = await fetch(FACTS_URL, { cache: 'no-cache' });
+  // la prima volta la richiesta è già partita dalla testa di index.html; per «riprova» se ne fa una nuova
+  const early = window.__factsRequest;
+  window.__factsRequest = null;
+  let res = early ? await early.catch(() => null) : null;
+  if (!res || !res.ok) res = await fetch(FACTS_URL, { cache: 'no-cache' });
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const data = await res.json();
   if (!Array.isArray(data)) throw new Error('facts.json non contiene un elenco');
@@ -1083,6 +1087,8 @@ function buildDivider(allRead){
   return slide;
 }
 
+// la prima scheda dell'apertura non ha la dissolvenza (si vede prima); dopo il primo disegno sì
+let firstSlideShown = false;
 function renderNextBatch(allowTopUp = true){
   const view = viewFacts();
   const start = renderedCount;
@@ -1096,6 +1102,7 @@ function renderNextBatch(allowTopUp = true){
       viewObserver.observe(divider);
     }
     const slide = buildSlide(view[i], i);
+    if (i === 0 && !firstSlideShown) slide.classList.add('in-view', 'instant');
     feed.appendChild(slide);
     viewObserver.observe(slide);
   }
@@ -1310,6 +1317,8 @@ function pinSlide(slide){
     const hint = before && before.querySelector('.hint');
     if (hint) slide.appendChild(hint); // il suggerimento "scorri" resta sulla prima scheda
   }
+  // la prima scheda all'apertura compare subito, senza dissolvenza: è quella che si legge per prima
+  if (!firstSlideShown && before === feed.firstElementChild) slide.classList.add('in-view', 'instant');
   feed.insertBefore(slide, before);
   if (slide === feed.firstElementChild) feed.scrollTop = 0; // il browser terrebbe ferma la scheda che si stava guardando
   viewObserver.observe(slide);
@@ -6180,9 +6189,11 @@ async function addFriendCode(code){
   renderNextBatch();
   await showSharedFact();
   openFromAddress();
-  initCloud();
   showTodaySlide(); // le curiosità dell'archivio con la data di oggi non aspettano Wikipedia
   todayReady.then(showTodaySlide);
+  requestAnimationFrame(() => { firstSlideShown = true; });
+  // l'account (Firebase, circa 120 KB) dopo il primo disegno, per non rubare rete alla prima scheda
+  requestAnimationFrame(() => setTimeout(initCloud, 0));
   initUpdateCheck();
 
   if ('serviceWorker' in navigator){
