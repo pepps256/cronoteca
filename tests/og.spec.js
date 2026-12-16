@@ -1,4 +1,5 @@
 const { test, expect } = require('./fixtures');
+const FACTS = require('../facts.json');
 
 test('i link condivisi hanno un\'anteprima: titolo, descrizione e immagine 1200×630', async ({ page }) => {
   await page.goto('/');
@@ -33,7 +34,10 @@ test('i motori di ricerca trovano l\'indirizzo ufficiale, la sitemap e robots.tx
 
   const sitemap = await (await page.request.get('/sitemap.xml')).text();
   const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]);
-  expect(locs).toEqual([canonical]);
+  // prima l'app, poi l'archivio e una pagina per ogni curiosità (le genera scripts/make_pages.py)
+  expect(locs[0]).toBe(canonical);
+  expect(locs[1]).toBe(canonical + 'c/');
+  expect(locs.length).toBe(2 + FACTS.length);
   expect(sitemap).toMatch(/<lastmod>\d{4}-\d\d-\d\d<\/lastmod>/);
 
   const robots = await (await page.request.get('/robots.txt')).text();

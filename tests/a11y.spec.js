@@ -64,6 +64,18 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
   await expectNoViolations(page, '#quiz');
   await page.click('#qClose');
 
+  // «Dove è successo?»: mappa, punto, risultato della manche
+  await page.click('#openQuiz');
+  await page.click('.o-invite [data-q="whereDaily"]');
+  await page.waitForTimeout(700);
+  await expectNoViolations(page, '#quiz');
+  await page.focus('#wMap');
+  await page.keyboard.press('ArrowUp');
+  await page.click('#wCheck');
+  await page.waitForTimeout(800);
+  await expectNoViolations(page, '#quiz');
+  await page.click('#qClose');
+
   const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
   await page.click(`#feed .travel[data-id="${id}"]`);
   await expect(page.locator('#journey .j-year')).toBeVisible({ timeout: 8000 });

@@ -151,7 +151,8 @@ test('il risultato si condivide come testo con i quadratini', async ({ page, con
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text).toContain('Indovina l\'anno');
   expect(text).toMatch(/[🟩🟨🟧🟥]{5}/u);
-  expect(text).toContain('?gioco');
+  // il link porta le stesse curiosità e il punteggio da battere
+  expect(text).toMatch(/\?sfida=a\d+(\.\d+){4}&p=\d+$/);
 });
 
 test('il link ?gioco apre direttamente il gioco, e il passaporto ne mostra i numeri', async ({ page }) => {
@@ -396,7 +397,7 @@ test('metti in ordine: la sfida di oggi è uguale per tutti e si gioca una volta
   // tornando all'inizio la sfida risulta fatta, e il bottone porta a una partita libera
   await page.click('#qClose');
   await page.click('#openQuiz');
-  await expect(page.locator('.o-invite')).toContainText('Oggi: 1000 punti 🟩🟥🟥🟥🟥');
+  await expect(page.locator('.o-invite').first()).toContainText('Oggi: 1000 punti 🟩🟥🟥🟥🟥');
   await expect(page.locator('.o-invite [data-q="orderDaily"]')).toHaveCount(0);
   await page.click('.o-invite [data-q="order"]');
   await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · partita libera');

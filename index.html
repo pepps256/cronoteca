@@ -118,6 +118,13 @@
       <label><input type="radio" name="theme" value="light"><span>Chiaro</span></label>
       <label><input type="radio" name="theme" value="dark"><span>Scuro</span></label>
     </fieldset>
+    <div class="reminder">
+      <label class="reminder-switch"><input type="checkbox" id="reminderToggle"><span>Promemoria quotidiano: una curiosità di «Accadde oggi» al giorno</span></label>
+      <p class="favs-hint reminder-note" id="reminderNote" aria-live="polite"></p>
+      <button type="button" class="tool-btn" id="reminderCal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Promemoria nel calendario
+      </button>
+    </div>
     <p class="favs-hint">Il backup contiene le schede salvate, quelle già lette e il passaporto: serve per non perderle se cancelli i dati del browser o cambi telefono.</p>
   </div>
   <ul class="favs-list" id="favsList"></ul>
@@ -157,6 +164,7 @@
     <div class="map-top">
       <div class="map-views" id="mapViews" role="group" aria-label="Zona della mappa"></div>
       <div class="map-box" id="mapBox" aria-hidden="true"></div>
+      <div class="map-eras" id="mapEras" role="group" aria-label="Epoca dei luoghi sulla mappa"></div>
     </div>
     <div class="map-list" id="mapList"></div>
   </div>

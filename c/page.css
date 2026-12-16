@@ -1,0 +1,42 @@
+/* Le pagine delle singole curiosità (c/<id>/) e l'archivio (c/): HTML semplice per
+   Google e per i link condivisi. Le genera scripts/make_pages.py; i caratteri sono quelli dell'app. */
+@font-face{ font-family:'Fraunces'; font-weight:500 900; font-display:swap; src:url(../fonts/fraunces-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face{ font-family:'Fraunces'; font-weight:500 900; font-display:swap; src:url(../fonts/fraunces-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF; }
+@font-face{ font-family:'Lora'; font-weight:400 600; font-display:swap; src:url(../fonts/lora-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122; }
+@font-face{ font-family:'Lora'; font-weight:400 600; font-display:swap; src:url(../fonts/lora-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1EFF; }
+@font-face{ font-family:'IBM Plex Mono'; font-weight:500; font-display:swap; src:url(../fonts/plexmono-500-latin.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+2000-206F; }
+@font-face{ font-family:'IBM Plex Mono'; font-weight:500; font-display:swap; src:url(../fonts/plexmono-500-latin-ext.woff2) format('woff2'); unicode-range:U+0100-02BA, U+02BD-02C5, U+1E00-1EFF; }
+
+:root{ --bg:#14111A; --text:#F4ECDD; --muted:rgba(244,236,221,0.72); --faint:rgba(244,236,221,0.16); --accent:#E9B95B; color-scheme:dark; }
+@media (prefers-color-scheme: light){
+  :root{ --bg:#F5EFE3; --text:#261E2C; --muted:rgba(38,30,44,0.72); --faint:rgba(38,30,44,0.16); --accent:#86560A; color-scheme:light; }
+}
+*{ box-sizing:border-box; }
+body{ margin:0; background:var(--bg); color:var(--text); font-family:'Lora', Georgia, serif; line-height:1.6; }
+.page{ max-width:680px; margin:0 auto; padding:20px 20px 48px; }
+a{ color:inherit; }
+.brand{ display:inline-block; margin-bottom:18px; font-family:'Fraunces', serif; font-weight:700; font-size:22px; text-decoration:none; color:var(--accent); }
+.pic{ display:block; width:100%; height:auto; border-radius:16px; background:#0D0B12; }
+.when{ margin:18px 0 4px; font-family:'IBM Plex Mono', monospace; font-weight:500; font-size:13px; letter-spacing:0.04em; color:var(--c); }
+h1{ margin:0 0 12px; font-family:'Fraunces', serif; font-weight:700; font-size:clamp(28px, 7vw, 40px); line-height:1.15; }
+.text{ margin:0 0 14px; font-size:19px; }
+.themes, .src, .intro{ margin:0 0 8px; font-size:15px; color:var(--muted); }
+.go{
+  display:inline-block; margin-top:14px; padding:13px 22px; border-radius:28px; text-decoration:none;
+  font-family:'IBM Plex Mono', monospace; font-weight:500; font-size:15px; color:#14111A;
+  background:linear-gradient(90deg, #F4CC7E, #E2716A);
+}
+.more{ display:grid; gap:10px; margin-top:36px; padding-top:20px; border-top:1px solid var(--faint); }
+.hop{ display:block; padding:12px 14px; border:1px solid var(--faint); border-radius:14px; text-decoration:none; }
+.hop-k{ display:block; font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--muted); }
+.hop-t{ font-family:'Fraunces', serif; font-weight:600; font-size:17px; }
+.all{ font-family:'IBM Plex Mono', monospace; font-size:14px; color:var(--accent); }
+.archive h1{ margin-top:4px; }
+.archive h2{ margin:28px 0 6px; font-family:'Fraunces', serif; font-size:24px; color:var(--c); }
+.archive ul{ list-style:none; margin:0; padding:0; }
+.archive li a{ display:block; padding:6px 0; text-decoration:none; border-bottom:1px solid var(--faint); }
+.archive .y{ display:inline-block; min-width:120px; font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:var(--c); }
+/* in tema chiaro i colori delle epoche si scuriscono, per leggerli sulla carta */
+@media (prefers-color-scheme: light){
+  .when, .archive h2, .archive .y{ color:color-mix(in srgb, var(--c) 42%, #2A1A10); }
+}
