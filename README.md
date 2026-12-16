@@ -106,7 +106,7 @@ Il primo riscrive pagine, archivio e sitemap (la data in sitemap cambia solo per
 L'app è pubblicata su `https://pepps256.github.io/mia-pwa/`. Google la mostra nei risultati solo dopo averla indicizzata, e per un sito nuovo può volerci da qualche giorno a qualche settimana. Per accelerare:
 
 1. Apri la [Google Search Console](https://search.google.com/search-console), «Aggiungi proprietà», scegli **Prefisso URL** e scrivi `https://pepps256.github.io/mia-pwa/`.
-2. Verifica che il sito è tuo con il metodo **Tag HTML**: Google dà una riga `<meta name="google-site-verification" content="…">` da mettere nella `<head>` di `index.html`, accanto agli altri meta. Dopo la pubblicazione su main, torna nella Console e premi «Verifica». (Il metodo «File HTML» funziona allo stesso modo: il file va nella cartella dell'app.)
+2. Verifica che il sito è tuo con il metodo **Tag HTML**: Google dà una riga `<meta name="google-site-verification" content="…">` da mettere nella `<head>` di `index.html`, accanto agli altri meta. Dopo la pubblicazione su main, torna nella Console e premi «Verifica». Il tag è già in `index.html`: va lasciato anche dopo la verifica, perché Google lo ricontrolla. (Il metodo «File HTML» funziona allo stesso modo: il file va nella cartella dell'app.)
 3. Nella Console, alla voce **Sitemap**, invia `sitemap.xml`. Poi, in «Controllo URL», incolla l'indirizzo dell'app e chiedi l'indicizzazione.
 
 Cosa c'è già nell'app:
