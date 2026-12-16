@@ -27,6 +27,9 @@ jobs:
 
       - name: Installa Playwright
         run: |
+          # la sorgente apt di Microsoft sull'immagine di GitHub a volte non è firmata e
+          # fa fallire l'installazione delle librerie del browser: non serve, la si toglie
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.* /etc/apt/sources.list.d/*microsoft*
           npm ci
           npx playwright install --with-deps chromium
 
