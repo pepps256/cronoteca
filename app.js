@@ -1865,6 +1865,90 @@ document.querySelector('.theme-pick').addEventListener('change', (e) => {
 });
 applyTheme();
 
+// ---------- promemoria quotidiano ----------
+// Niente server, quindi niente notifiche push: dove c'è (app installata, Chrome su Android) si
+// chiede al browser una sincronizzazione periodica, e il service worker mostra la curiosità
+// del giorno. Altrove si può mettere un evento che si ripete ogni giorno nel calendario.
+const REMINDER_KEY = 'cronoteca-reminder';
+const REMINDER_TAG = 'cronoteca-oggi';
+const reminderToggle = document.getElementById('reminderToggle');
+const reminderNote = document.getElementById('reminderNote');
+function reminderSupported(){
+  return 'serviceWorker' in navigator && 'Notification' in window &&
+    typeof ServiceWorkerRegistration !== 'undefined' && 'periodicSync' in ServiceWorkerRegistration.prototype;
+}
+function reminderOn(){
+  try { return localStorage.getItem(REMINDER_KEY) === '1'; } catch (e) { return false; }
+}
+function setReminderNote(text){ reminderNote.textContent = text; }
+function renderReminder(){
+  const ok = reminderSupported();
+  reminderToggle.disabled = !ok;
+  reminderToggle.checked = ok && reminderOn() && Notification.permission === 'granted';
+  setReminderNote(!ok
+    ? 'Su questo telefono o browser l\'app non può mandare notifiche da sola: funziona solo con l\'app installata, con Chrome su Android. Puoi però mettere il promemoria nel calendario.'
+    : reminderToggle.checked
+      ? 'Acceso. È il telefono a decidere l\'ora, di solito una volta al giorno quando è in carica o connesso; se usi poco l\'app può saltare qualche giorno.'
+      : 'Funziona con l\'app installata sulla schermata Home. L\'ora la sceglie il telefono, non è precisa.');
+}
+async function enableReminder(){
+  if (await Notification.requestPermission() !== 'granted'){
+    showToast('Senza il permesso per le notifiche il promemoria non può arrivare');
+    return false;
+  }
+  const reg = await navigator.serviceWorker.ready;
+  let allowed = true;
+  try {
+    const st = await navigator.permissions.query({ name: 'periodic-background-sync' });
+    allowed = st.state === 'granted';
+  } catch (e) {}
+  if (!allowed){
+    showToast('Prima installa l\'app sulla schermata Home, poi riaccendi il promemoria');
+    return false;
+  }
+  try { await reg.periodicSync.register(REMINDER_TAG, { minInterval: 24 * 60 * 60 * 1000 }); }
+  catch (e) { showToast('Il telefono non ha accettato il promemoria'); return false; }
+  try { localStorage.setItem(REMINDER_KEY, '1'); } catch (e) {}
+  // un assaggio subito, così si vede com'è
+  if (reg.active) reg.active.postMessage('promemoria-prova');
+  return true;
+}
+async function disableReminder(){
+  try { localStorage.removeItem(REMINDER_KEY); } catch (e) {}
+  try { const reg = await navigator.serviceWorker.ready; await reg.periodicSync.unregister(REMINDER_TAG); } catch (e) {}
+}
+reminderToggle.addEventListener('change', async () => {
+  reminderToggle.disabled = true;
+  if (reminderToggle.checked){ if (!(await enableReminder())) disableReminder(); }
+  else await disableReminder();
+  renderReminder();
+});
+// un evento del calendario che si ripete ogni giorno alle 9, con il link all'app
+function reminderIcs(){
+  const d = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const day = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const url = (typeof SITE_URL === 'string' && SITE_URL) || location.origin + location.pathname;
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cronoteca//Promemoria//IT', 'BEGIN:VEVENT',
+    `UID:cronoteca-promemoria-${day}@cronoteca`, `DTSTAMP:${day}T080000Z`,
+    `DTSTART:${day}T090000`, `DTEND:${day}T091000`, 'RRULE:FREQ=DAILY',
+    'SUMMARY:Cronoteca: la curiosità di oggi', `DESCRIPTION:Che cosa è successo in un giorno come oggi? ${url}`, `URL:${url}`,
+    'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Cronoteca', 'TRIGGER:PT0M', 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+document.getElementById('reminderCal').addEventListener('click', () => {
+  const blob = new Blob([reminderIcs()], { type: 'text/calendar' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cronoteca-promemoria.ics';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  showToast('Apri il file scaricato per aggiungere il promemoria al calendario');
+});
+renderReminder();
+
 const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 (function buildTimeline(){
