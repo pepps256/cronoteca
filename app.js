@@ -519,9 +519,9 @@ function sceneSvg(fact, opts = {}){
   const uid = 's' + (++sceneCounter);
   const accent = ERA_COLORS[fact.era] || C.red;
   const pl = fact.place && Number.isFinite(fact.place.lat) && Number.isFinite(fact.place.lon) ? fact.place : null;
-  // senza luogo: un planisfero; col luogo: una carta regionale larga circa 36 gradi
+  // senza luogo: un planisfero; col luogo: una carta regionale larga circa 44 gradi
   const lat0 = pl ? pl.lat : 28, lon0 = pl ? pl.lon : 15;
-  const span = pl ? 36 : 150;
+  const span = pl ? 44 : 150;
   const k = 400 / span, ky = k / Math.cos(Math.min(70, Math.abs(lat0)) * Math.PI / 180) * 0.82;
   const [px, py] = pl ? SCENE_PIN : [200, 230];
   const wx = lon0 + 180, wy = 90 - lat0;
@@ -569,12 +569,12 @@ function sceneSvg(fact, opts = {}){
   }
   let near = '';
   if (name){
-    const tw = Math.min(360, name.length * 6.6 + 24), lx = Math.min(390 - tw, Math.max(10, px - tw / 2)), ly = pl ? py + 28 : 64;
+    const tw = Math.min(360, name.length * 5.9 + 22), lx = Math.min(390 - tw, Math.max(10, px - tw / 2)), ly = pl ? py + 28 : 64;
     near += `<path d="M${f1(lx)} ${ly}h${f1(tw)}l-6 10l6 10h${f1(-tw)}l6 -10Z" fill="${C.label}" stroke="${C.ink}" stroke-width="1"/>`;
-    near += `<text aria-hidden="true" x="${f1(lx + tw / 2)}" y="${ly + 14}" text-anchor="middle" font-family="Lora, Georgia, serif" font-style="italic" font-weight="500" font-size="11.5" fill="${C.ink}">${escapeHtml(name)}</text>`;
+    near += `<text aria-hidden="true" x="${f1(lx + tw / 2)}" y="${ly + 14}" text-anchor="middle" font-family="Lora, Georgia, serif" font-style="italic" font-weight="500" font-size="10.5" fill="${C.ink}">${escapeHtml(name)}</text>`;
   }
   // rosa dei venti
-  near += `<g transform="translate(${f1(rx)} ${f1(ry)}) scale(0.72)"><circle r="30" fill="${C.sea}" stroke="${C.ink}" stroke-width="1"/><circle r="24" fill="none" stroke="${C.ink}" stroke-width="0.6"/>`;
+  near += `<g transform="translate(${f1(rx)} ${f1(ry)}) scale(0.6)"><circle r="30" fill="${C.sea}" stroke="${C.ink}" stroke-width="1"/><circle r="24" fill="none" stroke="${C.ink}" stroke-width="0.6"/>`;
   for (let i = 0; i < 8; i++){
     const L = i % 2 ? 20 : 34, w = i % 2 ? 4 : 6;
     near += `<path d="M0 ${-L}L${w} 0L0 0Z" fill="${C.ink}" transform="rotate(${i * 45})"/><path d="M0 ${-L}L${-w} 0L0 0Z" fill="${i % 2 ? C.sea : C.red}" stroke="${C.ink}" stroke-width="0.6" transform="rotate(${i * 45})"/>`;
@@ -583,7 +583,7 @@ function sceneSvg(fact, opts = {}){
   near += '</g>';
   // una navicella dalla parte opposta della rosa
   const sx = rx > 200 ? 60 + rnd() * 50 : 290 + rnd() * 50, sy = 120 + rnd() * 40;
-  near += `<g class="bob"><g transform="translate(${f1(sx)} ${f1(sy)}) scale(0.75)" fill="${C.ink}" opacity="0.8"><path d="M-16 0h32l-6 8h-20z"/><path d="M0 0v-24" stroke="${C.ink}" stroke-width="1.5"/><path d="M-12 -22q12 4 24 0l-2 18q-10 3 -20 0z" fill="${C.label}" stroke="${C.ink}" stroke-width="1"/></g></g>`;
+  near += `<g class="bob"><g transform="translate(${f1(sx)} ${f1(sy)}) scale(0.62)" fill="${C.ink}" opacity="0.8"><path d="M-16 0h32l-6 8h-20z"/><path d="M0 0v-24" stroke="${C.ink}" stroke-width="1.5"/><path d="M-12 -22q12 4 24 0l-2 18q-10 3 -20 0z" fill="${C.label}" stroke="${C.ink}" stroke-width="1"/></g></g>`;
 
   return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-theme="${mode}" data-land="${land ? 1 : 0}">
 <defs>${defs}<radialGradient id="${uid}v" cx="0.5" cy="0.35" r="0.75"><stop offset="0.55" stop-color="${C.edge}" stop-opacity="0"/><stop offset="1" stop-color="${C.edge}" stop-opacity="${mode === 'light' ? 0.35 : 0.55}"/></radialGradient></defs>
