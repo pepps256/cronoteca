@@ -2,5 +2,7 @@
   "label": "La curiosità di oggi",
   "title": "Cronoteca",
   "text": "Curiosità storiche illustrate: ogni scheda è un viaggio nel tempo.",
-  "id": ""
+  "id": "",
+  "openLabel": "Apri in Cronoteca",
+  "moreLabel": "Un'altra"
 }

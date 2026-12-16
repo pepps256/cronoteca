@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
     (request.headers.get('accept') || '').includes('text/html');
   const isData = url.pathname.endsWith('.json') && !url.pathname.endsWith('manifest.json');
   // stile e codice dell'app vanno sempre insieme alla pagina: mai una pagina nuova con il codice vecchio
-  const isCode = /\/(app\.js|style\.css|firebase-config\.js|cloud\.js)$/.test(url.pathname);
+  const isCode = /\/(app\.js|style\.css|firebase-config\.js|cloud\.js|i18n\/en\.js)$/.test(url.pathname);
 
   if (isPage || isData || isCode){
     // network-first per l'HTML, il suo CSS e JS e per facts.json: se c'è rete arrivano sempre l'ultima
@@ -98,12 +98,25 @@ self.addEventListener('fetch', (event) => {
 // l'app installata (Chrome su Android). È il browser a decidere quando svegliare l'app, di
 // solito una volta al giorno al massimo; qui si evita comunque di avvisare due volte nello stesso giorno.
 function pad2(n){ return String(n).padStart(2, '0'); }
-async function reminderFacts(){
+// la lingua scelta nell'app (l'app la scrive in STATE_CACHE a ogni avvio): promemoria e widget la seguono
+async function appLang(){
   try {
-    const r = await fetch('./facts.json');
+    const saved = await (await caches.open(STATE_CACHE)).match('./lingua');
+    if (saved && (await saved.text()) === 'en') return 'en';
+  } catch (e) {}
+  return 'it';
+}
+const SW_TEXT = {
+  it: { today: (y) => `Accadde oggi, nel ${y}`, daily: 'La curiosità di oggi', open: 'Apri in Cronoteca', more: "Un'altra" },
+  en: { today: (y) => `On this day, in ${y}`, daily: "Today's curiosity", open: 'Open in Cronoteca', more: 'Another one' },
+};
+async function reminderFacts(lang){
+  const file = lang === 'en' ? './facts.en.json' : './facts.json';
+  try {
+    const r = await fetch(file);
     if (r.ok) return await r.json();
   } catch (e) {}
-  const cached = await caches.match('./facts.json', { ignoreSearch: true });
+  const cached = await caches.match(file, { ignoreSearch: true });
   return cached ? cached.json() : [];
 }
 // La curiosità del giorno: una di quelle accadute oggi (giorno e mese), se ce ne sono, altrimenti
@@ -122,14 +135,16 @@ async function dailyReminder(force){
   const state = await caches.open(STATE_CACHE);
   const last = await state.match('./promemoria');
   if (!force && last && (await last.text()) === key) return;
-  const facts = (await reminderFacts()).filter((f) => f && f.id && f.title);
+  const lang = await appLang();
+  const t = SW_TEXT[lang];
+  const facts = (await reminderFacts(lang)).filter((f) => f && f.id && f.title);
   if (!facts.length) return;
   const { fact, today } = factOfDay(facts, now, 0);
-  await self.registration.showNotification(today ? `Accadde oggi, nel ${fact.year}` : 'La curiosità di oggi', {
+  await self.registration.showNotification(today ? t.today(fact.year) : t.daily, {
     body: fact.title,
     icon: './icons/icon-192.png',
     tag: REMINDER_TAG,
-    lang: 'it',
+    lang,
     data: { url: './?scheda=' + encodeURIComponent(fact.id) },
   });
   await state.put('./promemoria', new Response(key));
@@ -180,11 +195,15 @@ async function renderWidget(next){
   if (!self.widgets) return;
   const widget = await self.widgets.getByTag(WIDGET_TAG);
   if (!widget) return;
-  const facts = (await reminderFacts()).filter((f) => f && f.id && f.title);
+  const lang = await appLang();
+  const t = SW_TEXT[lang];
+  const facts = (await reminderFacts(lang)).filter((f) => f && f.id && f.title);
   if (!facts.length) return;
   const { fact, today } = factOfDay(facts, new Date(), await widgetShift(next));
   const data = {
-    label: today ? `Accadde oggi, nel ${fact.year}` : `La curiosità di oggi · ${fact.year}`,
+    label: today ? t.today(fact.year) : `${t.daily} · ${fact.year}`,
+    openLabel: t.open,
+    moreLabel: t.more,
     title: fact.title,
     text: clip(fact.text, 260),
     id: fact.id,
@@ -216,7 +235,7 @@ self.addEventListener('widgetclick', (event) => {
   }
   if (event.action === 'apri'){
     event.waitUntil((async () => {
-      const facts = (await reminderFacts()).filter((f) => f && f.id && f.title);
+      const facts = (await reminderFacts(await appLang())).filter((f) => f && f.id && f.title);
       const shift = await widgetShift(false);
       const fact = facts.length ? factOfDay(facts, new Date(), shift).fact : null;
       const url = new URL(fact ? './?scheda=' + encodeURIComponent(fact.id) : './', self.registration.scope).href;

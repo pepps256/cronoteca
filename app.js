@@ -1,3 +1,24 @@
+// ---------- lingua ----------
+// La lingua la sceglie la testa di index.html (Impostazioni > Lingua, oppure quella del browser).
+// In inglese i18n/en.js arriva prima di questo file: traduce le scritte della pagina man mano che
+// compaiono, e tr() traduce quelle che non finiscono nella pagina (condivisioni, voce, avvisi).
+// Le curiosità tradotte stanno in facts.en.json (vedi scripts/make_facts_en.py).
+const LANG = document.documentElement.lang === 'en' && window.I18N ? 'en' : 'it';
+const EN = LANG === 'en';
+const LOCALE = EN ? 'en-GB' : 'it-IT';
+const LANG_KEY = 'cronoteca-lang';
+function tr(s){ return EN ? window.I18N.tr(s) : s; }
+// traduce sul posto i valori di una tabella di scritte (epoche, temi, percorsi…)
+function localizeTable(obj, fields){
+  if (!EN) return obj;
+  for (const k of Object.keys(obj)){
+    const v = obj[k];
+    if (typeof v === 'string') obj[k] = tr(v);
+    else if (v && typeof v === 'object' && fields) fields.forEach(f => { if (typeof v[f] === 'string') v[f] = tr(v[f]); });
+  }
+  return obj;
+}
+
 // stato dell'account (vedi «account» più avanti): in cima perché i salvataggi lo usano subito
 const CLOUD_CONFIG = (window.CRONOTECA_FIREBASE && typeof window.CRONOTECA_FIREBASE === 'object' && window.CRONOTECA_FIREBASE.apiKey) ? window.CRONOTECA_FIREBASE : null;
 // l'accesso con Google si accende con window.CRONOTECA_GOOGLE = true in firebase-config.js
@@ -25,6 +46,7 @@ const ERA_LABELS = {
   moderna: 'Età moderna',
   contemporanea: 'Età contemporanea'
 };
+localizeTable(ERA_LABELS);
 // Temi: una curiosità può averne più di uno (campo "themes" in facts.json).
 // Tenere allineato con THEMES in scripts/check_facts.py.
 const THEME_LABELS = {
@@ -40,12 +62,14 @@ const THEME_LABELS = {
   vita: 'Vita quotidiana',
   miti: 'Miti e leggende'
 };
+localizeTable(THEME_LABELS);
 // nome breve per le etichette sulle schede
 const THEME_SHORT = {
   scienza: 'scienza', tecnologia: 'invenzioni', arte: 'arte', cibo: 'cibo', guerre: 'guerre',
   politica: 'politica', religione: 'religione', esplorazioni: 'viaggi', economia: 'economia',
   vita: 'vita quotidiana', miti: 'miti'
 };
+localizeTable(THEME_SHORT);
 // staggered tab offsets per era, to mimic a real hanging-folder drawer
 const ERA_TABTOP = {
   antichita: 40,
@@ -63,13 +87,14 @@ const ERA_TABTOP = {
 // Per una curiosità nuova usa il primo numero libero: lo trovi scrivendo NEXT_FACT_ID
 // nella console del browser. Non riusare mai l'id di una voce cancellata, altrimenti
 // chi l'aveva salvata si ritroverebbe un'altra curiosità tra i preferiti.
-const FACTS_URL = 'facts.json';
+const FACTS_URL = EN ? 'facts.en.json' : 'facts.json';
 
 // Il campo facoltativo "wiki" è il titolo della voce di Wikipedia in italiano da cui
 // approfondire. Il link passa dalla ricerca di Wikipedia con "go": se esiste una voce
 // con esattamente quel titolo si apre direttamente, altrimenti compaiono i risultati
 // della ricerca invece di una pagina inesistente.
 function wikiUrl(title){
+  if (EN) return 'https://en.wikipedia.org/w/index.php?search=' + encodeURIComponent(title) + '&title=Special%3ASearch&go=Go';
   return 'https://it.wikipedia.org/w/index.php?search=' + encodeURIComponent(title) +
     '&title=Speciale%3ARicerca&go=Vai';
 }
@@ -81,13 +106,14 @@ function wikiLinkHtml(fact){
 }
 // la fonte in parole, per il testo e l'immagine da condividere
 function sourceLine(fact){
-  if (fact.source === 'wikipedia') return 'Fonte: Wikipedia, CC BY-SA';
+  if (fact.source === 'wikipedia') return (EN ? 'Source' : 'Fonte') + ': Wikipedia, CC BY-SA';
+  if (EN) return fact.wiki ? `Source: Wikipedia, “${fact.wiki}”` : '';
   return fact.wiki ? `Fonte: Wikipedia, «${fact.wiki}»` : '';
 }
 
 async function loadSeedFacts(){
   // la prima volta la richiesta è già partita dalla testa di index.html; per «riprova» se ne fa una nuova
-  const early = window.__factsRequest;
+  const early = window.__factsLang === LANG ? window.__factsRequest : null;
   window.__factsRequest = null;
   let res = early ? await early.catch(() => null) : null;
   if (!res || !res.ok) res = await fetch(FACTS_URL, { cache: 'no-cache' });
@@ -228,7 +254,7 @@ function resetRead(){
 // Estende l'archivio con eventi storici reali presi dall'API pubblica di Wikipedia
 // (licenza CC BY-SA). Se non è raggiungibile (offline, file aperto localmente, ecc.)
 // l'app continua a funzionare solo con le curiosità locali qui sopra.
-const WIKI_BASE = 'https://it.wikipedia.org/api/rest_v1/feed/onthisday/all/';
+const WIKI_BASE = 'https://' + LANG + '.wikipedia.org/api/rest_v1/feed/onthisday/all/';
 const TODAY = (() => { const d = new Date(); return { month: d.getMonth() + 1, day: d.getDate(), date: d }; })();
 let wikiEnabled = true;
 let wikiFetchInFlight = false;
@@ -256,7 +282,7 @@ function mapYearToEra(year){
   return 'contemporanea';
 }
 function formatWikiYear(year){
-  return year < 0 ? `${Math.abs(year)} a.C.` : String(year);
+  return formatYearNum(year);
 }
 
 async function fetchWikiDay(month, day){
@@ -383,7 +409,9 @@ const NOW_YEAR = new Date().getFullYear();
 const ERA_MID_YEAR = { antichita: -500, medioevo: 1000, rinascimento: 1500, moderna: 1700, contemporanea: 1950 };
 const NAMED_YEARS = {
   'antico egitto': -2000, 'età repubblicana': -250, 'medioevo': 1000,
-  'seconda guerra mondiale': 1942, 'prima guerra mondiale': 1916, 'guerra fredda': 1965
+  'seconda guerra mondiale': 1942, 'prima guerra mondiale': 1916, 'guerra fredda': 1965,
+  'ancient egypt': -2000, 'roman republic': -250, 'middle ages': 1000,
+  'world war ii': 1942, 'world war i': 1916, 'cold war': 1965
 };
 const ROMAN_VAL = { I: 1, V: 5, X: 10, L: 50, C: 100, M: 1000 };
 function romanToInt(s){
@@ -396,14 +424,22 @@ function romanToInt(s){
 }
 function yearSpan(year){
   const str = String(year || '');
-  const sign = /a\.\s?C/.test(str) ? -1 : 1;
-  const clean = str.replace(/\b[ad]\.\s?C\.?/g, ' ');
+  const sign = /a\.\s?C|\bBC\b/.test(str) ? -1 : 1;
+  const clean = str.replace(/\b[ad]\.\s?C\.?|\b(?:BC|AD)\b/g, ' ');
   const vals = [];
   const centuries = clean.match(/\b[IVXLC]+\b/g);
+  // in inglese i secoli sono ordinali: «16th century», «3rd millennium BC»
+  const ordinals = clean.match(/\b\d{1,2}(?=st|nd|rd|th)/g);
   if (centuries && /sec|millennio/.test(str)){
     const mult = /millennio/.test(str) ? 1000 : 100;
     for (const r of centuries){
       const c = romanToInt(r);
+      vals.push(sign * ((c - 1) * mult + 1), sign * c * mult);
+    }
+  } else if (ordinals && /century|millennium/.test(str)){
+    const mult = /millennium/.test(str) ? 1000 : 100;
+    for (const r of ordinals){
+      const c = Number(r);
       vals.push(sign * ((c - 1) * mult + 1), sign * c * mult);
     }
   } else {
@@ -419,7 +455,12 @@ function factYear(fact){
   if (y === 0) y = 1; // l'anno zero non esiste
   return y;
 }
-function formatYearNum(y){ return y < 0 ? `${-y} a.C.` : String(y); }
+function formatYearNum(y){ return y < 0 ? `${-y} ${EN ? 'BC' : 'a.C.'}` : String(y); }
+// 1st, 2nd, 3rd, 4th… per i secoli in inglese
+function ordinalEn(n){
+  const t = n % 100;
+  return n + (t >= 11 && t <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+}
 
 // ---------- scene d'epoca ----------
 // Ogni curiosità ha la sua illustrazione, disegnata qui in SVG: l'ambientazione dipende
@@ -944,7 +985,7 @@ function observeScene(box){
 }
 
 // "07-14" -> "14 luglio"
-const DAY_FORMAT = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long' });
+const DAY_FORMAT = new Intl.DateTimeFormat(LOCALE, { day: 'numeric', month: 'long' });
 function dayLabel(day){
   const [m, d] = day.split('-').map(Number);
   return DAY_FORMAT.format(new Date(2000, m - 1, d));
@@ -1762,11 +1803,12 @@ async function drawFactImage(fact){
   ctx.beginPath(); ctx.moveTo(left, footerTop + 30); ctx.lineTo(left + innerW, footerTop + 30); ctx.stroke();
   ctx.font = '400 24px "IBM Plex Mono", monospace';
   ctx.fillStyle = 'rgba(244,236,221,0.6)';
-  let foot = sourceLine(fact) || 'Un viaggio nel tempo con Cronoteca';
+  let foot = sourceLine(fact) || tr('Un viaggio nel tempo con Cronoteca');
+  const close = EN ? '…”' : '…»';
   const footMax = innerW - 200; // spazio per CRONOTECA a destra
   if (ctx.measureText(foot).width > footMax){
-    while (foot.length > 10 && ctx.measureText(foot + '…»').width > footMax) foot = foot.slice(0, -1);
-    foot = foot.replace(/\s+$/, '') + (fact.wiki && fact.source !== 'wikipedia' ? '…»' : '…');
+    while (foot.length > 10 && ctx.measureText(foot + close).width > footMax) foot = foot.slice(0, -1);
+    foot = foot.replace(/\s+$/, '') + (fact.wiki && fact.source !== 'wikipedia' ? close : '…');
   }
   ctx.fillText(foot, left, footerTop + 80);
   ctx.textAlign = 'right';
@@ -1898,7 +1940,7 @@ function shareFact(id){
   // il link solo se l'app è aperta direttamente da un indirizzo web (non da file né dentro un riquadro):
   // porta proprio a questa scheda, che chi lo apre trova in cima al feed
   if (/^https?:$/.test(location.protocol) && window.top === window) data.url = factUrl(fact.id);
-  const fullText = data.url ? `${text}\n\nDa Cronoteca: ${data.url}` : text;
+  const fullText = data.url ? `${text}\n\n${EN ? 'From Cronoteca' : 'Da Cronoteca'}: ${data.url}` : text;
 
   if (typeof navigator.share === 'function' && (!navigator.canShare || navigator.canShare(data))){
     navigator.share(data).catch((err) => {
@@ -1945,7 +1987,7 @@ let glossary = null;      // { re, byForm }
 let glossaryLoading = null;
 function loadGlossary(){
   if (glossary || glossaryLoading) return glossaryLoading;
-  glossaryLoading = fetch('glossary.json').then(r => (r.ok ? r.json() : [])).then(list => {
+  glossaryLoading = fetch(EN ? 'glossary.en.json' : 'glossary.json').then(r => (r.ok ? r.json() : [])).then(list => {
     const byForm = new Map();
     list.forEach((entry, i) => (entry.f || []).forEach(form => byForm.set(form.toLowerCase(), i)));
     const forms = [...byForm.keys()].sort((a, b) => b.length - a.length).map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -2037,10 +2079,11 @@ const ERA_INTROS = {
   moderna: 'Navigatori, scienziati e rivoluzioni: il mondo si allarga, si misura e cambia le sue regole.',
   contemporanea: 'Fabbriche, ferrovie, radio e schermi: il tempo accelera e la storia arriva fino a noi.'
 };
+localizeTable(ERA_INTROS);
 // linea del tempo: scala logaritmica sugli anni trascorsi, così il Novecento non è schiacciato
 const TL_START = -3500;
 const TL_SEGMENTS = [[-3500, 476, 'antichita'], [476, 1400, 'medioevo'], [1400, 1600, 'rinascimento'], [1600, 1850, 'moderna'], [1850, NOW_YEAR, 'contemporanea']];
-const TL_TICKS = [[-3000, '3000 a.C.'], [1000, '1000'], [1500, '1500'], [1900, '1900'], [NOW_YEAR, 'oggi']];
+const TL_TICKS = [[-3000, EN ? '3000 BC' : '3000 a.C.'], [1000, '1000'], [1500, '1500'], [1900, '1900'], [NOW_YEAR, EN ? 'today' : 'oggi']];
 function timelinePos(year){
   const span = Math.log10(1 + (NOW_YEAR - TL_START) / 10);
   const ago = Math.max(0, NOW_YEAR - Math.max(TL_START, Math.min(NOW_YEAR, year)));
@@ -2084,7 +2127,8 @@ function setVoicePrefs(prefs){
   try { localStorage.setItem(VOICE_KEY, JSON.stringify(prefs)); } catch (e) {}
 }
 function italianVoices(){
-  return (window.speechSynthesis.getVoices() || []).filter(v => /^it(-|_|$)/i.test(v.lang));
+  const re = EN ? /^en(-|_|$)/i : /^it(-|_|$)/i;
+  return (window.speechSynthesis.getVoices() || []).filter(v => re.test(v.lang));
 }
 function italianVoice(){
   const voices = italianVoices();
@@ -2116,7 +2160,7 @@ function stopSpeaking(){
 }
 function utterance(text){
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'it-IT';
+  u.lang = EN ? 'en-GB' : 'it-IT';
   const voice = italianVoice();
   if (voice) u.voice = voice;
   u.rate = 0.98 * voicePrefs().rate;
@@ -2253,6 +2297,16 @@ readableFont.addEventListener('change', () => {
 });
 applyReading();
 
+// Lingua: si ricarica la pagina, così interfaccia e curiosità cambiano insieme
+document.querySelectorAll('.lang-pick input').forEach(r => { r.checked = r.value === LANG; });
+document.querySelector('.lang-pick').addEventListener('change', (e) => {
+  if (e.target.value === LANG) return;
+  try { localStorage.setItem(LANG_KEY, e.target.value); } catch (err) {}
+  const url = new URL(location.href);
+  url.searchParams.delete('lang');
+  location.replace(url.toString());
+});
+
 const voiceSec = document.getElementById('voiceSec');
 const voicePick = document.getElementById('voicePick');
 const ratePick = document.getElementById('ratePick');
@@ -2270,7 +2324,7 @@ function fillVoiceSettings(){
   voices.forEach(v => {
     const o = document.createElement('option');
     o.value = v.name;
-    o.textContent = v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*\)$/, '').replace(/\s+-\s+Italian.*$/i, '') + (v.localService ? '' : ' (in rete)');
+    o.textContent = v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*\)$/, '').replace(/\s+-\s+(Italian|English).*$/i, '') + (v.localService ? '' : ' (in rete)');
     voicePick.appendChild(o);
   });
   if (current) voicePick.value = current.name;
@@ -2290,7 +2344,7 @@ if (TTS){
   });
   document.getElementById('voiceTry').addEventListener('click', () => {
     stopSpeaking();
-    window.speechSynthesis.speak(utterance('Benvenuto nel 1773: il tè finisce in mare, nel porto di Boston.'));
+    window.speechSynthesis.speak(utterance(tr('Benvenuto nel 1773: il tè finisce in mare, nel porto di Boston.')));
   });
 }
 
@@ -2361,7 +2415,8 @@ function reminderIcs(){
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cronoteca//Promemoria//IT', 'BEGIN:VEVENT',
     `UID:cronoteca-promemoria-${day}@cronoteca`, `DTSTAMP:${day}T080000Z`,
     `DTSTART:${day}T090000`, `DTEND:${day}T091000`, 'RRULE:FREQ=DAILY',
-    'SUMMARY:Cronoteca: la curiosità di oggi', `DESCRIPTION:Che cosa è successo in un giorno come oggi? ${url}`, `URL:${url}`,
+    EN ? 'SUMMARY:Cronoteca: today\'s curiosity' : 'SUMMARY:Cronoteca: la curiosità di oggi',
+    EN ? `DESCRIPTION:What happened on a day like today? ${url}` : `DESCRIPTION:Che cosa è successo in un giorno come oggi? ${url}`, `URL:${url}`,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Cronoteca', 'TRIGGER:PT0M', 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
@@ -2402,7 +2457,7 @@ function storyChunks(text){
   const sentences = [];
   for (const part of parts){
     // "44 a.C. Cesare…": dopo a.C./d.C. o un'iniziale non finisce la frase
-    if (sentences.length && /(\b[ad]\.\s?C\.|\b[A-Z]\.)$/.test(sentences[sentences.length - 1])) sentences[sentences.length - 1] += ' ' + part;
+    if (sentences.length && /(\b[ad]\.\s?C\.|\b[A-Z]\.|\b(?:c|St|Mr|Mrs|Dr|ca)\.)$/.test(sentences[sentences.length - 1])) sentences[sentences.length - 1] += ' ' + part;
     else sentences.push(part);
   }
   const chunks = [];
@@ -2426,14 +2481,20 @@ function yearsBetween(from, to){
   return d;
 }
 // una data è precisa se è un anno solo ("1912", "44 a.C."), non un secolo o un intervallo
-function isPreciseYear(fact){ return /^\d{1,4}( a\.C\.)?$/.test(String(fact.year).trim()); }
+function isPreciseYear(fact){ return /^\d{1,4}( a\.C\.| BC)?$/.test(String(fact.year).trim()); }
 function deltaLabel(fromFact, toFact){
   const d = yearsBetween(factYear(fromFact), factYear(toFact));
   const n = Math.abs(d);
   const precise = isPreciseYear(fromFact) && isPreciseYear(toFact);
+  if (EN){
+    if (precise && d === 0) return 'same year';
+    if (!precise && n <= 30) return 'same period';
+    const years = n === 1 ? 'one year' : (precise ? '' : 'about ') + n.toLocaleString(LOCALE) + ' years';
+    return `${years} ${d < 0 ? 'earlier' : 'later'}`;
+  }
   if (precise && d === 0) return 'stesso anno';
   if (!precise && n <= 30) return 'stesso periodo';
-  const amount = n === 1 ? 'un anno' : (precise ? '' : 'circa ') + n.toLocaleString('it-IT') + ' anni';
+  const amount = n === 1 ? 'un anno' : (precise ? '' : 'circa ') + n.toLocaleString(LOCALE) + ' anni';
   return `${amount} ${d < 0 ? 'prima' : 'dopo'}`;
 }
 
@@ -2482,7 +2543,7 @@ function hopHtml(f, from, label){
   const color = ERA_COLORS[f.era] || '#E9B95B';
   label = label || String(f.year);
   let delta = deltaLabel(from, f);
-  if (/circa/.test(label)) delta = delta.replace(/^circa /, '');
+  if (/circa|^c\. /.test(label)) delta = delta.replace(/^(circa|about) /, '');
   return `<li><button type="button" class="j-hop" data-hop="${f.id}" style="--hop-c:${color}">
     <span class="j-hop-thumb">${sceneSvg(f)}</span>
     <span class="j-hop-body"><span class="j-hop-meta">${escapeHtml(label)} · ${escapeHtml(delta)}</span>
@@ -2492,7 +2553,7 @@ function hopHtml(f, from, label){
 }
 
 function yearHtml(y){
-  return y < 0 ? `${-y}<small>a.C.</small>` : String(y);
+  return y < 0 ? `${-y}<small>${EN ? 'BC' : 'a.C.'}</small>` : String(y);
 }
 
 function setCamera(index){
@@ -3197,6 +3258,7 @@ const PATHS = [
   { id: 'soldi', title: 'Soldi, banche e borse', desc: 'Tavolette per fare i conti, prime monete, banconote cinesi, fiorini, azioni e bolle: la storia del denaro.',
     ids: ['f-206', 'f-252', 'f-275', 'f-557', 'f-316', 'f-589', 'f-79', 'f-185'] }
 ];
+localizeTable(PATHS, ['title', 'desc']);
 function findPath(id){ return PATHS.find(p => p.id === id); }
 function pathProgress(p){ return p.ids.filter(id => passportVisited.has(id)).length; }
 
@@ -3224,6 +3286,7 @@ const ACHIEVEMENTS = [
   { id: 'poker', name: 'Poker di sfide', desc: 'Completa le quattro sfide di oggi nello stesso giorno', goal: 4, value: () => dailiesInADay() },
   { id: 'infallibile', name: 'Infallibile', desc: 'Rispondi giusto a tutte e dieci le affermazioni di «Vero o falso?»', goal: 1, value: () => (quizStats.tfBest >= 5000 ? 1 : 0) }
 ];
+localizeTable(ACHIEVEMENTS, ['name', 'desc']);
 function achievementDone(a){ return a.value(passport) >= a.goal; }
 
 function stampLevel(n){ return STAMP_LEVELS.filter(t => n >= t).length; }
@@ -3287,7 +3350,9 @@ function flushPassportNews(delay){
   clearTimeout(pendingNewsTimer);
   pendingNewsTimer = setTimeout(() => {
       pendingNews = null;
-      const list = (arr) => arr.length <= 2 ? arr.join(' e ')
+      const list = EN ? (arr) => arr.length <= 2 ? arr.join(' and ')
+        : arr.slice(0, 2).join(', ') + (arr.length === 3 ? ' and one more' : ` and ${arr.length - 2} more`)
+        : (arr) => arr.length <= 2 ? arr.join(' e ')
         : arr.slice(0, 2).join(', ') + (arr.length === 3 ? ' e un altro' : ` e altri ${arr.length - 2}`);
       const parts = news.paths.map(t => `Percorso «${t}» completato!`);
       if (news.goals.length) parts.push((news.goals.length === 1 ? 'Traguardo: ' : 'Traguardi: ') + list(news.goals));
@@ -3343,6 +3408,7 @@ const STAMP_ICONS = {
   miti: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/>'
 };
 const ERA_STAMP = { antichita: 'Antichità', medioevo: 'Medioevo', rinascimento: 'Rinascimento', moderna: 'Moderna', contemporanea: 'Contemporanea' };
+localizeTable(ERA_STAMP);
 function stampHtml(key, label, count, color){
   const lv = stampLevel(count);
   const rot = ((hashString(key) % 17) - 8) + 'deg';
@@ -3355,7 +3421,7 @@ function stampHtml(key, label, count, color){
     <span class="stamp-name" aria-hidden="true">${escapeHtml(label)}<span class="stamp-count">${countTxt}</span></span>
   </li>`;
 }
-function formatCount(n){ return Number(n).toLocaleString('it-IT'); }
+function formatCount(n){ return Number(n).toLocaleString(LOCALE); }
 
 // il prossimo viaggio suggerito: un'epoca mai vista, poi un tema mai visto, poi qualcosa di nuovo
 function passportSuggestion(){
@@ -3388,11 +3454,12 @@ const STATS_GAMES = [
   ['where', 'Dove è successo?', () => quizStats.whereGames, () => quizStats.whereBest, 1000 * 5],
   ['tf', 'Vero o falso?', () => quizStats.tfGames, () => quizStats.tfBest, 500 * 10],
 ];
+if (EN) STATS_GAMES.forEach(g => { g[1] = tr(g[1]); });
 const STATS_MIN_ERA = 3; // curiosità giocate perché un'epoca conti tra la più forte e la più debole
 function gameStatsHtml(){
   const played = STATS_GAMES.some(([, , games]) => games() > 0);
   if (!played) return '';
-  const fmt = n => Math.round(n).toLocaleString('it-IT');
+  const fmt = n => Math.round(n).toLocaleString(LOCALE);
   const rows = STATS_GAMES.map(([k, name, games, best, max]) => {
     const a = quizStats.avg[k];
     const avg = a && a[1] ? fmt(a[0] / a[1]) : '–';
@@ -3444,7 +3511,7 @@ function monthSummary(){
   const eraDays = {};
   list.forEach(([, d]) => d.e.forEach(e => { eraDays[e] = (eraDays[e] || 0) + 1; }));
   const fav = Object.entries(eraDays).sort((a, b) => b[1] - a[1])[0];
-  const month = new Date(ym + '-15T12:00:00').toLocaleDateString('it-IT', { month: 'long' });
+  const month = new Date(ym + '-15T12:00:00').toLocaleDateString(LOCALE, { month: 'long' });
   return { ym, month, days: list.length, trips: sum('t'), fresh: sum('n'), games: sum('g'),
     dailies: list.reduce((s, [, d]) => s + d.c.length, 0), era: fav ? fav[0] : '' };
 }
@@ -3467,7 +3534,10 @@ function monthSummaryHtml(){
 async function shareMonth(){
   const m = monthSummary();
   if (!m) return;
-  const text = `Il mio ${m.month} su Cronoteca: ${m.days} ${m.days === 1 ? 'giorno' : 'giorni'} di viaggio nel tempo, ` +
+  const text = EN ? `My ${m.month} on Cronoteca: ${m.days} ${m.days === 1 ? 'day' : 'days'} of time travel, ` +
+    `${m.fresh} new ${m.fresh === 1 ? 'curiosity' : 'curiosities'}, ${m.games} ${m.games === 1 ? 'game' : 'games'}` +
+    `${m.era ? ` and a soft spot for the ${ERA_LABELS[m.era]}` : ''}.` :
+    `Il mio ${m.month} su Cronoteca: ${m.days} ${m.days === 1 ? 'giorno' : 'giorni'} di viaggio nel tempo, ` +
     `${m.fresh} ${m.fresh === 1 ? 'curiosità nuova' : 'curiosità nuove'}, ${m.games} ${m.games === 1 ? 'partita' : 'partite'}` +
     `${m.era ? ` e un debole per ${ERA_LABELS[m.era].toLowerCase().replace(/^età/, "l'età")}` : ''}.`;
   const url = location.origin + location.pathname;
@@ -3486,7 +3556,7 @@ async function shareMonth(){
 function renderPassport(){
   const p = passport;
   passportSub.textContent = p.since
-    ? 'In viaggio dal ' + new Date(p.since + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })
+    ? 'In viaggio dal ' + new Date(p.since + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
     : 'Ancora nessun viaggio';
   const stat = (n, lbl) => `<li><span class="pp-num">${n}</span><span class="pp-lbl">${lbl}</span></li>`;
   const sug = passportSuggestion();
@@ -3506,7 +3576,7 @@ function renderPassport(){
     <section class="pp-quiz">
       <h3 class="pp-h">Giochi</h3>
       <p>${quizStats.games
-        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}${quizStats.whereBest ? ` · Dove è successo?: record ${quizStats.whereBest.toLocaleString('it-IT')}` : ''}${quizStats.tfBest ? ` · Vero o falso?: record ${quizStats.tfBest.toLocaleString('it-IT')}` : ''}`
+        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString(LOCALE)} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString(LOCALE)}` : ''}${quizStats.whereBest ? ` · Dove è successo?: record ${quizStats.whereBest.toLocaleString(LOCALE)}` : ''}${quizStats.tfBest ? ` · Vero o falso?: record ${quizStats.tfBest.toLocaleString(LOCALE)}` : ''}`
         : 'Indovina l\'anno, Metti in ordine, Dove è successo? e Vero o falso?: quattro giochi, ognuno con una sfida nuova ogni giorno.'}</p>
       <button type="button" class="tool-btn pp-play">Apri i giochi</button>
     </section>
@@ -3722,9 +3792,22 @@ const QUIZ_MASK_I = new RegExp([
   "['’]\\d{2}\\b"
 ].join('|'), 'gi');
 const QUIZ_MASK_R = /\b[IVXL]+\s+(?:secol[oi]|sec\.)|\b[IVXL]{2,}\b|\b[ad]\.\s?C\./g;
+// gli stessi indizi nei testi in inglese: «in 476», «the 1920s», «16th century», «44 BC»
+const QUIZ_MASK_EN = new RegExp([
+  "\\b(?:AD|c\\.)\\s?\\d+(?:,\\d{3})*",
+  "\\d+(?:,\\d{3})*\\s*(?:BC|AD|BCE|CE)\\b",
+  "(?<![\\d.,]|\\d[\\s\\u00A0\\u202F])\\d{4}(?:[-–]\\d{2,4})?s?(?!\\d)(?![.,]\\d)(?!,\\d{3}\\b)",
+  "(?<=\\b(?:in|of|from|to|by|around|until|till|after|before|year|and|the|since|between|about|c\\.)\\s)\\d{3}(?:[-–]\\d{2,3})?s?(?!\\d)(?![.,]\\d)",
+  "(?<![\\d.,])\\d{2,4}(?=\\s+years\\s+(?:before|after|later|earlier)\\b)",
+  "\\b\\d{1,2}(?:st|nd|rd|th)(?:(?:[\\s-]+(?:and|or|to)[\\s-]+|[-–])\\d{1,2}(?:st|nd|rd|th))?[\\s-]+(?:centur(?:y|ies)|millenni(?:um|a))",
+  "\\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty-first)[\\s-]+centur(?:y|ies)",
+  "\\b(?:twenties|thirties|forties|fifties|sixties|seventies|eighties|nineties)\\b",
+  "['’]\\d{2}s?\\b",
+  "\\b[IVXL]{2,}\\b"
+].join('|'), 'gi');
 function maskedQuizText(text){
   const ranges = [];
-  for (const re of [QUIZ_MASK_I, QUIZ_MASK_R]){
+  for (const re of (EN ? [QUIZ_MASK_EN] : [QUIZ_MASK_I, QUIZ_MASK_R])){
     re.lastIndex = 0;
     let m;
     while ((m = re.exec(text))) ranges.push([m.index, m.index + m[0].length]);
@@ -3809,7 +3892,8 @@ function scoreVerdict(total){
 function differenceText(guess, fact, err){
   if (err === 0) return `Hai detto ${formatYearNum(guess)}: proprio così.`;
   const d = yearsBetween(factYear(fact), guess);
-  const n = err === 1 ? 'un anno' : err.toLocaleString('it-IT') + ' anni';
+  if (EN) return `You said ${formatYearNum(guess)}: ${err === 1 ? 'one year' : err.toLocaleString(LOCALE) + ' years'} too ${d < 0 ? 'early' : 'late'}.`;
+  const n = err === 1 ? 'un anno' : err.toLocaleString(LOCALE) + ' anni';
   return `Hai detto ${formatYearNum(guess)}: ${n} ${d < 0 ? 'prima' : 'dopo'}.`;
 }
 
@@ -3984,7 +4068,7 @@ const GAME_ART = {
 };
 function gameStatus(done, score, marks, rounds, perRound){
   return done
-    ? `Sfida di oggi completata: <b>${score.toLocaleString('it-IT')}</b> punti su ${(rounds * (perRound || 1000)).toLocaleString('it-IT')} <span class="g-marks">${marks.map(quizMark).join('')}</span>`
+    ? `Sfida di oggi completata: <b>${score.toLocaleString(LOCALE)}</b> punti su ${(rounds * (perRound || 1000)).toLocaleString(LOCALE)} <span class="g-marks">${marks.map(quizMark).join('')}</span>`
     : 'La sfida di oggi ti aspetta';
 }
 function renderQuizIntro(){
@@ -3993,7 +4077,7 @@ function renderQuizIntro(){
   const done = !!(quizStats.daily && quizStats.daily.date === today);
   const orderDone = orderDailyDone(), whereDone = whereDailyDone(), tfDone = tfDailyDone();
   const streak = quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : '';
-  const record = n => n ? `<p class="g-record">Record: ${n.toLocaleString('it-IT')} punti</p>` : '';
+  const record = n => n ? `<p class="g-record">Record: ${n.toLocaleString(LOCALE)} punti</p>` : '';
   const buttons = (doneToday, dailyQ, freeQ, freeText) => doneToday
     ? `<button type="button" class="tool-btn g-play" data-q="${freeQ}">${freeText || 'Gioca una partita libera'}</button>`
     : `<button type="button" class="tool-btn g-play g-main" data-q="${dailyQ}">Gioca la sfida di oggi</button><button type="button" class="q-link" data-q="${freeQ}">${freeText ? freeText.replace(/^Gioca una/, 'o una') : 'o una partita libera'}</button>`;
@@ -4125,6 +4209,7 @@ const REVIEW_NOTES = {
   again: 'Resta tra gli errori da ripassare.',
   learned: 'Imparata: esce dal ripasso.'
 };
+localizeTable(REVIEW_NOTES);
 function renderQuizReveal(round){
   if (quiz.mode === 'order') return renderOrderReveal(round);
   if (quiz.mode === 'where') return renderWhereReveal(round);
@@ -4132,7 +4217,7 @@ function renderQuizReveal(round){
   const fact = round.fact;
   const last = quiz.index === quiz.rounds.length - 1;
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">${quizVerdict(round.err, round.points)} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <p class="j-kicker">${quizVerdict(round.err, round.points)} · +${round.points.toLocaleString(LOCALE)} punti</p>
     <p class="j-year${String(fact.year).length > 5 ? ' long' : ''}">${escapeHtml(fact.year)}</p>
     <p class="q-diff">${differenceText(round.guess, fact, round.err)}</p>
     ${round.review ? `<p class="q-review q-review-${round.review}">${REVIEW_NOTES[round.review]}</p>` : ''}
@@ -4256,8 +4341,8 @@ function renderOrderReveal(round){
   const last = quiz.index === quiz.rounds.length - 1;
   const verdict = round.pairs === ORDER_PAIRS ? 'Ordine perfetto!' : round.pairs >= ORDER_PAIRS - 1 ? 'Quasi perfetto' : round.pairs >= ORDER_PAIRS / 2 ? 'Non male' : 'Tutto da rifare';
   qStage.innerHTML = `<div class="j-step o-step">
-    <p class="j-kicker">${verdict} · +${round.points.toLocaleString('it-IT')} punti</p>
-    <h2 class="j-title">${round.pairs} ${round.pairs === 1 ? 'coppia' : 'coppie'} su ${ORDER_PAIRS} nell'ordine giusto</h2>
+    <p class="j-kicker">${verdict} · +${round.points.toLocaleString(LOCALE)} punti</p>
+    <h2 class="j-title">${EN ? `${round.pairs} ${round.pairs === 1 ? 'pair' : 'pairs'} out of ${ORDER_PAIRS} in the right order` : `${round.pairs} ${round.pairs === 1 ? 'coppia' : 'coppie'} su ${ORDER_PAIRS} nell'ordine giusto`}</h2>
     <ol class="o-result">${right.map((f, i) => {
       const yours = round.pick.indexOf(f.id) + 1;
       const ok = yours === i + 1;
@@ -4277,13 +4362,13 @@ function renderOrderEnd(){
   const total = quiz.total;
   qStage.innerHTML = `<div class="j-step">
     <p class="j-kicker">${quiz.orderDaily ? 'Metti in ordine · sfida di oggi' : quiz.challenge ? 'Metti in ordine · sfida di un amico' : 'Metti in ordine'}${quiz.record ? ' · nuovo record!' : ''}</p>
-    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
-    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    <p class="j-year q-total">${total.toLocaleString(LOCALE)}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString(LOCALE)} · ${scoreVerdict(total)}</p>
     ${challengeResultHtml()}
     <ol class="q-recap">${quiz.rounds.map((r, i) => `<li>
       <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
       <span class="q-recap-title">Manche ${i + 1}<small>${r.pairs} coppie su ${ORDER_PAIRS} · ${r.facts.slice().sort((a, b) => factYear(a) - factYear(b)).map(f => escapeHtml(String(f.year))).join(' → ')}</small></span>
-      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+      <span class="q-recap-pts">${r.points.toLocaleString(LOCALE)}</span>
     </li>`).join('')}</ol>
   </div>`;
   qDock.innerHTML = `<div class="q-row">
@@ -4299,6 +4384,7 @@ function renderOrderEnd(){
 // punteggio da battere: ?sfida=a12.55.301.4.9&p=3400. La lettera dice il gioco: a = Indovina
 // l'anno, o = Metti in ordine (cinque gruppi da quattro), d = Dove è successo?.
 const CHALLENGE_GAMES = { a: "Indovina l'anno", o: 'Metti in ordine', d: 'Dove è successo?', v: 'Vero o falso?' };
+localizeTable(CHALLENGE_GAMES);
 function challengeCode(){
   if (!quiz || !quiz.rounds.length) return '';
   const num = f => (/^f-(\d+)$/.exec(f.id) || [])[1];
@@ -4343,8 +4429,9 @@ function renderChallengeIntro(){
     : 'tocca sulla mappa il punto dove è successo';
   qStage.innerHTML = `<div class="j-step">
     <p class="j-kicker">Sfida di un amico · ${escapeHtml(game)}</p>
-    <h2 class="j-title">${c.score !== null ? `Da battere: ${c.score.toLocaleString('it-IT')} punti` : 'Una sfida per te'}</h2>
-    <p class="q-lead">Ti tocca giocare con le stesse ${c.rounds.length === 1 ? 'curiosità' : c.rounds.length + (c.kind === 'o' ? ' manche' : ' curiosità')} della partita di chi ti ha mandato il link: ${how}. Alla fine vedi chi ha vinto.</p>
+    <h2 class="j-title">${c.score !== null ? `Da battere: ${c.score.toLocaleString(LOCALE)} punti` : 'Una sfida per te'}</h2>
+    <p class="q-lead">${EN ? `You'll play with the same ${c.rounds.length === 1 ? 'curiosity' : c.rounds.length + (c.kind === 'o' ? ' rounds' : ' curiosities')} as the person who sent you the link: ${tr(how)}. At the end you'll see who won.`
+      : `Ti tocca giocare con le stesse ${c.rounds.length === 1 ? 'curiosità' : c.rounds.length + (c.kind === 'o' ? ' manche' : ' curiosità')} della partita di chi ti ha mandato il link: ${how}. Alla fine vedi chi ha vinto.`}</p>
   </div>`;
   qDock.innerHTML = `<div class="q-row"><button type="button" class="j-next q-main" data-q="challenge">Accetta la sfida</button></div>
     <button type="button" class="q-link" data-q="daily">oppure gioca la sfida di oggi</button>`;
@@ -4380,8 +4467,8 @@ function challengeResultHtml(){
   const c = quiz.challenge;
   if (!c || c.score === null) return '';
   const d = quiz.total - c.score;
-  const text = d > 0 ? `Hai vinto tu, di ${d.toLocaleString('it-IT')} punti!` : d < 0 ? `Ha vinto il tuo amico, di ${(-d).toLocaleString('it-IT')} punti.` : 'Pareggio perfetto!';
-  return `<p class="q-vs${d > 0 ? ' win' : ''}">Tu ${quiz.total.toLocaleString('it-IT')} · l'amico ${c.score.toLocaleString('it-IT')} — ${text}</p>`;
+  const text = d > 0 ? `Hai vinto tu, di ${d.toLocaleString(LOCALE)} punti!` : d < 0 ? `Ha vinto il tuo amico, di ${(-d).toLocaleString(LOCALE)} punti.` : 'Pareggio perfetto!';
+  return `<p class="q-vs${d > 0 ? ' win' : ''}">Tu ${quiz.total.toLocaleString(LOCALE)} · l'amico ${c.score.toLocaleString(LOCALE)} — ${text}</p>`;
 }
 
 // ---------- «Dove è successo?» ----------
@@ -4394,7 +4481,10 @@ const WHERE_EXACT_KM = 25;           // entro questa distanza è un centro pieno
 const WHERE_SCALE_KM = 1200;         // a questa distanza (oltre il centro) i punti scendono a un terzo circa
 // parole dei nomi di luogo troppo comuni per coprirle nel testo
 const WHERE_COMMON = new Set(['mare', 'monte', 'lago', 'isola', 'golfo', 'fiume', 'capo', 'porto', 'valle', 'baia', 'stretto',
-  'santo', 'santa', 'saint', 'città', 'nuova', 'north', 'south', 'house', 'mill', 'creek', 'polo', 'pack', 'circolo']);
+  'santo', 'santa', 'saint', 'città', 'nuova', 'north', 'south', 'house', 'mill', 'creek', 'polo', 'pack', 'circolo',
+  // e i nomi dei luoghi in inglese
+  'island', 'islands', 'mount', 'lake', 'river', 'valley', 'cape', 'port', 'city', 'channel', 'pole', 'circle', 'great',
+  'gulf', 'strait', 'coast', 'kings', 'wall', 'north', 'west', 'east', 'ocean', 'atlantic', 'arctic', 'antarctic', 'sea']);
 
 function whereDailyDone(){
   return !!(quizStats.whereDaily && quizStats.whereDaily.date === dateKey(new Date()));
@@ -4456,7 +4546,7 @@ function wherePoints(km){
   return km <= WHERE_EXACT_KM ? 1000 : Math.round(1000 * Math.exp(-(km - WHERE_EXACT_KM) / WHERE_SCALE_KM));
 }
 function kmText(km){
-  return km < 1 ? 'meno di un chilometro' : Math.round(km).toLocaleString('it-IT') + ' km';
+  return km < 1 ? 'meno di un chilometro' : Math.round(km).toLocaleString(LOCALE) + ' km';
 }
 function geoLabel(p){
   const lat = Math.round(Math.abs(p.lat)), lon = Math.round(Math.abs(p.lon));
@@ -4586,7 +4676,7 @@ function renderWhereReveal(round){
   const line = `<line class="w-line" x1="${g.x}" y1="${g.y}" x2="${tx}" y2="${ty}" style="stroke-width:${(2 * u).toFixed(3)};stroke-dasharray:${(5 * u).toFixed(3)} ${(4 * u).toFixed(3)}"/>`;
   const verdict = quizVerdict(round.km <= WHERE_EXACT_KM ? 0 : 1, round.points);
   qStage.innerHTML = `<div class="j-step w-step w-done">
-    <p class="j-kicker">${verdict} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <p class="j-kicker">${verdict} · +${round.points.toLocaleString(LOCALE)} punti</p>
     <p class="j-year w-place${fact.place.name.length > 14 ? ' long' : ''}">${escapeHtml(fact.place.name)}</p>
     <p class="q-diff">${round.km <= WHERE_EXACT_KM ? `Proprio lì: a ${kmText(round.km)}.` : `Il tuo punto era a ${kmText(round.km)}.`}</p>
     <h2 class="j-title">${escapeHtml(fact.title)}</h2>
@@ -4604,13 +4694,13 @@ function renderWhereEnd(){
   const total = quiz.total;
   qStage.innerHTML = `<div class="j-step">
     <p class="j-kicker">${quiz.whereDaily ? 'Dove è successo? · sfida di oggi' : quiz.challenge ? 'Dove è successo? · sfida di un amico' : 'Dove è successo?'}${quiz.record ? ' · nuovo record!' : ''}</p>
-    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
-    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    <p class="j-year q-total">${total.toLocaleString(LOCALE)}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString(LOCALE)} · ${scoreVerdict(total)}</p>
     ${challengeResultHtml()}
     <ol class="q-recap">${quiz.rounds.map(r => `<li>
       <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
       <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.place.name)} · a ${kmText(r.km)}</small></span>
-      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+      <span class="q-recap-pts">${r.points.toLocaleString(LOCALE)}</span>
     </li>`).join('')}</ol>
     ${quiz.whereDaily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
   </div>`;
@@ -4640,7 +4730,10 @@ function tfPool(){
   return quizPool().concat(wherePool()).filter(f => !ids.has(f.id) && ids.add(f.id));
 }
 function centuryOf(y){ return y < 0 ? -Math.ceil(-y / 100) : Math.ceil(y / 100); }
-function centuryLabel(c){ return c < 0 ? `${toRoman(-c)} secolo a.C.` : `${toRoman(c)} secolo`; }
+function centuryLabel(c){
+  if (EN) return `the ${ordinalEn(Math.abs(c))} century${c < 0 ? ' BC' : ''}`;
+  return c < 0 ? `${toRoman(-c)} secolo a.C.` : `${toRoman(c)} secolo`;
+}
 // curiosità di confronto: quelle con un anno preciso
 function tfAnchors(){
   const pool = quizPool().filter(f => { const s = yearSpan(f.year); return s && s[0] === s[1]; });
@@ -4666,25 +4759,26 @@ function tfClaim(fact){
       if (shown === 0) shown = c + 2 * Math.sign(c);
       if (shown > centuryOf(NOW_YEAR)) shown = c - Math.abs(d);
     }
-    return { kind, truth: shown === c, text: `È successo nel ${centuryLabel(shown)}.`, mask: 'date' };
+    return { kind, truth: shown === c, text: EN ? `It happened in ${centuryLabel(shown)}.` : `È successo nel ${centuryLabel(shown)}.`, mask: 'date' };
   }
   if (kind === 'place'){
-    if (truth) return { kind, truth: true, place: fact.place.name, text: `È successo qui: ${fact.place.name}.`, mask: 'place' };
+    if (truth) return { kind, truth: true, place: fact.place.name, text: (EN ? `It happened here: ` : `È successo qui: `) + fact.place.name + '.', mask: 'place' };
     const others = wherePool().filter(f => f.place.name !== fact.place.name && geoKm(f.place, fact.place) >= TF_PLACE_KM)
       .map(f => f.place.name).filter((n, i, a) => a.indexOf(n) === i).sort();
-    if (!others.length) return { kind, truth: true, place: fact.place.name, text: `È successo qui: ${fact.place.name}.`, mask: 'place' };
+    if (!others.length) return { kind, truth: true, place: fact.place.name, text: (EN ? `It happened here: ` : `È successo qui: `) + fact.place.name + '.', mask: 'place' };
     const name = others[Math.floor(rand() * others.length)];
-    return { kind, truth: false, place: name, text: `È successo qui: ${name}.`, mask: 'place' };
+    return { kind, truth: false, place: name, text: (EN ? `It happened here: ` : `È successo qui: `) + name + '.', mask: 'place' };
   }
   // prima o dopo un'altra curiosità, lontana nel tempo almeno TF_GAP anni
   const anchors = tfAnchors().filter(a => a.id !== fact.id &&
     (yearSpan(a.year)[0] > span[1] + TF_GAP || yearSpan(a.year)[1] < span[0] - TF_GAP));
-  if (!anchors.length) return { kind: 'century', truth: true, text: `È successo nel ${centuryLabel(centuryOf(span[0]))}.`, mask: 'date' };
+  if (!anchors.length) return { kind: 'century', truth: true, text: EN ? `It happened in ${centuryLabel(centuryOf(span[0]))}.` : `È successo nel ${centuryLabel(centuryOf(span[0]))}.`, mask: 'date' };
   const anchor = anchors[Math.floor(rand() * anchors.length)];
   const before = factYear(fact) < factYear(anchor);
   const sayBefore = truth ? before : !before;
   return { kind, truth, anchor: anchor.id,
-    text: `È successo ${sayBefore ? 'prima' : 'dopo'} di «${anchor.title}» (${anchor.year}).`, mask: 'date' };
+    text: EN ? `It happened ${sayBefore ? 'before' : 'after'} “${anchor.title}” (${anchor.year}).`
+      : `È successo ${sayBefore ? 'prima' : 'dopo'} di «${anchor.title}» (${anchor.year}).`, mask: 'date' };
 }
 function pickTfFacts(rand){
   const pool = tfPool().sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -4738,9 +4832,14 @@ function answerTf(answer){
 }
 function tfTruthText(round){
   const f = round.fact, c = round.claim;
+  const a = c.kind === 'when' ? findFact(c.anchor) : null;
+  if (EN){
+    if (c.kind === 'place') return c.truth ? `Yes: ${f.place.name}.` : `No: it happened here, ${f.place.name}, not in ${c.place}.`;
+    if (c.kind === 'century') return `The date is ${f.year}: ${c.truth ? 'exactly' : 'it was another century'}.`;
+    return `${f.year} versus ${a ? a.year : ''}: ${c.truth ? 'exactly' : 'it was the other way round'}.`;
+  }
   if (c.kind === 'place') return c.truth ? `Sì: ${f.place.name}.` : `No: è successo qui, ${f.place.name}, non a ${c.place}.`;
   if (c.kind === 'century') return `La data è ${f.year}: ${c.truth ? 'proprio così' : 'era un altro secolo'}.`;
-  const a = findFact(c.anchor);
   return `${f.year} contro ${a ? a.year : ''}: ${c.truth ? 'proprio così' : 'era il contrario'}.`;
 }
 function renderTfReveal(round){
@@ -4748,7 +4847,7 @@ function renderTfReveal(round){
   const ok = round.points > 0;
   const last = quiz.index === quiz.rounds.length - 1;
   qStage.innerHTML = `<div class="j-step tf-step">
-    <p class="j-kicker">${ok ? 'Giusto!' : 'Sbagliato'} · ${round.claim.truth ? 'era vero' : 'era falso'} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <p class="j-kicker">${ok ? 'Giusto!' : 'Sbagliato'} · ${round.claim.truth ? 'era vero' : 'era falso'} · +${round.points.toLocaleString(LOCALE)} punti</p>
     <p class="tf-claim tf-${ok ? 'ok' : 'ko'}"><span aria-hidden="true">${ok ? '✓' : '✗'}</span> ${escapeHtml(round.claim.text)}</p>
     <p class="q-diff">${escapeHtml(tfTruthText(round))}</p>
     <h2 class="j-title">${escapeHtml(fact.title)}</h2>
@@ -4766,13 +4865,13 @@ function renderTfEnd(){
   const right = quiz.rounds.filter(r => r.points > 0).length;
   qStage.innerHTML = `<div class="j-step">
     <p class="j-kicker">${quiz.tfDaily ? 'Vero o falso? · sfida di oggi' : quiz.challenge ? 'Vero o falso? · sfida di un amico' : 'Vero o falso?'}${quiz.record ? ' · nuovo record!' : ''}</p>
-    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
-    <p class="q-of">punti su ${(quiz.rounds.length * TF_POINTS).toLocaleString('it-IT')} · ${right} ${right === 1 ? 'risposta giusta' : 'risposte giuste'} su ${quiz.rounds.length}</p>
+    <p class="j-year q-total">${total.toLocaleString(LOCALE)}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * TF_POINTS).toLocaleString(LOCALE)} · ${right} ${right === 1 ? 'risposta giusta' : 'risposte giuste'} su ${quiz.rounds.length}</p>
     ${challengeResultHtml()}
     <ol class="q-recap">${quiz.rounds.map(r => `<li>
       <span class="q-recap-mark" aria-hidden="true">${tfMark(r.points)}</span>
-      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.claim.text)} ${r.claim.truth ? 'Vero' : 'Falso'}</small></span>
-      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.claim.text)} ${r.claim.truth ? tr('Vero') : tr('Falso')}</small></span>
+      <span class="q-recap-pts">${r.points.toLocaleString(LOCALE)}</span>
     </li>`).join('')}</ol>
     ${quiz.tfDaily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
   </div>`;
@@ -4885,13 +4984,13 @@ function renderQuizEnd(){
     : '';
   qStage.innerHTML = `<div class="j-step">
     <p class="j-kicker">${daily ? 'Sfida di oggi' : reviewing ? 'Ripasso' : quiz.challenge ? 'Sfida di un amico' : 'Partita libera'}${quiz.record ? ' · nuovo record!' : ''}</p>
-    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
-    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    <p class="j-year q-total">${total.toLocaleString(LOCALE)}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString(LOCALE)} · ${scoreVerdict(total)}</p>
     ${challengeResultHtml()}
     <ol class="q-recap">${quiz.rounds.map(r => `<li>
       <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
       <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.year)} · hai detto ${escapeHtml(formatYearNum(r.guess))}${r.review === 'learned' ? ' · imparata' : r.review ? ' · da ripassare' : ''}</small></span>
-      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+      <span class="q-recap-pts">${r.points.toLocaleString(LOCALE)}</span>
     </li>`).join('')}</ol>
     ${daily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
     ${reviewNote}
@@ -4910,12 +5009,16 @@ function renderQuizEnd(){
 
 async function shareQuizResult(){
   const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily) || (quiz.mode === 'where' && quiz.whereDaily) || (quiz.mode === 'tf' && quiz.tfDaily)
-    ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
-    : quiz.challenge ? 'Sfida di un amico' + (quiz.challenge.score !== null ? ` (da battere: ${quiz.challenge.score.toLocaleString('it-IT')})` : '')
+    ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })
+    : quiz.challenge ? 'Sfida di un amico' + (quiz.challenge.score !== null ? ` (da battere: ${quiz.challenge.score.toLocaleString(LOCALE)})` : '')
     : quiz.mode === 'order' || quiz.mode === 'where' || quiz.mode === 'tf' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
   const tf = quiz.mode === 'tf';
   const game = quiz.mode === 'order' ? 'Metti in ordine' : quiz.mode === 'where' ? 'Dove è successo?' : tf ? 'Vero o falso?' : 'Indovina l\'anno';
-  const text = `Cronoteca · ${game}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * (tf ? TF_POINTS : 1000)).toLocaleString('it-IT')}\n${quiz.rounds.map(r => (tf ? tfMark(r.points) : quizMark(r.points))).join('')}\nRiesci a fare meglio? Stesse curiosità, stesso gioco:`;
+  const marks = quiz.rounds.map(r => (tf ? tfMark(r.points) : quizMark(r.points))).join('');
+  const max = (quiz.rounds.length * (tf ? TF_POINTS : 1000)).toLocaleString(LOCALE);
+  const text = EN
+    ? `Cronoteca · ${tr(game)}\n${tr(when)}: ${quiz.total.toLocaleString(LOCALE)} points out of ${max}\n${marks}\nCan you do better? Same curiosities, same game:`
+    : `Cronoteca · ${game}\n${when}: ${quiz.total.toLocaleString(LOCALE)} punti su ${max}\n${marks}\nRiesci a fare meglio? Stesse curiosità, stesso gioco:`;
   const url = challengeUrl() || location.origin + location.pathname + '?gioco';
   if (navigator.share){
     try { await navigator.share({ text, url }); return; }
@@ -4990,11 +5093,11 @@ let tlSkipSync = false; // lo scorrimento causato da un salto non deve muovere i
 
 function tlGroup(y){
   // millenni prima del 1000 a.C., secoli fino al 1900, decenni nel Novecento e oltre
-  if (y <= -1000){ const m = Math.ceil(-y / 1000); return { key: 'm' + m, label: `${toRoman(m)} millennio a.C.` }; }
-  if (y < 0){ const c = Math.ceil(-y / 100); return { key: 'b' + c, label: `${toRoman(c)} secolo a.C.` }; }
-  if (y >= 1900){ const d = Math.floor(y / 10) * 10; return { key: 'd' + d, label: `Anni ${d}` }; }
+  if (y <= -1000){ const m = Math.ceil(-y / 1000); return { key: 'm' + m, label: EN ? `${ordinalEn(m)} millennium BC` : `${toRoman(m)} millennio a.C.` }; }
+  if (y < 0){ const c = Math.ceil(-y / 100); return { key: 'b' + c, label: EN ? `${ordinalEn(c)} century BC` : `${toRoman(c)} secolo a.C.` }; }
+  if (y >= 1900){ const d = Math.floor(y / 10) * 10; return { key: 'd' + d, label: EN ? `${d}s` : `Anni ${d}` }; }
   const c = Math.ceil(y / 100);
-  return { key: 'c' + c, label: `${toRoman(c)} secolo` };
+  return { key: 'c' + c, label: EN ? `${ordinalEn(c)} century` : `${toRoman(c)} secolo` };
 }
 function toRoman(n){
   const map = [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
@@ -5204,6 +5307,7 @@ const MAP_VIEWS = {
   europa: { label: 'Europa', box: [163, 25, 64, 40] },
   italia: { label: 'Italia', box: [184, 41, 19.2, 12] },
 };
+localizeTable(MAP_VIEWS, ['label']);
 const mapState = { view: 'mondo', selected: null, near: null, era: '' }; // era: '' = tutte le epoche
 let mapLandD = null;      // il disegno delle terre, letto una volta sola
 let mapLandLoad = null;
@@ -5887,6 +5991,7 @@ const AUTH_ERRORS = {
   'auth/cancelled-popup-request': '',
   'auth/requires-recent-login': 'Per sicurezza esci, rientra e riprova subito.'
 };
+localizeTable(AUTH_ERRORS);
 function authErrorText(e){
   const code = e && e.code;
   if (code in AUTH_ERRORS) return AUTH_ERRORS[code];
@@ -6040,7 +6145,7 @@ function renderAccount(){
     return;
   }
   const st = accountState();
-  const when = st.syncedAt ? new Date(st.syncedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
+  const when = st.syncedAt ? new Date(st.syncedAt).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' }) : '';
   const status = cloudError || (st.dirty ? 'Sincronizzazione in corso…' : when ? `Sincronizzato alle ${when}` : 'Sincronizzato');
   const name = cloudProfile ? cloudProfile.name : cloudUser.name;
   accountBody.innerHTML = `<div class="acc-who">
@@ -6064,7 +6169,7 @@ accountBody.addEventListener('click', async (e) => {
   else if (what === 'delete') openAuth('delete');
   else if (what === 'rename'){
     const now = cloudProfile ? cloudProfile.name : cloudUser.name;
-    const name = (prompt('Il nome che vedono i tuoi amici', now) || '').trim().slice(0, 40);
+    const name = (prompt(tr('Il nome che vedono i tuoi amici'), now) || '').trim().slice(0, 40);
     if (!name || name === now) return;
     try {
       await cloud.rename(name);
@@ -6099,12 +6204,12 @@ async function refreshBoard(){
   rows.forEach(r => { if (r.me) r.scores = Object.assign({}, r.scores, mine); });
   rows.forEach(r => { r.total = ['year', 'order', 'where', 'tf'].reduce((t, k) => t + (Number(r.scores[k]) || 0), 0); });
   rows.sort((a, b) => b.total - a.total || (a.me ? -1 : 1));
-  const cell = v => Number.isFinite(Number(v)) && v !== undefined ? Number(v).toLocaleString('it-IT') : '–';
+  const cell = v => Number.isFinite(Number(v)) && v !== undefined ? Number(v).toLocaleString(LOCALE) : '–';
   const friends = rows.length - 1;
   box.innerHTML = `${head}
     <table class="g-table">
       <thead><tr><th scope="col"><span class="sr-only">Posizione</span></th><th scope="col">Nome</th><th scope="col" title="Indovina l'anno">Anno</th><th scope="col" title="Metti in ordine">Ordine</th><th scope="col" title="Dove è successo?">Dove</th><th scope="col" title="Vero o falso?">V/F</th><th scope="col">Totale</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr${r.me ? ' class="me"' : ''}><td>${r.total ? i + 1 : ''}</td><th scope="row">${escapeHtml(r.name)}${r.me ? ' <small>(tu)</small>' : ''}</th><td>${cell(r.scores.year)}</td><td>${cell(r.scores.order)}</td><td>${cell(r.scores.where)}</td><td>${cell(r.scores.tf)}</td><td><b>${r.total.toLocaleString('it-IT')}</b></td></tr>`).join('')}</tbody>
+      <tbody>${rows.map((r, i) => `<tr${r.me ? ' class="me"' : ''}><td>${r.total ? i + 1 : ''}</td><th scope="row">${escapeHtml(r.name)}${r.me ? ' <small>(tu)</small>' : ''}</th><td>${cell(r.scores.year)}</td><td>${cell(r.scores.order)}</td><td>${cell(r.scores.where)}</td><td>${cell(r.scores.tf)}</td><td><b>${r.total.toLocaleString(LOCALE)}</b></td></tr>`).join('')}</tbody>
     </table>
     ${friends ? '' : '<p class="g-board-p">Ancora nessun amico: invita qualcuno con il link o il tuo codice.</p>'}
     <div class="g-row">
@@ -6119,12 +6224,13 @@ document.addEventListener('click', async (e) => {
   const what = b.dataset.board;
   if (what === 'login') openAuth('welcome');
   else if (what === 'code'){
-    const code = (prompt('Il codice del tuo amico (6 lettere e numeri)') || '').trim();
+    const code = (prompt(tr('Il codice del tuo amico (6 lettere e numeri)')) || '').trim();
     if (code) addFriendCode(code);
   } else if (what === 'invite' && cloudProfile && cloudProfile.code){
     const url = new URL(location.pathname, location.origin);
     url.searchParams.set('amico', cloudProfile.code);
-    const text = `Sfidiamoci ogni giorno su Cronoteca: con questo link diventiamo amici (codice ${cloudProfile.code})`;
+    const text = EN ? `Let's challenge each other every day on Cronoteca: this link makes us friends (code ${cloudProfile.code})`
+      : `Sfidiamoci ogni giorno su Cronoteca: con questo link diventiamo amici (codice ${cloudProfile.code})`;
     try {
       if (navigator.share) await navigator.share({ title: 'Cronoteca', text, url: url.href });
       else { await navigator.clipboard.writeText(text + '\n' + url.href); showToast('Invito copiato: mandalo al tuo amico'); }
@@ -6201,4 +6307,6 @@ async function addFriendCode(code){
       // non blocca l'app: continua a funzionare, solo senza le funzionalità offline avanzate
     });
   }
+  // promemoria e widget (nel service worker) parlano la stessa lingua dell'app
+  if (window.caches) caches.open('cronoteca-stato').then(c => c.put('./lingua', new Response(LANG))).catch(() => {});
 })();
