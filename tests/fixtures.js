@@ -36,6 +36,13 @@ const test = base.test.extend({
     await use();
   }, { auto: true }],
 
+  // Le prove non usano mai il progetto Firebase vero: per default l'app gira senza account
+  // (come con firebase-config.js a null); le prove sull'accesso usano un finto cloud.
+  noCloud: [async ({ context }, use) => {
+    await context.route(/firebase-config\.js/, route => route.fulfill({ contentType: 'text/javascript', body: 'window.CRONOTECA_FIREBASE = null;' }));
+    await use();
+  }, { auto: true }],
+
   wiki: [async ({ page }, use) => {
     const state = { mode: 'down', requests: [], today: TODAY };
     await page.route(/wikipedia\.org/, route => {
