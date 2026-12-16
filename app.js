@@ -5718,8 +5718,10 @@ async function addFriendCode(code){
   showTodaySlide(); // le curiosità dell'archivio con la data di oggi non aspettano Wikipedia
   todayReady.then(showTodaySlide);
   requestAnimationFrame(() => { firstSlideShown = true; });
-  // l'account (Firebase, circa 120 KB) dopo il primo disegno, per non rubare rete alla prima scheda
-  requestAnimationFrame(() => setTimeout(initCloud, 0));
+  // l'account (Firebase, circa 120 KB) quando il telefono è libero dopo il primo disegno:
+  // scaricarlo e avviarlo subito rubava rete e processore alla prima scheda
+  const idle = window.requestIdleCallback || (cb => setTimeout(cb, 300));
+  requestAnimationFrame(() => idle(initCloud, { timeout: 2500 }));
   initUpdateCheck();
 
   if ('serviceWorker' in navigator){
