@@ -1317,3 +1317,55 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 }
 .tab-badge.empty{ display:none; }
 .tab-badge .cnt-w{ display:none; }
+
+/* ---------- accesso e account ---------- */
+.auth-dialog{ width:min(92vw, 400px); padding:22px 20px 18px; text-align:center; }
+.auth-dialog[data-mode="login"], .auth-dialog[data-mode="signup"], .auth-dialog[data-mode="reset"]{ text-align:left; }
+.auth-logo{ font-size:34px; line-height:1; color:var(--gold-2); margin-bottom:8px; }
+.auth-title{ margin:0 0 6px; font-family:'Fraunces', serif; font-weight:650; font-size:21px; line-height:1.2; }
+.auth-sub{ margin:0 0 14px; font-size:14px; line-height:1.5; color:var(--muted); }
+.auth-actions{ display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+.auth-btn{
+  display:flex; align-items:center; justify-content:center; gap:10px; min-height:46px; padding:10px 16px;
+  border-radius:24px; cursor:pointer; font:inherit; font-size:15px; font-weight:600;
+  color:var(--text); background:rgb(var(--ink) / 0.07); border:1px solid var(--faint);
+}
+.auth-btn svg{ width:18px; height:18px; flex:none; }
+.auth-btn:disabled, .auth-guest:disabled{ opacity:0.55; cursor:default; }
+.auth-google{ background:#FFFFFF; color:#1F1F1F; border-color:#DADCE0; }
+.auth-main{ background:var(--gold-2); color:#14111A; border-color:var(--gold-2); }
+.auth-danger{ background:var(--ko); color:#14111A; border-color:var(--ko); }
+.auth-guest{ min-height:42px; background:none; border:0; color:var(--muted); font:inherit; font-size:14px; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.auth-msg{ min-height:1.2em; margin:10px 0 0; font-size:13px; line-height:1.4; color:var(--ko); }
+.auth-msg:empty{ min-height:0; margin:0; }
+.auth-msg.ok{ color:var(--ok); }
+.auth-fine{ margin:12px 0 0; font-size:12px; line-height:1.5; color:var(--muted); }
+.auth-fine a{ color:inherit; }
+.auth-form{ display:flex; flex-direction:column; gap:10px; margin-top:12px; }
+.auth-form .auth-main{ margin-top:6px; }
+.auth-field{ display:flex; flex-direction:column; gap:4px; font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em; color:var(--muted); }
+.auth-field input{
+  font:inherit; font-family:'Lora', serif; font-size:16px; letter-spacing:0; padding:10px 12px; border-radius:12px;
+  color:var(--text); background:rgb(var(--ink) / 0.06); border:1px solid var(--faint);
+}
+.auth-field input:focus{ outline:2px solid var(--gold); outline-offset:1px; }
+.auth-links{ display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:12px; }
+.acc-body{ display:flex; flex-direction:column; align-items:flex-start; gap:8px; }
+.acc-who{ display:flex; align-items:center; gap:12px; }
+.acc-avatar{ width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-family:'Fraunces', serif; font-size:19px; font-weight:650; background:var(--gold-2); color:#14111A; }
+.acc-name{ margin:0; font-family:'Fraunces', serif; font-size:17px; font-weight:650; }
+.acc-mail{ margin:0; font-size:13px; color:var(--muted); }
+.acc-code, .g-code b{ font-family:'IBM Plex Mono', monospace; letter-spacing:0.12em; color:var(--gold-2); }
+.acc-delete{ color:var(--ko); }
+
+/* classifica di oggi nella schermata dei giochi */
+.g-board{ margin-top:18px; padding:16px; border-radius:18px; border:1px solid var(--faint); background:rgb(var(--ink) / 0.04); }
+.g-board-h{ margin:0 0 8px; font-family:'Fraunces', serif; font-size:18px; font-weight:650; }
+.g-board-p{ margin:6px 0 10px; font-size:14px; line-height:1.5; color:var(--muted); }
+.g-table{ width:100%; border-collapse:collapse; font-size:13px; margin:4px 0 10px; }
+.g-table th, .g-table td{ padding:7px 4px; text-align:right; border-bottom:1px solid var(--faint); font-variant-numeric:tabular-nums; }
+.g-table thead th{ font-family:'IBM Plex Mono', monospace; font-size:10px; font-weight:500; letter-spacing:0.05em; text-transform:uppercase; color:var(--muted); }
+.g-table th[scope="row"], .g-table thead th:nth-child(2){ text-align:left; font-weight:600; overflow-wrap:anywhere; }
+.g-table td:first-child{ width:1.6em; text-align:left; color:var(--muted); }
+.g-table th small{ font-weight:400; color:var(--muted); }
+.g-table tr.me th, .g-table tr.me td b{ color:var(--gold-2); }
