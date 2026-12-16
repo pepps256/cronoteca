@@ -321,6 +321,25 @@ function heartIcon(filled){
     ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2 5 5.6 5 8 5 10 6.4 12 9c2-2.6 4-4 6.4-4C22 5 23.6 8.5 22 11.7 19.5 16.4 12 21 12 21z"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2 5 5.6 5 8 5 10 6.4 12 9c2-2.6 4-4 6.4-4C22 5 23.6 8.5 22 11.7 19.5 16.4 12 21 12 21z"/></svg>';
 }
+const listenIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
+const stopIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
+// il pulsante «ascolta»: chip piccolo sulla scheda, tondo nel viaggio e nella raccolta
+function listenButton(id, round){
+  if (!TTS) return '';
+  if (id && id === speakingId) return round
+    ? `<button type="button" class="actionbtn listen active" data-id="${id}" aria-pressed="true" aria-label="Ferma la lettura">${stopIcon}<span>ferma</span></button>`
+    : `<button type="button" class="listen listen-chip active" data-id="${id}" aria-pressed="true">${stopIcon}<span>Ferma</span></button>`;
+  return round
+    ? `<button type="button" class="actionbtn listen" data-id="${id}" aria-pressed="false" aria-label="Ascolta">${listenIcon}<span>ascolta</span></button>`
+    : `<button type="button" class="listen listen-chip" data-id="${id}" aria-pressed="false">${listenIcon}<span>Ascolta</span></button>`;
+}
+const pinIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
+// il luogo sulla scheda: porta alla mappa di Esplora
+function placeChip(fact){
+  if (!fact.place) return '';
+  const name = escapeHtml(fact.place.name);
+  return `<button type="button" class="place-chip" data-place="${name}" aria-label="${name}: vedi sulla mappa">${pinIcon}<span>${name}</span></button>`;
+}
 const shareIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v14"/></svg>';
 
 function showToast(msg, ms){
@@ -755,7 +774,8 @@ function dayLabel(day){
 }
 function yearBigHtml(fact){
   const long = String(fact.year).length > 6;
-  return (fact.day ? `<span class="year-day">${escapeHtml(dayLabel(fact.day))}</span>` : '') +
+  const meta = (fact.day ? `<span class="year-day">${escapeHtml(dayLabel(fact.day))}</span>` : '') + placeChip(fact);
+  return (meta ? `<div class="year-meta">${meta}</div>` : '') +
     `<span class="year-big${long ? ' long' : ''}" data-id="${fact.id}"></span>`;
 }
 
@@ -789,7 +809,10 @@ function buildSlide(fact, i){
       ${yearBigHtml(fact)}
       <h2 class="title" data-id="${fact.id}"></h2>
       <p class="body-text" data-id="${fact.id}"></p>
-      ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
+      <div class="src-row">
+        ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
+        ${listenButton(fact.id, false)}
+      </div>
       <div class="foot-row">
         <span class="year"></span>
         <button type="button" class="travel" data-id="${fact.id}">${travelIcon}<span>Viaggia<span class="travel-year"> nel ${escapeHtml(String(fact.year))}</span></span></button>
@@ -1101,6 +1124,24 @@ function pinSlide(slide){
   if (slide === feed.firstElementChild) feed.scrollTop = 0; // il browser terrebbe ferma la scheda che si stava guardando
   viewObserver.observe(slide);
   updateProgressOnScroll();
+}
+
+// link diretti e scorciatoie dell'icona: ?gioco (?gioco=oggi parte con la sfida), ?passaporto, ?cerca
+function openFromAddress(){
+  const params = new URLSearchParams(location.search);
+  const which = ['gioco', 'passaporto', 'cerca'].find(k => params.has(k));
+  if (!which) return;
+  const value = params.get(which);
+  // il parametro si toglie: ricaricando si torna al feed
+  params.delete(which);
+  const rest = params.toString();
+  history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  if (which === 'gioco'){
+    openQuiz(null);
+    const today = dateKey(new Date());
+    if (quiz && value === 'oggi' && !(quizStats.daily && quizStats.daily.date === today)) startQuiz('daily');
+  } else if (which === 'passaporto') openPassport();
+  else openSearch();
 }
 
 async function showSharedFact(){
@@ -1666,6 +1707,11 @@ function handleCardActions(e){
     setThemeFilter(currentTheme === tag.dataset.theme ? null : tag.dataset.theme); return;
   }
   if (e.target.closest('.today-other')){ nextToday(); return; }
+  const place = e.target.closest('.place-chip');
+  if (place){
+    if (searchOpen) closeSearch(false);
+    openMapAt(place.dataset.place); return;
+  }
   const go = e.target.closest('.travel, .fav-thumb, .slide .scene, .slide .title, .slide .body-text, .slide .year-big');
   if (go){ openJourney(go.dataset.id, go); return; }
   const saveBtn = e.target.closest('.save');
@@ -1716,6 +1762,62 @@ const jPrev = document.getElementById('jPrev');
 const jNext = document.getElementById('jNext');
 const jClose = document.getElementById('jClose');
 let journey = null;
+// ---------- lettura ad alta voce ----------
+// La voce italiana del telefono (Web Speech API): funziona anche senza rete e senza servizi
+// esterni. Se il browser non la offre, il pulsante non compare.
+const TTS = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+let speakingId = null;
+function italianVoice(){
+  const voices = window.speechSynthesis.getVoices() || [];
+  return voices.find(v => /^it(-|_|$)/i.test(v.lang) && v.localService) || voices.find(v => /^it(-|_|$)/i.test(v.lang)) || null;
+}
+function updateListenButtons(root = document){
+  root.querySelectorAll('.listen[data-id]').forEach(btn => {
+    const on = btn.dataset.id === speakingId;
+    btn.setAttribute('aria-pressed', String(on));
+    btn.classList.toggle('active', on);
+    const label = on ? 'Ferma la lettura' : 'Ascolta';
+    if (btn.classList.contains('actionbtn')) btn.setAttribute('aria-label', label);
+    const svg = btn.querySelector('svg');
+    if (svg) svg.outerHTML = on ? stopIcon : listenIcon;
+    const span = btn.querySelector('span');
+    if (span) span.textContent = on ? (btn.classList.contains('actionbtn') ? 'ferma' : 'Ferma') : (btn.classList.contains('actionbtn') ? 'ascolta' : 'Ascolta');
+  });
+}
+function stopSpeaking(){
+  if (!TTS) return;
+  speakingId = null;
+  window.speechSynthesis.cancel();
+  updateListenButtons();
+}
+function speakFact(id){
+  if (!TTS) return;
+  if (speakingId === id){ stopSpeaking(); return; }
+  const fact = findFact(id);
+  if (!fact) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(`${fact.title}. ${fact.text}`);
+  u.lang = 'it-IT';
+  const voice = italianVoice();
+  if (voice) u.voice = voice;
+  u.rate = 0.98;
+  const done = () => { if (speakingId === id){ speakingId = null; updateListenButtons(); } };
+  u.onend = done;
+  u.onerror = done;
+  speakingId = id;
+  updateListenButtons();
+  window.speechSynthesis.speak(u);
+}
+if (TTS){
+  // le voci arrivano dopo il caricamento su alcuni browser: chiederle subito le prepara
+  window.speechSynthesis.getVoices();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeaking(); });
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.listen[data-id]');
+    if (btn){ e.stopPropagation(); speakFact(btn.dataset.id); }
+  }, true);
+}
+
 // ---------- tema chiaro / scuro ----------
 const THEME_KEY = 'cronoteca-theme';
 const LIGHT_QUERY = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
@@ -1957,9 +2059,11 @@ function renderStep(dir = 1){
     el.innerHTML = `${pathBlock || '<p class="j-kicker">Prossime fermate</p>'}
       <p class="j-sub j-sub-theme"></p>
       <ul class="j-hops">${hops}</ul>
+      ${fact.place ? `<div class="j-place">${miniMapSvg(fact.place)}<span class="j-place-t"><span class="src-k">Dove</span> ${escapeHtml(fact.place.name)}</span></div>` : ''}
       <div class="j-actions">
         <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
         <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
+        ${listenButton(fact.id, true)}
         ${fact.wiki ? wikiLinkHtml(fact) : ''}
       </div>
       ${journey.trail.length > 1 ? '<p class="j-trail"></p>' : ''}`;
@@ -2212,6 +2316,7 @@ function buildFavItem(fact, isSaved = true){
       <button type="button" class="travel" data-id="">${travelIcon}<span>Viaggia</span></button>
       <button type="button" class="actionbtn save" data-id=""></button>
       <button type="button" class="actionbtn share" data-id="" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
+      ${listenButton('', true)}
     </div>`;
   li.querySelector('.fav-era').textContent = (ERA_LABELS[fact.era] || fact.era) +
     (fact.source === 'wikipedia' ? ' · Wikipedia' : '');
@@ -2219,6 +2324,7 @@ function buildFavItem(fact, isSaved = true){
   li.querySelector('.fav-title').textContent = fact.title;
   li.querySelector('.fav-text').textContent = fact.text;
   li.querySelectorAll('[data-id]').forEach(el => { el.dataset.id = fact.id; });
+  if (TTS && speakingId === fact.id) updateListenButtons(li); // la lettura in corso si vede anche qui
   setSaveButtonState(li.querySelector('.save'), isSaved);
   return li;
 }
@@ -2693,7 +2799,7 @@ function quizTopicSelect(){
 const quizInert = [];
 
 function emptyQuizStats(){
-  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0 };
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0, orderDaily: null };
 }
 let quizStats = emptyQuizStats();
 function cleanQuizStats(raw){
@@ -2706,11 +2812,12 @@ function cleanQuizStats(raw){
   q.best = Math.min(q.best, QUIZ_ROUNDS * 1000);
   q.orderBest = Math.min(q.orderBest, ORDER_ROUNDS * 1000);
   if (typeof raw.lastDaily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastDaily)) q.lastDaily = raw.lastDaily;
-  const d = raw.daily;
-  if (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score))){
-    q.daily = { date: d.date, score: Math.max(0, Math.min(QUIZ_ROUNDS * 1000, Math.floor(Number(d.score)))),
-      marks: Array.isArray(d.marks) ? d.marks.filter(m => Number.isFinite(m)).slice(0, QUIZ_ROUNDS) : [] };
-  }
+  const cleanDaily = (d, rounds) => (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score)))
+    ? { date: d.date, score: Math.max(0, Math.min(rounds * 1000, Math.floor(Number(d.score)))),
+        marks: Array.isArray(d.marks) ? d.marks.filter(m => Number.isFinite(m)).slice(0, rounds) : [] }
+    : null;
+  q.daily = cleanDaily(raw.daily, QUIZ_ROUNDS);
+  q.orderDaily = cleanDaily(raw.orderDaily, ORDER_ROUNDS);
   if (Array.isArray(raw.review)){
     q.review = [...new Set(raw.review.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, QUIZ_REVIEW_MAX);
   }
@@ -2733,6 +2840,7 @@ function mergeQuizStats(raw){
   ['games', 'best', 'exact', 'bestStreak', 'orderGames', 'orderBest'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
   if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
   if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
+  if (other.orderDaily && (!quizStats.orderDaily || other.orderDaily.date > quizStats.orderDaily.date)) quizStats.orderDaily = other.orderDaily;
   quizStats.review = [...new Set([...quizStats.review, ...other.review])].slice(0, QUIZ_REVIEW_MAX);
   persistQuizStats();
   return JSON.stringify(quizStats) === before ? 0 : 1;
@@ -2760,7 +2868,12 @@ function quizPool(){
 // il testo della curiosità senza gli indizi sulla data: anni, secoli, numeri romani
 const QUIZ_MASK_I = new RegExp([
   "\\d[\\d.]*\\s*[ad]\\.\\s?C\\.",
-  "(?<![\\d.,])\\d{3,4}(?![\\d.,]\\d)",
+  // anni di quattro cifre (anche «1990-91»), ma non numeri come 1936,27 o 11 000
+  "(?<![\\d.,]|\\d[\\s\\u00A0\\u202F])\\d{4}(?:[-–]\\d{2,4})?(?!\\d)(?![.,]\\d)(?![\\s\\u00A0\\u202F]\\d{3}\\b)",
+  // tre cifre solo dove sembrano un anno: «nel 476», «dell'800», «il 711»
+  "(?<=(?:\\b(?:nel|del|dal|al|il|anno|verso|entro|tra|fra|e|dopo|prima)\\s|['’]))\\d{3}(?:[-–]\\d{2,3})?(?!\\d)(?![.,]\\d)",
+  // distanze nel tempo che permettono di fare il conto: «circa 500 anni prima di Colombo»
+  "(?<![\\d.,])\\d{2,4}(?=\\s+anni\\s+(?:prima|dopo|più\\s+tardi)\\b)",
   "\\b(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|\\w+esim)[oa]\\s+secol[oi]",
   "\\b(?:duecent|trecent|quattrocent|cinquecent|seicent|settecent|ottocent|novecent)\\w*",
   "\\banni\\s+(?:dieci|venti|trenta|quaranta|cinquanta|sessanta|settanta|ottanta|novanta)\\b",
@@ -2934,10 +3047,13 @@ function startQuiz(mode){
       [facts[i], facts[j]] = [facts[j], facts[i]];
     }
     if (!facts.length){ quiz.phase = 'intro'; renderQuiz(); return; }
-  } else if (mode === 'order'){
-    const sets = pickOrderSets(Math.random);
+  } else if (mode === 'order' || mode === 'orderDaily'){
+    // la sfida di oggi si gioca una volta: rigiocando diventa una partita libera
+    const daily = mode === 'orderDaily' && !orderDailyDone();
+    const sets = pickOrderSets(daily ? seededRandom(hashString('ordine-' + today)) : Math.random);
     if (!sets.length){ showToast('Non ci sono abbastanza curiosità per giocare'); return; }
-    quiz.mode = mode;
+    quiz.mode = 'order';
+    quiz.orderDaily = daily;
     quiz.date = today;
     quiz.rounds = sets.map(set => ({ facts: set, fact: set[0], pick: [], pairs: 0, points: 0 }));
     quiz.index = 0;
@@ -2970,7 +3086,7 @@ function renderQuiz(){
   qProgress.innerHTML = quiz.rounds.length
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
-  qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine'
+  qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
     : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
   quizEl.classList.add('dim');
   const pool = quizPool();
@@ -2999,8 +3115,12 @@ function renderQuizIntro(){
     ${record}
     ${quizTopicSelect()}
     <div class="o-invite">
-      <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
-      <button type="button" class="tool-btn" data-q="order">Gioca a Metti in ordine</button>
+      <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${orderDailyDone()
+        ? ` Oggi: <b>${quizStats.orderDaily.score.toLocaleString('it-IT')}</b> punti ${quizStats.orderDaily.marks.map(quizMark).join('')}`
+        : ''}${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
+      <div class="o-invite-row">${orderDailyDone()
+        ? '<button type="button" class="tool-btn" data-q="order">Gioca una partita libera</button>'
+        : '<button type="button" class="tool-btn" data-q="orderDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="order">o una partita libera</button>'}</div>
     </div>
   </div>`;
   const review = reviewLabel();
@@ -3111,8 +3231,12 @@ function renderQuizReveal(round){
 // ---------- «Metti in ordine» ----------
 // Quattro curiosità con date ben distinte (almeno ORDER_GAP anni tra un intervallo e l'altro,
 // così l'ordine giusto è uno solo); si toccano dalla più antica alla più recente.
+function orderDailyDone(){
+  return !!(quizStats.orderDaily && quizStats.orderDaily.date === dateKey(new Date()));
+}
 function pickOrderSets(rand){
-  const pool = quizPool();
+  // in ordine di id, così la sfida di oggi è la stessa su ogni telefono
+  const pool = quizPool().sort((a, b) => (a.id < b.id ? -1 : 1));
   const used = new Set();
   const sets = [];
   const apart = (a, b) => a[1] + ORDER_GAP <= b[0] || b[1] + ORDER_GAP <= a[0];
@@ -3181,7 +3305,8 @@ qStage.addEventListener('change', (e) => {
   if (free) free.textContent = freeLabel(free.classList.contains('q-main'));
 });
 qStage.addEventListener('click', (e) => {
-  if (quiz && e.target.closest('.o-invite [data-q="order"]')){ startQuiz('order'); return; }
+  const invite = quiz && e.target.closest('.o-invite [data-q]');
+  if (invite){ startQuiz(invite.dataset.q); return; }
   const card = e.target.closest('.o-card');
   if (!card || !quiz || quiz.mode !== 'order' || quiz.phase !== 'guess') return;
   const round = quiz.rounds[quiz.index];
@@ -3224,7 +3349,7 @@ function renderOrderReveal(round){
 function renderOrderEnd(){
   const total = quiz.total;
   qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">Metti in ordine${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-kicker">${quiz.orderDaily ? 'Metti in ordine · sfida di oggi' : 'Metti in ordine'}${quiz.record ? ' · nuovo record!' : ''}</p>
     <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
     <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
     <ol class="q-recap">${quiz.rounds.map((r, i) => `<li>
@@ -3235,7 +3360,7 @@ function renderOrderEnd(){
   </div>`;
   qDock.innerHTML = `<div class="q-row">
       <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
-      <button type="button" class="j-next q-main" data-q="order">Gioca ancora</button>
+      <button type="button" class="j-next q-main" data-q="order">${quiz.orderDaily ? 'Gioca una partita libera' : 'Gioca ancora'}</button>
     </div>
     <button type="button" class="q-link" data-q="free">oppure gioca a Indovina l'anno</button>`;
   qDock.querySelector('.q-main').focus({ preventScroll: true });
@@ -3248,6 +3373,7 @@ function finishQuiz(){
     quizStats.orderGames++;
     quiz.record = total > quizStats.orderBest && quizStats.orderGames > 1;
     quizStats.orderBest = Math.max(quizStats.orderBest, total);
+    if (quiz.orderDaily && !orderDailyDone()) quizStats.orderDaily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
     persistQuizStats();
     quiz.phase = 'end';
     renderQuiz();
@@ -3312,7 +3438,7 @@ function renderQuizEnd(){
 }
 
 async function shareQuizResult(){
-  const when = quiz.mode === 'daily'
+  const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily)
     ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
     : quiz.mode === 'order' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
   const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
@@ -3335,7 +3461,7 @@ qDock.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-q]');
   if (!btn) return;
   const action = btn.dataset.q;
-  if (action === 'daily' || action === 'free' || action === 'review' || action === 'order') startQuiz(action);
+  if (['daily', 'free', 'review', 'order', 'orderDaily'].includes(action)) startQuiz(action);
   else if (action === 'check') checkOrder();
   else if (action === 'reset'){ quiz.rounds[quiz.index].pick = []; updateOrderPicks(); }
   else if (action === 'next'){
@@ -3376,6 +3502,7 @@ const openExploreBtn = document.getElementById('openExplore');
 const closeExploreBtn = document.getElementById('closeExplore');
 const tlPanel = document.getElementById('tlPanel');
 const pathsPanel = document.getElementById('pathsPanel');
+const mapPanel = document.getElementById('mapPanel');
 let exploreOpen = false;
 let exploreTab = 'tl';
 let tlRows = [];       // righe della linea del tempo, in ordine di anno
@@ -3510,12 +3637,14 @@ function setExploreTab(tab){
     b.tabIndex = on ? 0 : -1;
   });
   tlPanel.hidden = tab !== 'tl';
+  mapPanel.hidden = tab !== 'map';
   pathsPanel.hidden = tab !== 'paths';
-  if (tab === 'tl') renderTimeline(); else renderPaths();
+  if (tab === 'tl') renderTimeline(); else if (tab === 'map') renderMap(); else renderPaths();
 }
 function refreshExplore(){
   if (!exploreOpen) return;
   if (exploreTab === 'paths'){ renderPaths(); return; }
+  if (exploreTab === 'map'){ renderMapList(); return; }
   // dopo un viaggio la lista resta dov'era, aggiornando solo i segni di visita
   const list = document.getElementById('tlList');
   const top = list.scrollTop;
@@ -3561,7 +3690,8 @@ function closeExplore(fromPopState){
   exploreEl.querySelector('[role="tablist"]').addEventListener('keydown', (e) => {
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     e.preventDefault();
-    const next = tabs[(tabs.findIndex(b => b.dataset.tab === exploreTab) + 1) % tabs.length];
+    const step = e.key === 'ArrowRight' ? 1 : tabs.length - 1;
+    const next = tabs[(tabs.findIndex(b => b.dataset.tab === exploreTab) + step) % tabs.length];
     setExploreTab(next.dataset.tab);
     next.focus();
   });
@@ -3585,6 +3715,209 @@ function closeExplore(fromPopState){
     const go = e.target.closest('.path-go');
     if (go) startPath(go.dataset.path, go);
   });
+})();
+
+// ---------- mappa: dove è successo ----------
+// map/world.svg è un planisfero equirettangolare: x = lon + 180, y = 90 - lat (in gradi).
+// I luoghi arrivano dal campo "place" di facts.json; i punti sono raggruppati per nome.
+const MAP_VIEWS = {
+  mondo: { label: 'Mondo', box: [0, 15, 360, 133] },
+  europa: { label: 'Europa', box: [163, 25, 64, 40] },
+  italia: { label: 'Italia', box: [184, 41, 19.2, 12] },
+};
+const mapState = { view: 'mondo', selected: null, near: null };
+let mapLandD = null;      // il disegno delle terre, letto una volta sola
+let mapLandLoad = null;
+function loadMapLand(){
+  if (!mapLandLoad){
+    mapLandLoad = fetch('map/world.svg')
+      .then(r => { if (!r.ok) throw new Error('mappa ' + r.status); return r.text(); })
+      .then(t => { const m = t.match(/ d="([^"]+)"/); mapLandD = m ? m[1] : ''; return mapLandD; })
+      .catch(() => { mapLandLoad = null; return ''; });
+  }
+  return mapLandLoad;
+}
+// i poli stanno fuori dal disegno (tra 75° N e 58° S): li si appoggia al bordo
+function mapXY(place){ return [place.lon + 180, Math.max(16, Math.min(147, 90 - place.lat))]; }
+function inBox(box, x, y){ return x >= box[0] && x <= box[0] + box[2] && y >= box[1] && y <= box[1] + box[3]; }
+
+// i luoghi, con le curiosità di ciascuno in ordine di tempo
+function mapPlaces(){
+  const pool = ALL_SEEDS.length ? ALL_SEEDS : FACTS;
+  const byName = new Map();
+  pool.forEach(f => {
+    if (!f.place) return;
+    let p = byName.get(f.place.name);
+    if (!p){ p = { name: f.place.name, x: mapXY(f.place)[0], y: mapXY(f.place)[1], facts: [] }; byName.set(p.name, p); }
+    p.facts.push(f);
+  });
+  const eras = Object.keys(ERA_COLORS);
+  return Array.from(byName.values()).map(p => {
+    p.facts.sort((a, b) => factYear(a) - factYear(b));
+    // colore dell'epoca più rappresentata in quel luogo
+    const count = {};
+    p.facts.forEach(f => { count[f.era] = (count[f.era] || 0) + 1; });
+    p.era = eras.reduce((best, e) => (count[e] || 0) > (count[best] || 0) ? e : best, p.facts[0].era);
+    return p;
+  }).sort((a, b) => b.facts.length - a.facts.length || a.name.localeCompare(b.name, 'it'));
+}
+
+// la zona più stretta che contiene il luogo
+function viewFor(place){
+  for (const v of ['italia', 'europa']){ if (inBox(MAP_VIEWS[v].box, place.x, place.y)) return v; }
+  return 'mondo';
+}
+
+function renderMap(){
+  const views = document.getElementById('mapViews');
+  views.innerHTML = Object.entries(MAP_VIEWS).map(([k, v]) =>
+    `<button type="button" data-view="${k}" aria-pressed="${k === mapState.view}">${v.label}</button>`).join('');
+  const box = document.getElementById('mapBox');
+  const [x, y, w, h] = MAP_VIEWS[mapState.view].box;
+  if (!box.querySelector('svg')){
+    box.innerHTML = '<svg class="map-svg" preserveAspectRatio="xMidYMid meet"><path class="land"/><g class="map-dots"></g></svg>';
+  }
+  const svg = box.querySelector('svg');
+  svg.setAttribute('viewBox', `${x} ${y} ${w} ${h}`);
+  if (mapLandD) svg.querySelector('.land').setAttribute('d', mapLandD);
+  else loadMapLand().then(d => { if (d) svg.querySelector('.land').setAttribute('d', d); });
+  renderMapDots();
+  renderMapList();
+}
+
+function renderMapDots(){
+  const svg = document.querySelector('#mapBox svg');
+  if (!svg) return;
+  const w = MAP_VIEWS[mapState.view].box[2];
+  const unit = w / Math.max(1, svg.clientWidth || 360); // gradi per pixel
+  const places = mapPlaces();
+  // i più grandi sotto, così i luoghi piccoli restano toccabili
+  svg.querySelector('.map-dots').innerHTML = places.map(p => {
+    const r = Math.min(12, 3 + 1.3 * Math.sqrt(p.facts.length)) * unit;
+    const sel = p.name === mapState.selected || (mapState.near || []).includes(p.name);
+    const visited = p.facts.some(f => passportVisited.has(f.id));
+    return `<circle class="map-dot${sel ? ' sel' : ''}${visited ? ' v' : ''}" cx="${p.x}" cy="${p.y}" r="${r.toFixed(3)}" style="--c:${ERA_COLORS[p.era]};stroke-width:${(sel ? 2.5 : 1) * unit}"/>`;
+  }).join('') + (mapState.selected ? (() => {
+    const p = places.find(q => q.name === mapState.selected);
+    return p ? `<circle class="map-ring" cx="${p.x}" cy="${p.y}" r="${(Math.min(12, 3 + 1.3 * Math.sqrt(p.facts.length)) + 5) * unit}" style="stroke-width:${2 * unit}"/>` : '';
+  })() : '');
+}
+
+function mapRowsHtml(facts){
+  return `<ul class="tl-rows">${facts.map(f => {
+    const visited = passportVisited.has(f.id);
+    return `<li><button type="button" class="tl-row${visited ? ' v' : ''}" data-id="${escapeHtml(f.id)}" style="--c:${ERA_COLORS[f.era]}">
+      <span class="tl-y">${escapeHtml(f.year)}</span><span class="tl-t">${escapeHtml(f.title)}</span>
+      <span class="tl-check" aria-hidden="true">${visited ? '✓' : ''}</span><span class="sr-only">${visited ? ' (visitata)' : ''}</span></button></li>`;
+  }).join('')}</ul>`;
+}
+
+function renderMapList(){
+  const list = document.getElementById('mapList');
+  const places = mapPlaces();
+  const sel = mapState.selected && places.find(p => p.name === mapState.selected);
+  if (sel){
+    const n = sel.facts.length;
+    list.innerHTML = `<div class="map-place-h">
+        <button type="button" class="tool-btn map-back">← Tutti i luoghi</button>
+        <h3 class="map-place-name">${escapeHtml(sel.name)}</h3>
+        <span class="map-place-n">${n} curiosità</span>
+      </div>${mapRowsHtml(sel.facts)}`;
+    return;
+  }
+  const box = MAP_VIEWS[mapState.view].box;
+  if (mapState.near){
+    const near = mapState.near.map(n => places.find(p => p.name === n)).filter(Boolean);
+    list.innerHTML = `<div class="map-place-h">
+        <button type="button" class="tool-btn map-back">← Tutti i luoghi</button>
+        <h3 class="map-place-name">Qui vicino</h3>
+        <span class="map-place-n">${near.length} luoghi</span>
+      </div>
+      <ul class="map-places">${near.map(mapPlaceHtml).join('')}</ul>`;
+    return;
+  }
+  const here = places.filter(p => inBox(box, p.x, p.y));
+  const total = here.reduce((s, p) => s + p.facts.length, 0);
+  list.innerHTML = `<p class="map-intro">Tocca un punto sulla mappa o scegli un luogo. <span class="map-count">${here.length} luoghi · ${total} curiosità</span></p>
+    <ul class="map-places">${here.map(mapPlaceHtml).join('')}</ul>`;
+}
+function mapPlaceHtml(p){
+  return `<li><button type="button" class="map-place" data-place="${escapeHtml(p.name)}" style="--c:${ERA_COLORS[p.era]}"><span class="map-place-t">${escapeHtml(p.name)}</span><span class="map-place-c">${p.facts.length}</span></button></li>`;
+}
+
+function selectPlace(name, focusList){
+  const p = name && mapPlaces().find(q => q.name === name);
+  mapState.selected = p ? p.name : null;
+  mapState.near = null;
+  if (p && !inBox(MAP_VIEWS[mapState.view].box, p.x, p.y)) mapState.view = viewFor(p);
+  renderMap();
+  const list = document.getElementById('mapList');
+  list.scrollTop = 0;
+  if (focusList){
+    const target = list.querySelector(p ? '.map-back' : '.map-place');
+    if (target) target.focus({ preventScroll: true });
+  }
+}
+
+function openMapAt(name){
+  const p = mapPlaces().find(q => q.name === name);
+  mapState.selected = p ? p.name : null;
+  mapState.near = null;
+  if (p) mapState.view = viewFor(p);
+  if (exploreOpen) setExploreTab('map'); else openExplore('map');
+}
+
+// la cartina piccola del viaggio: la zona intorno al luogo, con lo spillo
+function miniMapSvg(place){
+  const [x, y] = mapXY(place);
+  const w = 64, h = 36;
+  const bx = Math.max(0, Math.min(360 - w, x - w / 2));
+  const by = Math.max(15, Math.min(148 - h, y - h / 2));
+  const svg = `<svg class="j-mini" viewBox="${bx} ${by} ${w} ${h}" aria-hidden="true"><path class="land" d="${mapLandD || ''}"/>` +
+    `<circle class="j-mini-ring" cx="${x}" cy="${y}" r="3.2"/><circle class="j-mini-pin" cx="${x}" cy="${y}" r="1.4"/></svg>`;
+  if (!mapLandD) loadMapLand().then(d => { document.querySelectorAll('.j-mini .land').forEach(el => el.setAttribute('d', d)); });
+  return svg;
+}
+
+(function setupMap(){
+  document.getElementById('mapViews').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view]');
+    if (!b) return;
+    mapState.view = b.dataset.view;
+    const sel = mapState.selected && mapPlaces().find(p => p.name === mapState.selected);
+    if (sel && !inBox(MAP_VIEWS[mapState.view].box, sel.x, sel.y)) mapState.selected = null;
+    mapState.near = null;
+    renderMap();
+    document.querySelector(`#mapViews [data-view="${mapState.view}"]`).focus({ preventScroll: true });
+  });
+  // un tocco sulla mappa sceglie il luogo più vicino, se è abbastanza vicino
+  document.getElementById('mapBox').addEventListener('click', (e) => {
+    const svg = e.currentTarget.querySelector('svg');
+    if (!svg) return;
+    const rect = svg.getBoundingClientRect();
+    const [vx, vy, vw, vh] = MAP_VIEWS[mapState.view].box;
+    const scale = Math.min(rect.width / vw, rect.height / vh);
+    const ox = rect.left + (rect.width - vw * scale) / 2, oy = rect.top + (rect.height - vh * scale) / 2;
+    // i luoghi sotto il dito (entro 18 pixel), dal più vicino
+    const hits = mapPlaces()
+      .map(p => ({ p, d: Math.hypot(ox + (p.x - vx) * scale - e.clientX, oy + (p.y - vy) * scale - e.clientY) }))
+      .filter(h => h.d < 18).sort((a, b) => a.d - b.d);
+    if (!hits.length) return;
+    if (hits.length === 1){ selectPlace(hits[0].p.name === mapState.selected ? null : hits[0].p.name); return; }
+    // più luoghi uno sopra l'altro: si sceglie dall'elenco
+    mapState.selected = null;
+    mapState.near = hits.slice(0, 12).map(h => h.p.name);
+    renderMap();
+    document.getElementById('mapList').scrollTop = 0;
+  });
+  mapPanel.addEventListener('click', (e) => {
+    const row = e.target.closest('.tl-row');
+    if (row){ openJourney(row.dataset.id, row); return; }
+    const place = e.target.closest('.map-place');
+    if (place){ selectPlace(place.dataset.place, true); return; }
+    if (e.target.closest('.map-back')) selectPlace(null, true);
+  });
+  window.addEventListener('resize', () => { if (exploreOpen && exploreTab === 'map') renderMapDots(); });
 })();
 
 // ---------- backup della raccolta ----------
@@ -3739,7 +4072,7 @@ function runSearch(){
   pool.forEach(f => {
     const title = normalizeText(f.title);
     const hay = title + ' ' + normalizeText([f.text, f.year, ERA_LABELS[f.era] || '',
-      (f.themes || []).map(t => THEME_LABELS[t]).join(' ')].join(' '));
+      (f.themes || []).map(t => THEME_LABELS[t]).join(' '), f.place ? f.place.name : ''].join(' '));
     if (!terms.every(t => hay.includes(t))) return;
     // prima le schede con le parole nel titolo, poi quelle dell'archivio locale
     const score = terms.filter(t => title.includes(t)).length * 2 + (f.source === 'wikipedia' ? 0 : 1);
@@ -3919,7 +4252,7 @@ document.getElementById('updateLater').addEventListener('click', () => {
   }
   renderNextBatch();
   await showSharedFact();
-  if (new URLSearchParams(location.search).has('gioco')) openQuiz(null);
+  openFromAddress();
   showTodaySlide(); // le curiosità dell'archivio con la data di oggi non aspettano Wikipedia
   todayReady.then(showTodaySlide);
   initUpdateCheck();

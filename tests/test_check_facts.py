@@ -79,6 +79,10 @@ class CheckFactsTest(unittest.TestCase):
         code, out = run(check_facts, [GOOD])
         self.assertEqual(code, 0, out)
 
+    def test_luogo(self):
+        code, out = run(check_facts, [fact(place={'name': 'Roma', 'lat': 41.89, 'lon': 12.49})])
+        self.assertEqual(code, 0, out)
+
     def test_errori(self):
         casi = {
             'JSON non valido': (None, '[{"id": "f-1",}]'),
@@ -89,6 +93,8 @@ class CheckFactsTest(unittest.TestCase):
             'campo sconosciuto': ([fact(tema=['arte'])], None),
             'manca il campo "text"': ([fact(text='')], None),
             'deve essere un elenco': ([fact(themes='arte')], None),
+            '"place" deve essere': ([fact(place={'name': 'Roma'})], None),
+            'fuori scala': ([fact(place={'name': 'Roma', 'lat': 141.9, 'lon': 12.5})], None),
         }
         for attesa, (facts, raw) in casi.items():
             with self.subTest(attesa):

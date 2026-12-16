@@ -25,6 +25,11 @@ test('feed, menu e pannelli', async ({ page }) => {
     await page.waitForTimeout(400);
     await expectNoViolations(page, panel);
     if (panel === '#explore'){
+      await page.click('#tabMap');
+      await expect(page.locator('#mapList .map-place').first()).toBeVisible();
+      await expectNoViolations(page, panel);
+      await page.locator('#mapList .map-place').first().click();
+      await expectNoViolations(page, panel);
       await page.click('#tabPaths');
       await expectNoViolations(page, panel);
     }
@@ -48,7 +53,7 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
 
   // «Metti in ordine»: carte, risultato della manche
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="order"]');
+  await page.click('.o-invite [data-q="orderDaily"]');
   await page.waitForTimeout(700);
   const cards = page.locator('.o-card');
   await cards.nth(1).click();
