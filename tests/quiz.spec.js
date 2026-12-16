@@ -15,7 +15,9 @@ test('la sfida di oggi: cinque curiosità, una per epoca, uguali a ogni apertura
   await page.click('#openQuiz');
   const quizEl = page.locator('#quiz');
   await expect(quizEl).toBeVisible();
-  await expect(quizEl.locator('.j-title')).toHaveText('La sfida di oggi');
+  await expect(quizEl.locator('.j-title')).toHaveText('Tre giochi, una sfida nuova ogni giorno');
+  await expect(quizEl.locator('.g-card')).toHaveCount(3);
+  await expect(quizEl.locator('.g-card[data-game="year"] .g-status')).toHaveText('La sfida di oggi ti aspetta');
   await page.click('[data-q="daily"]');
   const rounds = await page.evaluate(() => quiz.rounds.map(r => ({ id: r.fact.id, era: r.fact.era, title: r.fact.title })));
   expect(rounds).toHaveLength(5);
@@ -87,8 +89,9 @@ test('punti: anno giusto 1000, più lontano meno punti; alla fine il risultato r
   // riaprendo, la sfida di oggi risulta fatta e si può giocare libero
   await page.click('#qClose');
   await page.click('#openQuiz');
-  await expect(quizEl.locator('.j-title')).toHaveText('Sfida di oggi completata');
-  await expect(quizEl.locator('.q-lead')).toContainText(total.toLocaleString('it-IT'));
+  const yearCard = quizEl.locator('.g-card[data-game="year"] .g-status');
+  await expect(yearCard).toContainText('Sfida di oggi completata');
+  await expect(yearCard).toContainText(total.toLocaleString('it-IT'));
   await page.click('[data-q="free"]');
   await expect(page.locator('#qConfirm')).toBeVisible();
   await expect(page.locator('#qWhere')).toContainText('partita libera');
@@ -262,7 +265,7 @@ async function orderIds(page, reverse = false){
 test('metti in ordine: quattro curiosità lontane nel tempo, date coperte, punti per coppie', async ({ page }) => {
   await openApp(page);
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="order"]');
+  await page.click('.g-card [data-q="order"]');
   const quizEl = page.locator('#quiz');
   await expect(quizEl.locator('.o-card')).toHaveCount(4);
   await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · partita libera');
@@ -342,8 +345,8 @@ test('partita libera su un\'epoca o un tema: solo curiosità di quell\'argomento
   const select = page.locator('#qTopic');
   await expect(select).toHaveValue('');
   await select.selectOption('era:medioevo');
-  await expect(page.locator('#qDock [data-q="free"]')).toHaveText('oppure gioca una partita libera: Medioevo');
-  await page.click('#qDock [data-q="free"]');
+  await expect(page.locator('.g-card[data-game="year"] [data-q="free"]')).toHaveText('o una partita libera: Medioevo');
+  await page.click('.g-card[data-game="year"] [data-q="free"]');
   await expect(page.locator('#qWhere')).toHaveText("Indovina l'anno · partita libera · Medioevo");
   const eras = await page.evaluate(() => quiz.rounds.map(r => r.fact.era));
   expect(eras).toEqual(Array(5).fill('medioevo'));
@@ -353,7 +356,7 @@ test('partita libera su un\'epoca o un tema: solo curiosità di quell\'argomento
   await page.click('#openQuiz');
   await expect(page.locator('#qTopic')).toHaveValue('era:medioevo');
   await page.locator('#qTopic').selectOption('tema:cibo');
-  await page.click('#qDock [data-q="free"]');
+  await page.click('.g-card[data-game="year"] [data-q="free"]');
   const facts = await page.evaluate(() => quiz.rounds.map(r => ({ themes: r.fact.themes, id: r.fact.id })));
   expect(facts).toHaveLength(5);
   facts.forEach(f => expect(f.themes).toContain('cibo'));
@@ -370,7 +373,7 @@ test('partita libera su un\'epoca o un tema: solo curiosità di quell\'argomento
 test('metti in ordine: la sfida di oggi è uguale per tutti e si gioca una volta', async ({ page, context }) => {
   await openApp(page);
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="orderDaily"]');
+  await page.click('.g-card [data-q="orderDaily"]');
   await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · sfida di oggi');
   const first = await page.evaluate(() => quiz.rounds.map(r => r.facts.map(f => f.id)));
   expect(first).toHaveLength(5);
@@ -379,7 +382,7 @@ test('metti in ordine: la sfida di oggi è uguale per tutti e si gioca una volta
   const other = await context.newPage();
   await openApp(other);
   await other.click('#openQuiz');
-  await other.click('.o-invite [data-q="orderDaily"]');
+  await other.click('.g-card [data-q="orderDaily"]');
   expect(await other.evaluate(() => quiz.rounds.map(r => r.facts.map(f => f.id)))).toEqual(first);
   await other.close();
 
@@ -397,9 +400,9 @@ test('metti in ordine: la sfida di oggi è uguale per tutti e si gioca una volta
   // tornando all'inizio la sfida risulta fatta, e il bottone porta a una partita libera
   await page.click('#qClose');
   await page.click('#openQuiz');
-  await expect(page.locator('.o-invite').first()).toContainText('Oggi: 1000 punti 🟩🟥🟥🟥🟥');
-  await expect(page.locator('.o-invite [data-q="orderDaily"]')).toHaveCount(0);
-  await page.click('.o-invite [data-q="order"]');
+  await expect(page.locator('.g-card[data-game="order"] .g-status')).toContainText('Sfida di oggi completata: 1000 punti su 5000 🟩🟥🟥🟥🟥');
+  await expect(page.locator('.g-card [data-q="orderDaily"]')).toHaveCount(0);
+  await page.click('.g-card [data-q="order"]');
   await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · partita libera');
 });
 

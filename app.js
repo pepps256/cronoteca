@@ -3260,7 +3260,8 @@ function renderQuiz(){
   qProgress.innerHTML = quiz.rounds.length
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
-  qWhere.textContent = quiz.challenge ? (quiz.phase === 'intro' ? 'Sfida di un amico' : CHALLENGE_GAMES[quiz.challenge.kind] + ' · sfida di un amico')
+  qWhere.textContent = quiz.phase === 'intro' && !quiz.challenge ? 'Giochi'
+    : quiz.challenge ? (quiz.phase === 'intro' ? 'Sfida di un amico' : CHALLENGE_GAMES[quiz.challenge.kind] + ' · sfida di un amico')
     : quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
     : quiz.mode === 'where' ? 'Dove è successo? · ' + (quiz.whereDaily ? 'sfida di oggi' : 'partita libera')
     : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
@@ -3278,43 +3279,70 @@ function renderQuiz(){
   else renderQuizEnd();
 }
 
+// i disegnini delle tre schede dei giochi
+const GAME_ART = {
+  year: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><path d="M10 38h44" class="g-line"/><path d="M14 34v8M24 35v6M34 35v6M44 35v6M50 34v8" class="g-tick"/><path d="M36 20h-8l4 8z" class="g-acc"/><path d="M32 28v10" class="g-line"/><text x="32" y="17" class="g-txt">?</text></svg>',
+  order: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><rect x="14" y="13" width="30" height="11" rx="3" class="g-card1"/><rect x="18" y="27" width="30" height="11" rx="3" class="g-card2"/><rect x="22" y="41" width="30" height="11" rx="3" class="g-acc"/><text x="19.5" y="21.5" class="g-num">1</text><text x="23.5" y="35.5" class="g-num">2</text><text x="27.5" y="49.5" class="g-num g-num-d">3</text></svg>',
+  where: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><path d="M12 30c6-8 14-9 18-5s10 2 14-3 8 0 9 6c-4 5-10 4-14 9s-12 8-18 3-12-3-9-10z" class="g-land"/><path d="M38 14c-5 0-8 3.6-8 8 0 6 8 13 8 13s8-7 8-13c0-4.4-3-8-8-8z" class="g-acc"/><circle cx="38" cy="22" r="3" class="g-dot"/></svg>',
+};
+function gameStatus(done, score, marks, rounds){
+  return done
+    ? `Sfida di oggi completata: <b>${score.toLocaleString('it-IT')}</b> punti su ${(rounds * 1000).toLocaleString('it-IT')} <span class="g-marks">${marks.map(quizMark).join('')}</span>`
+    : 'La sfida di oggi ti aspetta';
+}
 function renderQuizIntro(){
   if (quiz.challenge) return renderChallengeIntro();
   const today = dateKey(new Date());
-  const done = quizStats.daily && quizStats.daily.date === today;
-  const record = quizStats.best ? `<p class="q-note">Il tuo record: ${quizStats.best.toLocaleString('it-IT')} punti${quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : ''}</p>` : '';
-  qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">Indovina l'anno</p>
-    <h2 class="j-title">${done ? 'Sfida di oggi completata' : 'La sfida di oggi'}</h2>
-    ${done
-      ? `<p class="q-lead">Oggi hai fatto <b>${quizStats.daily.score.toLocaleString('it-IT')}</b> punti su ${(QUIZ_ROUNDS * 1000).toLocaleString('it-IT')} ${quizStats.daily.marks.map(quizMark).join('')}<br>Domani arriva una sfida nuova: intanto puoi giocare libero.</p>`
-      : `<p class="q-lead">Cinque curiosità, una per epoca, con le date coperte. Leggile, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
-    ${record}
-    ${quizTopicSelect()}
-    <div class="o-invite">
-      <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${orderDailyDone()
-        ? ` Oggi: <b>${quizStats.orderDaily.score.toLocaleString('it-IT')}</b> punti ${quizStats.orderDaily.marks.map(quizMark).join('')}`
-        : ''}${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
-      <div class="o-invite-row">${orderDailyDone()
-        ? '<button type="button" class="tool-btn" data-q="order">Gioca una partita libera</button>'
-        : '<button type="button" class="tool-btn" data-q="orderDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="order">o una partita libera</button>'}</div>
-    </div>
-    <div class="o-invite">
-      <p><b>Dove è successo?</b> · il luogo è coperto: toccalo sulla mappa. Più ti avvicini, più punti.${whereDailyDone()
-        ? ` Oggi: <b>${quizStats.whereDaily.score.toLocaleString('it-IT')}</b> punti ${quizStats.whereDaily.marks.map(quizMark).join('')}`
-        : ''}${quizStats.whereBest ? ` Record: ${quizStats.whereBest.toLocaleString('it-IT')} punti.` : ''}</p>
-      <div class="o-invite-row">${whereDailyDone()
-        ? '<button type="button" class="tool-btn" data-q="where">Gioca una partita libera</button>'
-        : '<button type="button" class="tool-btn" data-q="whereDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="where">o una partita libera</button>'}</div>
-    </div>
-  </div>`;
+  const done = !!(quizStats.daily && quizStats.daily.date === today);
+  const orderDone = orderDailyDone(), whereDone = whereDailyDone();
+  const streak = quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : '';
+  const record = n => n ? `<p class="g-record">Record: ${n.toLocaleString('it-IT')} punti</p>` : '';
+  const buttons = (doneToday, dailyQ, freeQ, freeText) => doneToday
+    ? `<button type="button" class="tool-btn g-play" data-q="${freeQ}">${freeText || 'Gioca una partita libera'}</button>`
+    : `<button type="button" class="tool-btn g-play g-main" data-q="${dailyQ}">Gioca la sfida di oggi</button><button type="button" class="q-link" data-q="${freeQ}">${freeText ? freeText.replace(/^Gioca una/, 'o una') : 'o una partita libera'}</button>`;
   const review = reviewLabel();
-  qDock.innerHTML = (done
-    ? `<div class="q-row"><button type="button" class="j-next q-main" data-q="free">${freeLabel(true)}</button></div>`
-    : `<div class="q-row"><button type="button" class="j-next q-main" data-q="daily">Inizia la sfida</button></div>
-       <button type="button" class="q-link" data-q="free">${freeLabel(false)}</button>`) +
-    (review ? `<button type="button" class="q-link q-review-link" data-q="review">${review}</button>` : '');
-  qDock.querySelector('.q-main').focus({ preventScroll: true });
+  qStage.innerHTML = `<div class="j-step g-step">
+    <p class="j-kicker">Giochi</p>
+    <h2 class="j-title g-h">Tre giochi, una sfida nuova ogni giorno</h2>
+    <p class="g-lead">La sfida di oggi è uguale per tutti e si gioca una volta; dopo si gioca liberi quanto si vuole.</p>
+    <ul class="g-list">
+      <li class="g-card${done ? ' g-done' : ''}" data-game="year" style="--g-c:var(--gold-2)">
+        <span class="g-art">${GAME_ART.year}</span>
+        <div class="g-body">
+          <h3 class="g-name">Indovina l'anno</h3>
+          <p class="g-desc">Cinque curiosità con la data coperta: trascina il segnalino sulla linea del tempo.</p>
+          <p class="g-status">${gameStatus(done, done && quizStats.daily.score, done ? quizStats.daily.marks : [], QUIZ_ROUNDS)}${streak}</p>
+          ${record(quizStats.best)}
+          <div class="g-row">${buttons(done, 'daily', 'free', freeLabel(true))}</div>
+          ${quizTopicSelect()}
+          ${review ? `<button type="button" class="q-link q-review-link" data-q="review">${review}</button>` : ''}
+        </div>
+      </li>
+      <li class="g-card${orderDone ? ' g-done' : ''}" data-game="order" style="--g-c:${ERA_COLORS.medioevo}">
+        <span class="g-art">${GAME_ART.order}</span>
+        <div class="g-body">
+          <h3 class="g-name">Metti in ordine</h3>
+          <p class="g-desc">Quattro curiosità alla volta da mettere in fila, dalla più antica alla più recente.</p>
+          <p class="g-status">${gameStatus(orderDone, orderDone && quizStats.orderDaily.score, orderDone ? quizStats.orderDaily.marks : [], ORDER_ROUNDS)}</p>
+          ${record(quizStats.orderBest)}
+          <div class="g-row">${buttons(orderDone, 'orderDaily', 'order')}</div>
+        </div>
+      </li>
+      <li class="g-card${whereDone ? ' g-done' : ''}" data-game="where" style="--g-c:${ERA_COLORS.moderna}">
+        <span class="g-art">${GAME_ART.where}</span>
+        <div class="g-body">
+          <h3 class="g-name">Dove è successo?</h3>
+          <p class="g-desc">Il luogo è coperto: toccalo sulla mappa. Più ti avvicini, più punti.</p>
+          <p class="g-status">${gameStatus(whereDone, whereDone && quizStats.whereDaily.score, whereDone ? quizStats.whereDaily.marks : [], WHERE_ROUNDS)}</p>
+          ${record(quizStats.whereBest)}
+          <div class="g-row">${buttons(whereDone, 'whereDaily', 'where')}</div>
+        </div>
+      </li>
+    </ul>
+  </div>`;
+  qDock.replaceChildren();
+  qStage.scrollTop = 0;
+  qStage.querySelector('.g-play').focus({ preventScroll: true });
 }
 
 function renderQuizGuess(round){
@@ -3488,11 +3516,11 @@ function updateOrderPicks(){
 qStage.addEventListener('change', (e) => {
   if (e.target.id !== 'qTopic') return;
   quizTopic = e.target.value;
-  const free = qDock.querySelector('[data-q="free"]');
-  if (free) free.textContent = freeLabel(free.classList.contains('q-main'));
+  const free = qStage.querySelector('.g-card [data-q="free"]') || qDock.querySelector('[data-q="free"]');
+  if (free) free.textContent = free.classList.contains('q-link') && free.closest('.g-row') ? freeLabel(true).replace(/^Gioca una/, 'o una') : freeLabel(free.classList.contains('q-main') || free.classList.contains('g-play'));
 });
 qStage.addEventListener('click', (e) => {
-  const invite = quiz && e.target.closest('.o-invite [data-q]');
+  const invite = quiz && e.target.closest('.o-invite [data-q], .g-card [data-q]');
   if (invite){ startQuiz(invite.dataset.q); return; }
   const card = e.target.closest('.o-card');
   if (!card || !quiz || quiz.mode !== 'order' || quiz.phase !== 'guess') return;

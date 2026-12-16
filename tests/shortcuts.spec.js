@@ -41,5 +41,5 @@ test('la sfida di oggi già fatta: la scorciatoia mostra il risultato invece di 
   const key = await page.evaluate(() => dateKey(new Date()));
   await page.evaluate(k => localStorage.setItem('cronoteca-quiz-v1', JSON.stringify({ games: 1, best: 3000, daily: { date: k, score: 3000, marks: [1000, 1000, 1000, 0, 0] } })), key);
   await page.goto('/index.html?gioco=oggi');
-  await expect(page.locator('#quiz .j-title')).toHaveText('Sfida di oggi completata');
+  await expect(page.locator('#quiz .g-card[data-game="year"] .g-status')).toContainText('Sfida di oggi completata');
 });

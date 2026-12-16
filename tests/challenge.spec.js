@@ -28,7 +28,7 @@ for (const [invite, kind, name] of [['free', 'a', "Indovina l'anno"], ['order', 
   test(`sfida un amico a ${name}: stesse curiosità e confronto dei punti`, async ({ page, context }) => {
     await openApp(page);
     await page.click('#openQuiz');
-    await page.click(invite === 'free' ? '[data-q="free"]' : `.o-invite [data-q="${invite}"]`);
+    await page.click(invite === 'free' ? '[data-q="free"]' : `.g-card [data-q="${invite}"]`);
     const ids = await page.evaluate(() => quiz.rounds.flatMap(r => r.facts ? r.facts.map(f => f.id) : [r.fact.id]));
     await playToEnd(page);
     const mine = await page.evaluate(() => quiz.total);
