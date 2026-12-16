@@ -1,0 +1,40 @@
+name: Versione della cache
+
+# Su main riscrive da solo CACHE_NAME in sw.js quando cambiano i file dell'app, così il
+# service worker nuovo arriva agli utenti anche se ci si dimentica di lanciare lo script.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sw-version
+  cancel-in-progress: false
+
+jobs:
+  bump:
+    name: Aggiorna CACHE_NAME
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Calcola il nome della cache
+        run: python3 scripts/sw_version.py
+
+      - name: Salva se è cambiato
+        run: |
+          if git diff --quiet sw.js; then
+            echo "Niente da cambiare"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Aggiorna il nome della cache del service worker"
+          git push

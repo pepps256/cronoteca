@@ -1,7 +1,13 @@
 {
+  "id": "./index.html",
   "name": "Cronoteca",
   "short_name": "Cronoteca",
-  "description": "Curiosità storiche illustrate: ogni scheda è un viaggio nel tempo.",
+  "description": "Più di 600 curiosità storiche illustrate, dall'antichità a oggi. Ogni scheda è un viaggio nel tempo: scopri cosa accadde oggi nella storia, esplora la linea del tempo e la mappa, segui i percorsi a tema e mettiti alla prova con tre giochi e una sfida nuova ogni giorno.",
+  "categories": [
+    "education",
+    "books",
+    "entertainment"
+  ],
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -9,6 +15,7 @@
   "background_color": "#0D0B12",
   "theme_color": "#0D0B12",
   "lang": "it",
+  "dir": "ltr",
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -27,6 +34,36 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "icons/screenshots/feed.jpg",
+      "sizes": "824x1784",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Il feed: una curiosità illustrata dopo l'altra, con le date di oggi nella storia"
+    },
+    {
+      "src": "icons/screenshots/viaggio.jpg",
+      "sizes": "824x1784",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Il viaggio nel tempo: gli anni scorrono fino alla data della curiosità"
+    },
+    {
+      "src": "icons/screenshots/giochi.jpg",
+      "sizes": "824x1784",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "I giochi: Indovina l'anno, Metti in ordine e Dove è successo?, con una sfida nuova ogni giorno"
+    },
+    {
+      "src": "icons/screenshots/mappa.jpg",
+      "sizes": "824x1784",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "La mappa: dove sono successe le curiosità, epoca per epoca"
     }
   ],
   "shortcuts": [
@@ -67,6 +104,34 @@
           "type": "image/png"
         }
       ]
+    }
+  ],
+  "widgets": [
+    {
+      "name": "La curiosità di oggi",
+      "short_name": "Curiosità di oggi",
+      "description": "Una curiosità storica al giorno, con quelle accadute oggi quando ci sono",
+      "tag": "cronoteca-widget-oggi",
+      "template": "cronoteca-oggi",
+      "ms_ac_template": "widgets/oggi-template.json",
+      "data": "widgets/oggi-data.json",
+      "type": "application/json",
+      "screenshots": [
+        {
+          "src": "widgets/oggi-screenshot.png",
+          "sizes": "600x400",
+          "label": "Il widget con la curiosità di oggi"
+        }
+      ],
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ],
+      "auth": false,
+      "update": 21600,
+      "multiple": false
     }
   ]
 }
