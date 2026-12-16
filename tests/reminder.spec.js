@@ -52,7 +52,7 @@ test('promemoria: dove non si può lo dice, e resta il calendario', async ({ pag
   const ics = fs.readFileSync(await download.path(), 'utf8');
   expect(ics).toContain('RRULE:FREQ=DAILY');
   expect(ics).toMatch(/DTSTART:\d{8}T090000\r\n/);
-  expect(ics).toContain('https://pepps256.github.io/mia-pwa/');
+  expect(ics).toContain('https://pepps256.github.io/cronoteca/');
 });
 
 // Chromium senza finestra non concede le notifiche: il codice del service worker si prova
