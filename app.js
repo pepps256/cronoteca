@@ -2696,7 +2696,7 @@ function renderPassport(){
     <section class="pp-quiz">
       <h3 class="pp-h">Indovina l'anno</h3>
       <p>${quizStats.games
-        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}`
+        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}${quizStats.whereBest ? ` · Dove è successo?: record ${quizStats.whereBest.toLocaleString('it-IT')}` : ''}`
         : 'Sai quando è successo? Cinque curiosità, una per epoca: trascina il segnalino sulla linea del tempo.'}</p>
       <button type="button" class="tool-btn pp-play">${quizStats.daily && quizStats.daily.date === dateKey(new Date()) ? 'Gioca una partita libera' : 'Gioca la sfida di oggi'}</button>
     </section>
@@ -2805,18 +2805,19 @@ function quizTopicSelect(){
 const quizInert = [];
 
 function emptyQuizStats(){
-  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0, orderDaily: null };
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0, orderDaily: null, whereGames: 0, whereBest: 0, whereDaily: null };
 }
 let quizStats = emptyQuizStats();
 function cleanQuizStats(raw){
   const q = emptyQuizStats();
   if (!raw || typeof raw !== 'object') return q;
-  ['games', 'best', 'exact', 'streak', 'bestStreak', 'orderGames', 'orderBest'].forEach(k => {
+  ['games', 'best', 'exact', 'streak', 'bestStreak', 'orderGames', 'orderBest', 'whereGames', 'whereBest'].forEach(k => {
     const n = Number(raw[k]);
     if (Number.isFinite(n) && n > 0) q[k] = Math.floor(n);
   });
   q.best = Math.min(q.best, QUIZ_ROUNDS * 1000);
   q.orderBest = Math.min(q.orderBest, ORDER_ROUNDS * 1000);
+  q.whereBest = Math.min(q.whereBest, WHERE_ROUNDS * 1000);
   if (typeof raw.lastDaily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastDaily)) q.lastDaily = raw.lastDaily;
   const cleanDaily = (d, rounds) => (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score)))
     ? { date: d.date, score: Math.max(0, Math.min(rounds * 1000, Math.floor(Number(d.score)))),
@@ -2824,6 +2825,7 @@ function cleanQuizStats(raw){
     : null;
   q.daily = cleanDaily(raw.daily, QUIZ_ROUNDS);
   q.orderDaily = cleanDaily(raw.orderDaily, ORDER_ROUNDS);
+  q.whereDaily = cleanDaily(raw.whereDaily, WHERE_ROUNDS);
   if (Array.isArray(raw.review)){
     q.review = [...new Set(raw.review.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, QUIZ_REVIEW_MAX);
   }
@@ -2843,10 +2845,11 @@ function mergeQuizStats(raw){
   if (!raw) return 0;
   const other = cleanQuizStats(raw);
   const before = JSON.stringify(quizStats);
-  ['games', 'best', 'exact', 'bestStreak', 'orderGames', 'orderBest'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
+  ['games', 'best', 'exact', 'bestStreak', 'orderGames', 'orderBest', 'whereGames', 'whereBest'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
   if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
   if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
   if (other.orderDaily && (!quizStats.orderDaily || other.orderDaily.date > quizStats.orderDaily.date)) quizStats.orderDaily = other.orderDaily;
+  if (other.whereDaily && (!quizStats.whereDaily || other.whereDaily.date > quizStats.whereDaily.date)) quizStats.whereDaily = other.whereDaily;
   quizStats.review = [...new Set([...quizStats.review, ...other.review])].slice(0, QUIZ_REVIEW_MAX);
   persistQuizStats();
   return JSON.stringify(quizStats) === before ? 0 : 1;
@@ -3066,6 +3069,20 @@ function startQuiz(mode){
     quiz.phase = 'guess';
     renderQuiz();
     return;
+  } else if (mode === 'where' || mode === 'whereDaily'){
+    const daily = mode === 'whereDaily' && !whereDailyDone();
+    const picked = pickWhereFacts(daily ? seededRandom(hashString('dove-' + today)) : Math.random);
+    if (!picked.length){ showToast('Non ci sono abbastanza luoghi per giocare'); return; }
+    loadMapLand();
+    quiz.mode = 'where';
+    quiz.whereDaily = daily;
+    quiz.date = today;
+    quiz.rounds = picked.map(fact => ({ fact, spot: null, guess: null, km: 0, points: 0 }));
+    quiz.index = 0;
+    quiz.wZoom = 0; quiz.wCx = 180; quiz.wCy = 80;
+    quiz.phase = 'guess';
+    renderQuiz();
+    return;
   } else facts = pickQuizFacts(rand, mode === 'free' ? quizTopic : '');
   quiz.topic = mode === 'free' ? quizTopic : '';
   quiz.mode = mode;
@@ -3093,6 +3110,7 @@ function renderQuiz(){
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
   qWhere.textContent = quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
+    : quiz.mode === 'where' ? 'Dove è successo? · ' + (quiz.whereDaily ? 'sfida di oggi' : 'partita libera')
     : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
   quizEl.classList.add('dim');
   const pool = quizPool();
@@ -3128,6 +3146,14 @@ function renderQuizIntro(){
         ? '<button type="button" class="tool-btn" data-q="order">Gioca una partita libera</button>'
         : '<button type="button" class="tool-btn" data-q="orderDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="order">o una partita libera</button>'}</div>
     </div>
+    <div class="o-invite">
+      <p><b>Dove è successo?</b> · il luogo è coperto: toccalo sulla mappa. Più ti avvicini, più punti.${whereDailyDone()
+        ? ` Oggi: <b>${quizStats.whereDaily.score.toLocaleString('it-IT')}</b> punti ${quizStats.whereDaily.marks.map(quizMark).join('')}`
+        : ''}${quizStats.whereBest ? ` Record: ${quizStats.whereBest.toLocaleString('it-IT')} punti.` : ''}</p>
+      <div class="o-invite-row">${whereDailyDone()
+        ? '<button type="button" class="tool-btn" data-q="where">Gioca una partita libera</button>'
+        : '<button type="button" class="tool-btn" data-q="whereDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="where">o una partita libera</button>'}</div>
+    </div>
   </div>`;
   const review = reviewLabel();
   qDock.innerHTML = (done
@@ -3140,6 +3166,7 @@ function renderQuizIntro(){
 
 function renderQuizGuess(round){
   if (quiz.mode === 'order') return renderOrderGuess(round);
+  if (quiz.mode === 'where') return renderWhereGuess(round);
   const fact = round.fact;
   const span = yearSpan(fact.year);
   const wide = span[1] > span[0];
@@ -3208,6 +3235,7 @@ const REVIEW_NOTES = {
 };
 function renderQuizReveal(round){
   if (quiz.mode === 'order') return renderOrderReveal(round);
+  if (quiz.mode === 'where') return renderWhereReveal(round);
   const fact = round.fact;
   const last = quiz.index === quiz.rounds.length - 1;
   qStage.innerHTML = `<div class="j-step">
@@ -3372,6 +3400,243 @@ function renderOrderEnd(){
   qDock.querySelector('.q-main').focus({ preventScroll: true });
 }
 
+// ---------- «Dove è successo?» ----------
+// Una curiosità con il luogo coperto: si tocca il punto sulla mappa. Il primo tocco sul mondo
+// avvicina la zona; i punti dipendono dalla distanza vera, sulla sfera, tra il tocco e il luogo.
+const WHERE_ROUNDS = 5;
+const WHERE_ZOOMS = [360, 90, 24];   // larghezza della vista in gradi: mondo, regione, zona
+const WHERE_RATIO = 0.625;           // altezza / larghezza del riquadro della mappa
+const WHERE_EXACT_KM = 25;           // entro questa distanza è un centro pieno
+const WHERE_SCALE_KM = 1200;         // a questa distanza (oltre il centro) i punti scendono a un terzo circa
+// parole dei nomi di luogo troppo comuni per coprirle nel testo
+const WHERE_COMMON = new Set(['mare', 'monte', 'lago', 'isola', 'golfo', 'fiume', 'capo', 'porto', 'valle', 'baia', 'stretto',
+  'santo', 'santa', 'saint', 'città', 'nuova', 'north', 'south', 'house', 'mill', 'creek', 'polo', 'pack', 'circolo']);
+
+function whereDailyDone(){
+  return !!(quizStats.whereDaily && quizStats.whereDaily.date === dateKey(new Date()));
+}
+// le curiosità con un luogo che sta dentro la cartina
+function wherePool(){
+  return (ALL_SEEDS.length ? ALL_SEEDS : FACTS).filter(f => f.place && ERA_LABELS[f.era] &&
+    f.place.lat < 74 && f.place.lat > -58 && Number.isFinite(f.place.lon));
+}
+function pickWhereFacts(rand){
+  const pool = wherePool().sort((a, b) => (a.id < b.id ? -1 : 1));
+  const eras = Object.keys(ERA_LABELS);
+  for (let i = eras.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    [eras[i], eras[j]] = [eras[j], eras[i]];
+  }
+  const places = new Set();
+  const picked = [];
+  for (let i = 0; i < WHERE_ROUNDS; i++){
+    // un luogo diverso a ogni manche, una per epoca quando si può
+    let list = pool.filter(f => f.era === eras[i % eras.length] && !places.has(f.place.name));
+    if (!list.length) list = pool.filter(f => !places.has(f.place.name));
+    if (!list.length) break;
+    const f = list[Math.floor(rand() * list.length)];
+    places.add(f.place.name);
+    picked.push(f);
+  }
+  return picked;
+}
+// il testo con il nome del luogo coperto («Venezia», ma anche «veneziani»)
+function placeMaskRe(place){
+  const words = place.name.split(/[\s,()'’.\-]+/).filter(w => w.length >= 4 && !WHERE_COMMON.has(w.toLowerCase()));
+  if (!words.length) return null;
+  const parts = words.map(w => {
+    const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return /[aeiou]$/i.test(w) && w.length >= 4 ? esc.slice(0, -1) + '\\p{L}{0,4}' : esc + '\\p{L}{0,3}';
+  });
+  return new RegExp(`(?<!\\p{L})(?:${parts.join('|')})(?!\\p{L})`, 'giu');
+}
+function maskedPlaceText(text, place){
+  const re = placeMaskRe(place);
+  if (!re) return escapeHtml(text);
+  let html = '', at = 0, m;
+  while ((m = re.exec(text))){
+    html += escapeHtml(text.slice(at, m.index)) +
+      `<span class="q-mask"><span aria-hidden="true">••••</span><span class="sr-only">luogo nascosto</span></span>`;
+    at = m.index + m[0].length;
+  }
+  return html + escapeHtml(text.slice(at));
+}
+// distanza sulla sfera terrestre, in chilometri
+function geoKm(a, b){
+  const rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+function wherePoints(km){
+  return km <= WHERE_EXACT_KM ? 1000 : Math.round(1000 * Math.exp(-(km - WHERE_EXACT_KM) / WHERE_SCALE_KM));
+}
+function kmText(km){
+  return km < 1 ? 'meno di un chilometro' : Math.round(km).toLocaleString('it-IT') + ' km';
+}
+function geoLabel(p){
+  const lat = Math.round(Math.abs(p.lat)), lon = Math.round(Math.abs(p.lon));
+  return `${lat}° ${p.lat >= 0 ? 'nord' : 'sud'}, ${lon}° ${p.lon >= 0 ? 'est' : 'ovest'}`;
+}
+// la vista della mappa per un livello di ingrandimento, centrata su (x, y) e tenuta dentro la cartina
+function whereBox(level, cx, cy){
+  if (!level) return [0, 15, 360, 133];
+  const w = WHERE_ZOOMS[level], h = w * WHERE_RATIO;
+  return [Math.max(0, Math.min(360 - w, cx - w / 2)), Math.max(15, Math.min(148 - h, cy - h / 2)), w, h];
+}
+function whereMapSvg(box, inner){
+  return `<svg class="w-svg" viewBox="${box.map(n => +n.toFixed(3)).join(' ')}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <path class="land" d="${mapLandD || ''}"/>${inner}</svg>`;
+}
+function wherePinSvg(x, y, w, cls){
+  const u = w / 360;  // le dimensioni restano uguali sullo schermo a ogni ingrandimento
+  return `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${(9 * u).toFixed(3)}" class="w-ring" style="stroke-width:${(2 * u).toFixed(3)}"/>` +
+    `<circle cx="${x}" cy="${y}" r="${(3.5 * u).toFixed(3)}" class="w-dot"/></g>`;
+}
+
+function renderWhereGuess(round){
+  const fact = round.fact;
+  const themes = (fact.themes || []).map(t => THEME_SHORT[t] || t).join(' · ');
+  qStage.innerHTML = `<div class="j-step w-step">
+    <p class="j-kicker">Curiosità ${quiz.index + 1} di ${quiz.rounds.length} · ${escapeHtml(String(fact.year))}${themes ? ' · ' + escapeHtml(themes) : ''}</p>
+    <h2 class="j-title">${maskedPlaceText(fact.title, fact.place)}</h2>
+    <p class="q-text q-text-guess w-text">${maskedPlaceText(fact.text, fact.place)}</p>
+  </div>`;
+  qDock.innerHTML = `
+    <p class="q-ask w-ask" id="wAsk">Dove è successo? Tocca il punto sulla mappa.</p>
+    <div class="w-map" id="wMap" tabindex="0" role="group" aria-roledescription="mappa" aria-describedby="wAsk wHelp"
+      aria-label="Mappa per scegliere il luogo"></div>
+    <p class="sr-only" id="wHelp">Con le frecce sposti il punto, con più e meno ingrandisci, con Invio confermi.</p>
+    <p class="sr-only" id="wSpot" aria-live="polite"></p>
+    <div class="q-row">
+      <button type="button" class="j-prev w-zoom" data-q="wout" aria-label="Allontana la mappa"><span aria-hidden="true">−</span></button>
+      <button type="button" class="j-next q-main" data-q="wcheck" id="wCheck">Conferma</button>
+      <button type="button" class="j-prev w-zoom" data-q="win" aria-label="Avvicina la mappa"><span aria-hidden="true">+</span></button>
+    </div>`;
+  if (!mapLandD) loadMapLand().then(d => { if (d && quiz && quiz.phase === 'guess') updateWhereMap(); });
+  updateWhereMap();
+  document.getElementById('wMap').focus({ preventScroll: true });
+}
+function updateWhereMap(){
+  const round = quiz.rounds[quiz.index];
+  const g = round.spot;   // { x, y } in gradi della cartina, oppure null
+  const box = whereBox(quiz.wZoom, quiz.wCx, quiz.wCy);
+  document.getElementById('wMap').innerHTML = whereMapSvg(box, g ? wherePinSvg(g.x, g.y, box[2], 'w-pin w-guess') : '');
+  const check = document.getElementById('wCheck');
+  check.disabled = !g;
+  check.textContent = g ? 'Conferma il punto' : 'Tocca la mappa';
+  qDock.querySelector('[data-q="wout"]').disabled = quiz.wZoom === 0;
+  qDock.querySelector('[data-q="win"]').disabled = quiz.wZoom === WHERE_ZOOMS.length - 1;
+}
+function setWhereSpot(x, y, zoomIn){
+  const round = quiz.rounds[quiz.index];
+  round.spot = { x: Math.max(0, Math.min(360, x)), y: Math.max(16, Math.min(147, y)) };
+  // dal mondo intero il primo tocco avvicina la zona, così il punto si sistema meglio
+  if (zoomIn && quiz.wZoom === 0){ quiz.wZoom = 1; quiz.wCx = round.spot.x; quiz.wCy = round.spot.y; }
+  else {
+    // il punto resta sempre dentro la vista
+    const [bx, by, bw, bh] = whereBox(quiz.wZoom, quiz.wCx, quiz.wCy);
+    if (!inBox([bx, by, bw, bh], round.spot.x, round.spot.y)){ quiz.wCx = round.spot.x; quiz.wCy = round.spot.y; }
+  }
+  updateWhereMap();
+  document.getElementById('wSpot').textContent = 'Punto scelto: ' + geoLabel({ lat: 90 - round.spot.y, lon: round.spot.x - 180 });
+}
+function zoomWhere(d){
+  const round = quiz.rounds[quiz.index];
+  const level = Math.max(0, Math.min(WHERE_ZOOMS.length - 1, quiz.wZoom + d));
+  if (level === quiz.wZoom) return;
+  if (d > 0 && round.spot){ quiz.wCx = round.spot.x; quiz.wCy = round.spot.y; }
+  else if (d > 0 && !quiz.wZoom){ quiz.wCx = 180; quiz.wCy = 50; }
+  quiz.wZoom = level;
+  updateWhereMap();
+}
+function whereTap(e){
+  const svg = e.currentTarget.querySelector('svg');
+  if (!svg || !quiz || quiz.phase !== 'guess') return;
+  const ctm = svg.getScreenCTM();
+  if (!ctm) return;
+  const pt = svg.createSVGPoint();
+  pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(ctm.inverse());
+  setWhereSpot(p.x, p.y, true);
+}
+function whereKey(e){
+  if (!quiz || quiz.phase !== 'guess') return;
+  const round = quiz.rounds[quiz.index];
+  const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (move){
+    e.preventDefault();
+    const box = whereBox(quiz.wZoom, quiz.wCx, quiz.wCy);
+    const step = box[2] / (e.shiftKey ? 6 : 30);
+    const s = round.spot || { x: box[0] + box[2] / 2, y: box[1] + box[3] / 2 };
+    setWhereSpot(s.x + move[0] * (round.spot ? step : 0), s.y + move[1] * (round.spot ? step : 0), false);
+  } else if (e.key === '+' || e.key === '='){ e.preventDefault(); zoomWhere(1); }
+  else if (e.key === '-'){ e.preventDefault(); zoomWhere(-1); }
+  else if (e.key === 'Enter' && round.spot){ e.preventDefault(); checkWhere(); }
+}
+qDock.addEventListener('click', (e) => { const m = e.target.closest('#wMap'); if (m) whereTap({ currentTarget: m, clientX: e.clientX, clientY: e.clientY }); });
+qDock.addEventListener('keydown', (e) => { if (e.target.id === 'wMap') whereKey(e); });
+
+function checkWhere(){
+  const round = quiz.rounds[quiz.index];
+  if (!round.spot) return;
+  round.guess = { lat: 90 - round.spot.y, lon: round.spot.x - 180 };
+  round.km = geoKm(round.guess, round.fact.place);
+  round.points = wherePoints(round.km);
+  markRead(round.fact.id);
+  quiz.phase = 'reveal';
+  renderQuiz();
+}
+function renderWhereReveal(round){
+  const fact = round.fact;
+  const last = quiz.index === quiz.rounds.length - 1;
+  const [tx, ty] = mapXY(fact.place);
+  const g = round.spot;
+  // la vista che contiene i due punti, con un po' di margine
+  const pad = 6;
+  let w = Math.max(16, Math.abs(tx - g.x) + 2 * pad), h = Math.max(w * WHERE_RATIO, Math.abs(ty - g.y) + 2 * pad);
+  w = Math.min(360, Math.max(w, h / WHERE_RATIO)); h = w * WHERE_RATIO;
+  const cx = (tx + g.x) / 2, cy = (ty + g.y) / 2;
+  const box = w >= 360 ? [0, 15, 360, 133] : [Math.max(0, Math.min(360 - w, cx - w / 2)), Math.max(15, Math.min(148 - h, cy - h / 2)), w, h];
+  const u = box[2] / 360;
+  const line = `<line class="w-line" x1="${g.x}" y1="${g.y}" x2="${tx}" y2="${ty}" style="stroke-width:${(2 * u).toFixed(3)};stroke-dasharray:${(5 * u).toFixed(3)} ${(4 * u).toFixed(3)}"/>`;
+  const verdict = quizVerdict(round.km <= WHERE_EXACT_KM ? 0 : 1, round.points);
+  qStage.innerHTML = `<div class="j-step w-step w-done">
+    <p class="j-kicker">${verdict} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <p class="j-year w-place${fact.place.name.length > 14 ? ' long' : ''}">${escapeHtml(fact.place.name)}</p>
+    <p class="q-diff">${round.km <= WHERE_EXACT_KM ? `Proprio lì: a ${kmText(round.km)}.` : `Il tuo punto era a ${kmText(round.km)}.`}</p>
+    <h2 class="j-title">${escapeHtml(fact.title)}</h2>
+    <p class="q-text">${escapeHtml(fact.text)}</p>
+  </div>`;
+  qDock.innerHTML = `
+    <div class="w-map w-reveal" aria-hidden="true">${whereMapSvg(box, line + wherePinSvg(g.x, g.y, box[2], 'w-pin w-guess') + wherePinSvg(tx, ty, box[2], 'w-pin w-truth'))}</div>
+    <div class="q-row">
+      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Viaggia in questa curiosità">${travelIcon}</button>
+      <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
+    </div>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+function renderWhereEnd(){
+  const total = quiz.total;
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">${quiz.whereDaily ? 'Dove è successo? · sfida di oggi' : 'Dove è successo?'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')} · ${scoreVerdict(total)}</p>
+    <ol class="q-recap">${quiz.rounds.map(r => `<li>
+      <span class="q-recap-mark" aria-hidden="true">${quizMark(r.points)}</span>
+      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.fact.place.name)} · a ${kmText(r.km)}</small></span>
+      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+    </li>`).join('')}</ol>
+    ${quiz.whereDaily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
+      <button type="button" class="j-next q-main" data-q="where">${quiz.whereDaily ? 'Gioca una partita libera' : 'Gioca ancora'}</button>
+    </div>
+    <button type="button" class="q-link" data-q="free">oppure gioca a Indovina l'anno</button>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
 function finishQuiz(){
   const total = quiz.rounds.reduce((s, r) => s + r.points, 0);
   quiz.total = total;
@@ -3380,6 +3645,16 @@ function finishQuiz(){
     quiz.record = total > quizStats.orderBest && quizStats.orderGames > 1;
     quizStats.orderBest = Math.max(quizStats.orderBest, total);
     if (quiz.orderDaily && !orderDailyDone()) quizStats.orderDaily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
+    persistQuizStats();
+    quiz.phase = 'end';
+    renderQuiz();
+    return;
+  }
+  if (quiz.mode === 'where'){
+    quizStats.whereGames++;
+    quiz.record = total > quizStats.whereBest && quizStats.whereGames > 1;
+    quizStats.whereBest = Math.max(quizStats.whereBest, total);
+    if (quiz.whereDaily && !whereDailyDone()) quizStats.whereDaily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
     persistQuizStats();
     quiz.phase = 'end';
     renderQuiz();
@@ -3411,6 +3686,7 @@ function finishQuiz(){
 
 function renderQuizEnd(){
   if (quiz.mode === 'order') return renderOrderEnd();
+  if (quiz.mode === 'where') return renderWhereEnd();
   const total = quiz.total;
   const daily = quiz.mode === 'daily';
   const reviewing = quiz.mode === 'review';
@@ -3444,10 +3720,10 @@ function renderQuizEnd(){
 }
 
 async function shareQuizResult(){
-  const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily)
+  const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily) || (quiz.mode === 'where' && quiz.whereDaily)
     ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
-    : quiz.mode === 'order' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
-  const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
+    : quiz.mode === 'order' || quiz.mode === 'where' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
+  const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : quiz.mode === 'where' ? 'Dove è successo?' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}`;
   const url = location.origin + location.pathname + '?gioco';
   if (navigator.share){
     try { await navigator.share({ text, url }); return; }
@@ -3467,14 +3743,17 @@ qDock.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-q]');
   if (!btn) return;
   const action = btn.dataset.q;
-  if (['daily', 'free', 'review', 'order', 'orderDaily'].includes(action)) startQuiz(action);
+  if (['daily', 'free', 'review', 'order', 'orderDaily', 'where', 'whereDaily'].includes(action)) startQuiz(action);
   else if (action === 'check') checkOrder();
+  else if (action === 'wcheck') checkWhere();
+  else if (action === 'win' || action === 'wout') zoomWhere(action === 'win' ? 1 : -1);
   else if (action === 'reset'){ quiz.rounds[quiz.index].pick = []; updateOrderPicks(); }
   else if (action === 'next'){
     if (quiz.index < quiz.rounds.length - 1){
       quiz.index++;
       quiz.phase = 'guess';
       quiz.guess = yearAtPos(50);
+      quiz.wZoom = 0;
       renderQuiz();
     } else finishQuiz();
   }
@@ -3487,7 +3766,7 @@ quizEl.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'qRange'){ e.preventDefault(); confirmGuess(); }
   else if (e.key === 'Tab'){
     // il fuoco resta dentro il gioco
-    const items = Array.from(quizEl.querySelectorAll('button:not(:disabled), input'));
+    const items = Array.from(quizEl.querySelectorAll('button:not(:disabled), input, [tabindex="0"]'));
     const i = items.indexOf(document.activeElement);
     if (e.shiftKey && i <= 0){ e.preventDefault(); items[items.length - 1].focus(); }
     else if (!e.shiftKey && i === items.length - 1){ e.preventDefault(); items[0].focus(); }

@@ -985,6 +985,30 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .o-step .j-title{ font-size:24px; }
 .o-step .q-ask{ margin-bottom:4px; }
 @media (max-height:700px){ .o-text{ -webkit-line-clamp:1; } .o-cards{ gap:6px; } }
+.quiz{ --w-map-h:min(calc((min(100vw, 620px) - 48px) * 0.625), 36vh); }
+.q-stage:has(.w-step){ bottom:calc(var(--w-map-h) + 132px + var(--safe-bottom)); }
+.q-stage:has(.w-step.w-done){ bottom:calc(var(--w-map-h) + 96px + var(--safe-bottom)); }
+.w-step .j-title{ font-size:24px; }
+.w-text{ margin-bottom:0; }
+.w-ask{ margin:0; }
+.w-map{
+  height:var(--w-map-h); border-radius:14px; overflow:hidden; cursor:crosshair; touch-action:manipulation;
+  background:rgb(var(--ink) / 0.06); border:1px solid var(--faint);
+}
+.w-map:focus-visible{ outline:2px solid var(--gold-2); outline-offset:3px; }
+.w-reveal{ cursor:default; }
+.w-svg{ display:block; width:100%; height:100%; }
+.w-svg .land{ fill:rgb(var(--ink) / 0.22); stroke:rgb(var(--ink) / 0.35); stroke-width:0.06; }
+.w-guess .w-dot{ fill:var(--text); }
+.w-guess .w-ring{ fill:none; stroke:var(--text); }
+.w-truth .w-dot{ fill:var(--gold-2); }
+.w-truth .w-ring{ fill:rgba(247,216,147,0.25); stroke:var(--gold-2); }
+.w-reveal .w-truth{ animation:wPop 0.5s cubic-bezier(.2,.8,.2,1) 0.15s both; transform-box:fill-box; transform-origin:center; }
+@keyframes wPop{ from{ opacity:0; transform:scale(2.2); } to{ opacity:1; transform:none; } }
+.w-line{ stroke:var(--text); opacity:0.75; fill:none; }
+.w-zoom{ font-family:'IBM Plex Mono', monospace; font-size:24px; line-height:1; }
+.w-place{ font-size:40px; line-height:1.1; }
+.w-place.long{ font-size:28px; }
 .o-result small{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ok); }
 .o-result .ko small{ color:var(--ko); }
 .q-of{ margin:6px 0 14px; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.04em; color:var(--accent); }

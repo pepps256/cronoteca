@@ -396,7 +396,7 @@ test('metti in ordine: la sfida di oggi è uguale per tutti e si gioca una volta
   // tornando all'inizio la sfida risulta fatta, e il bottone porta a una partita libera
   await page.click('#qClose');
   await page.click('#openQuiz');
-  await expect(page.locator('.o-invite')).toContainText('Oggi: 1000 punti 🟩🟥🟥🟥🟥');
+  await expect(page.locator('.o-invite').first()).toContainText('Oggi: 1000 punti 🟩🟥🟥🟥🟥');
   await expect(page.locator('.o-invite [data-q="orderDaily"]')).toHaveCount(0);
   await page.click('.o-invite [data-q="order"]');
   await expect(page.locator('#qWhere')).toHaveText('Metti in ordine · partita libera');
