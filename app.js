@@ -1,5 +1,7 @@
 // stato dell'account (vedi «account» più avanti): in cima perché i salvataggi lo usano subito
 const CLOUD_CONFIG = (window.CRONOTECA_FIREBASE && typeof window.CRONOTECA_FIREBASE === 'object' && window.CRONOTECA_FIREBASE.apiKey) ? window.CRONOTECA_FIREBASE : null;
+// l'accesso con Google si accende con window.CRONOTECA_GOOGLE = true in firebase-config.js
+const GOOGLE_LOGIN = !!(CLOUD_CONFIG && window.CRONOTECA_GOOGLE === true);
 const ACCOUNT_KEY = 'cronoteca-account-v1'; // { choice: 'guest'|'account', uid, dirty, syncedAt }
 let cloud = null, cloudUser = null, cloudProfile = null, cloudReady = null;
 let cloudApplying = false, cloudTimer = 0, cloudBusy = false, cloudError = '';
@@ -5146,8 +5148,10 @@ function openAuth(mode, opts = {}){
           ? 'Con un account confrontate ogni giorno i punteggi delle sfide.'
           : 'Con un account la raccolta, il passaporto e i punteggi ti seguono su ogni dispositivo, e sfidi gli amici nella classifica di oggi.') +
       `<div class="auth-actions">
-        <button type="button" class="auth-btn auth-google" data-auth="google">${googleIcon}<span>Continua con Google</span></button>
-        <button type="button" class="auth-btn" data-auth="login">Accedi con email</button>
+        ${GOOGLE_LOGIN ? `<button type="button" class="auth-btn auth-google" data-auth="google">${googleIcon}<span>Continua con Google</span></button>
+        <button type="button" class="auth-btn" data-auth="login">Accedi con email</button>`
+          : `<button type="button" class="auth-btn auth-main" data-auth="login">Accedi con email</button>
+        <button type="button" class="auth-btn" data-auth="signup">Crea un account</button>`}
         <button type="button" class="auth-guest" data-auth="guest">${mode === 'friend' ? 'Non ora' : 'Continua come ospite'}</button>
       </div>${msg}
       <p class="auth-fine">${mode === 'friend' ? '' : 'Da ospite tutto resta su questo telefono; puoi accedere quando vuoi dalle Impostazioni. '}<a href="privacy.html" target="_blank" rel="noopener">Privacy</a></p>`;
@@ -5222,7 +5226,7 @@ authBody.addEventListener('click', (e) => {
   } else if (what === 'close') authDialog.close();
   else if (what === 'back') openAuth(cloudUser ? 'welcome' : (accountState().choice ? 'welcome' : 'welcome'));
   else if (what === 'login' || what === 'signup' || what === 'reset') openAuth(what, { email });
-  else if (what === 'google') runAuth(b, async () => { const c = await withCloud(); await c.signInGoogle(); });
+  else if (what === 'google' && GOOGLE_LOGIN) runAuth(b, async () => { const c = await withCloud(); await c.signInGoogle(); });
   else if (what === 'logout-keep' || what === 'logout-clear') runAuth(b, async () => {
     if (accountState().dirty) await pushCloud();
     await cloud.signOut();

@@ -4,3 +4,6 @@
 // nel README). Questi valori non sono segreti: identificano il progetto, e a proteggere i
 // dati sono le regole in firestore.rules.
 window.CRONOTECA_FIREBASE = null;
+// L'accesso con Google: va prima attivato nella console di Firebase (chiede un'email di
+// assistenza, vedi README). Finché è false si entra solo con email e password.
+window.CRONOTECA_GOOGLE = false;

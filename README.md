@@ -81,9 +81,9 @@ npm run test:script
 Se una prova fallisce su GitHub, nella pagina dell'Action ci sono i dettagli e, fra gli artefatti, schermate e contesto della prova.
 
 ## Accesso e amici
-Cronoteca si usa da **ospite**, come sempre: tutto resta sul telefono. In più ci si può registrare con **Google** o con **email e password**: allora raccolta, curiosità lette, passaporto, punteggi e ripasso si copiano nell'account (lo stesso contenuto del backup) e si ritrovano su ogni dispositivo, e nella schermata dei giochi compare la **classifica di oggi con gli amici**.
+Cronoteca si usa da **ospite**, come sempre: tutto resta sul telefono. In più ci si può registrare con **email e password** (e, se lo si attiva, con **Google**): allora raccolta, curiosità lette, passaporto, punteggi e ripasso si copiano nell'account (lo stesso contenuto del backup) e si ritrovano su ogni dispositivo, e nella schermata dei giochi compare la **classifica di oggi con gli amici**.
 
-- La prima volta che si apre l'app compare il benvenuto: «Continua con Google», «Accedi con email» o «Continua come ospite». Da ospite si può accedere quando si vuole, dalle *Impostazioni* (voce *Account*) o dalla classifica.
+- La prima volta che si apre l'app compare il benvenuto: «Accedi con email», «Crea un account» o «Continua come ospite» (con Google attivo, anche «Continua con Google»). Da ospite si può accedere quando si vuole, dalle *Impostazioni* (voce *Account*) o dalla classifica.
 - Accedendo, i dati del telefono e quelli dell'account si uniscono, come importando un backup. Ogni modifica va all'account dopo un paio di secondi (e subito quando l'app va in secondo piano). Una scheda tolta dalla raccolta su un telefono sparisce anche dagli altri, alla loro prossima apertura.
 - Ogni account ha un **codice amico** di 6 caratteri. «Invita un amico» manda un link `…/?amico=CODICE`: chi lo apre (dopo l'accesso) diventa amico da entrambe le parti. Si può anche scrivere il codice con «Aggiungi con un codice».
 - La classifica mostra, per oggi, i punti della sfida di ciascun gioco e il totale, tuoi e degli amici. Nome e punteggi li vedono solo gli amici.
@@ -93,11 +93,13 @@ Cronoteca si usa da **ospite**, come sempre: tutto resta sul telefono. In più c
 ### Attivarlo: il progetto Firebase (gratuito)
 Firebase è il servizio di Google che gestisce gli accessi e il database. Per un'app come questa basta il piano gratuito (Spark), senza carta di credito.
 1. Vai su [console.firebase.google.com](https://console.firebase.google.com), «Crea un progetto», per esempio `cronoteca`. Google Analytics non serve.
-2. **Authentication** → «Inizia» → scheda *Metodo di accesso*: attiva **Google** (scegli l'email di assistenza) ed **Email/password**.
+2. **Authentication** → «Inizia» → scheda *Metodo di accesso*: attiva **Email/password**.
 3. Sempre in **Authentication** → *Impostazioni* → *Domini autorizzati*: aggiungi `pepps256.github.io`.
 4. **Firestore Database** → «Crea database» → posizione in Europa (per esempio `eur3`) → modalità di produzione. Poi scheda *Regole*: sostituisci il testo con il contenuto di `firestore.rules` e premi «Pubblica».
 5. Ingranaggio → *Impostazioni progetto* → in fondo *Le tue app* → icona **`</>`** (web) → nome `Cronoteca` (Firebase Hosting non serve) → copia l'oggetto `firebaseConfig`.
 6. Incolla quei valori in `firebase-config.js` al posto di `null`, così: `window.CRONOTECA_FIREBASE = { apiKey: "…", authDomain: "….firebaseapp.com", projectId: "…", appId: "…" };` e pubblica su main.
+
+**Accesso con Google (facoltativo, per dopo).** In *Authentication* → *Metodo di accesso* si attiva **Google**: Firebase chiede un'email di assistenza, che chi accede può vedere nei dettagli della schermata di Google (conviene un indirizzo creato apposta per l'app e aggiunto al progetto come proprietario da *Utenti e autorizzazioni*). Poi in `firebase-config.js` si mette `window.CRONOTECA_GOOGLE = true;` e compare il pulsante «Continua con Google».
 
 I valori di `firebaseConfig` non sono segreti (finiscono comunque nel browser di chi apre l'app): a proteggere i dati sono le regole di `firestore.rules`, che permettono a ognuno di leggere e scrivere solo i propri dati e agli amici di vedere solo nome e punteggi. Se cambi le regole nel file, ricopiale nella console.
 

@@ -5,9 +5,10 @@ const { test, expect, openApp } = require('./fixtures');
 const FAKE = fs.readFileSync(path.join(__dirname, 'fake-cloud.js'), 'utf8');
 
 // accende l'account: un progetto finto in firebase-config.js e il finto cloud al posto di quello vero
-async function enableCloud(page){
+async function enableCloud(page, google = false){
   await page.route(/firebase-config\.js/, route => route.fulfill({ contentType: 'text/javascript',
-    body: 'window.CRONOTECA_FIREBASE = { apiKey: "prova", authDomain: "prova.firebaseapp.com", projectId: "prova" };' }));
+    body: 'window.CRONOTECA_FIREBASE = { apiKey: "prova", authDomain: "prova.firebaseapp.com", projectId: "prova" };' +
+      `window.CRONOTECA_GOOGLE = ${google};` }));
   await page.route(/\/cloud\.js/, route => route.fulfill({ contentType: 'text/javascript', body: FAKE }));
 }
 const server = page => page.evaluate(() => JSON.parse(localStorage.getItem('__fakecloud') || '{}'));
@@ -39,7 +40,10 @@ test('la prima volta: accedi o continua come ospite, e la scelta resta', async (
   await openApp(page);
   const dialog = page.locator('#authDialog');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Continua con Google' })).toBeVisible();
+  // Google non è attivo: si entra con email e password
+  await expect(dialog.getByRole('button', { name: 'Continua con Google' })).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Accedi con email' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Crea un account' })).toBeVisible();
   await expect(dialog.getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', 'privacy.html');
   await dialog.getByRole('button', { name: 'Continua come ospite' }).click();
   await expect(dialog).not.toBeVisible();
@@ -80,6 +84,16 @@ test('registrandosi con l\'email i dati da ospite finiscono nell\'account', asyn
     const u = Object.values(s.users)[0];
     return u && u.data ? JSON.parse(u.data).saved.map(f => f.id) : [];
   }).toContain(savedId);
+});
+
+test('con Google attivo compare «Continua con Google»', async ({ page }) => {
+  await enableCloud(page, true);
+  await openApp(page);
+  const dialog = page.locator('#authDialog');
+  await dialog.getByRole('button', { name: 'Continua con Google' }).click();
+  await expect(dialog).not.toBeVisible();
+  await page.click('#openSettings');
+  await expect(page.locator('#accountBody .acc-name')).toHaveText('Giulia');
 });
 
 test('email o password sbagliate, e la password dimenticata', async ({ page }) => {
