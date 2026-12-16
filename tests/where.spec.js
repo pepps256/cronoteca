@@ -15,7 +15,7 @@ async function tapAt(page, lat, lon){
 test('dove è successo: il luogo è coperto, il tocco avvicina, i punti seguono la distanza', async ({ page, context }) => {
   await openApp(page);
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="whereDaily"]');
+  await page.click('.g-card [data-q="whereDaily"]');
   await expect(page.locator('#qWhere')).toHaveText('Dove è successo? · sfida di oggi');
   const rounds = await page.evaluate(() => quiz.rounds.map(r => ({ id: r.fact.id, place: r.fact.place })));
   expect(rounds).toHaveLength(5);
@@ -26,7 +26,7 @@ test('dove è successo: il luogo è coperto, il tocco avvicina, i punti seguono 
   const other = await context.newPage();
   await openApp(other);
   await other.click('#openQuiz');
-  await other.click('.o-invite [data-q="whereDaily"]');
+  await other.click('.g-card [data-q="whereDaily"]');
   expect(await other.evaluate(() => quiz.rounds.map(r => r.fact.id))).toEqual(rounds.map(r => r.id));
   await other.close();
 
@@ -68,16 +68,16 @@ test('dove è successo: il luogo è coperto, il tocco avvicina, i punti seguono 
   // tornando all'inizio la sfida risulta fatta
   await page.click('#qClose');
   await page.click('#openQuiz');
-  await expect(page.locator('.o-invite').nth(1)).toContainText(`Oggi: ${total.toLocaleString('it-IT')} punti 🟩`);
-  await expect(page.locator('.o-invite [data-q="whereDaily"]')).toHaveCount(0);
-  await page.click('.o-invite [data-q="where"]');
+  await expect(page.locator('.g-card[data-game="where"] .g-status')).toContainText(`Sfida di oggi completata: ${total.toLocaleString('it-IT')} punti`);
+  await expect(page.locator('.g-card [data-q="whereDaily"]')).toHaveCount(0);
+  await page.click('.g-card [data-q="where"]');
   await expect(page.locator('#qWhere')).toHaveText('Dove è successo? · partita libera');
 });
 
 test('dove è successo: si gioca anche con la tastiera', async ({ page }) => {
   await openApp(page);
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="where"]');
+  await page.click('.g-card [data-q="where"]');
   const map = page.locator('#wMap');
   await expect(map).toBeFocused();
   await page.keyboard.press('ArrowRight'); // il primo tasto mette il punto al centro

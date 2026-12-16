@@ -19,7 +19,7 @@ test('feed, menu e pannelli', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);
   await page.waitForTimeout(600); // le schede entrano con una dissolvenza
   await expectNoViolations(page);
-  for (const [btn, panel] of [['#openSearch', '#search'], ['#openFavs', '#favs'], ['#openPassport', '#passport'], ['#openExplore', '#explore']]){
+  for (const [btn, panel] of [['#openSearch', '#search'], ['#openFavs', '#favs'], ['#openSettings', '#settings'], ['#openPassport', '#passport'], ['#openExplore', '#explore']]){
     await page.click(btn);
     await expect(page.locator(panel)).toBeVisible();
     await page.waitForTimeout(400);
@@ -53,7 +53,7 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
 
   // «Metti in ordine»: carte, risultato della manche
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="orderDaily"]');
+  await page.click('.g-card [data-q="orderDaily"]');
   await page.waitForTimeout(700);
   const cards = page.locator('.o-card');
   await cards.nth(1).click();
@@ -66,7 +66,7 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
 
   // «Dove è successo?»: mappa, punto, risultato della manche
   await page.click('#openQuiz');
-  await page.click('.o-invite [data-q="whereDaily"]');
+  await page.click('.g-card [data-q="whereDaily"]');
   await page.waitForTimeout(700);
   await expectNoViolations(page, '#quiz');
   await page.focus('#wMap');

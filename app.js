@@ -353,7 +353,8 @@ function updateCounter(){
   const label = saved.size === 1 ? '1 salvata' : `${saved.size} salvate`;
   counterText.querySelector('.cnt-n').textContent = saved.size;
   counterText.querySelector('.cnt-w').textContent = saved.size === 1 ? ' salvata' : ' salvate';
-  document.getElementById('openFavs').setAttribute('aria-label', `Apri la raccolta: ${label}`);
+  counterText.classList.toggle('empty', saved.size === 0);
+  document.getElementById('openFavs').setAttribute('aria-label', `Raccolta: ${label}`);
 }
 
 // ---------- anni come numeri ----------
@@ -572,9 +573,9 @@ function landmarkRinascimento(rnd, P, base){
   return s;
 }
 
-function landmarkModerna(rnd, P, base){
+function landmarkModerna(rnd, P, base, time, port){
   let s = '';
-  const kind = rnd() < 0.6 ? 'porto' : 'mulini';
+  const kind = rnd() < 0.6 || port ? 'porto' : 'mulini';
   if (kind === 'porto'){
     // mare
     s += `<rect x="0" y="${base - 6}" width="400" height="80" fill="${P[3]}" opacity="0.8"/>`;
@@ -596,7 +597,7 @@ function landmarkModerna(rnd, P, base){
     s += `<path d="M${lx - 16} ${base} L${lx - 9} ${base - 150} L${lx + 9} ${base - 150} L${lx + 16} ${base} Z" fill="${P[4]}"/>`;
     for (let k = 0; k < 3; k++) s += `<path d="M${lx - 14 + k * 2.3} ${base - 30 - k * 40} h${28 - k * 4.6}" stroke="#B23A3A" stroke-width="10" opacity="0.8"/>`;
     s += `<rect x="${lx - 11}" y="${base - 172}" width="22" height="22" fill="${P[7]}" class="glow-win"/><path d="M${lx - 14} ${base - 172} L${lx} ${base - 188} L${lx + 14} ${base - 172} Z" fill="${P[6]}"/>`;
-    s += `<path class="beam" d="M${lx} ${base - 161} L${lx + (lx > 200 ? -220 : 220)} ${base - 200} L${lx + (lx > 200 ? -220 : 220)} ${base - 130} Z" fill="${P[7]}" opacity="0.18"/>`;
+    if (time !== 'giorno') s += `<path class="beam" d="M${lx} ${base - 161} L${lx + (lx > 200 ? -220 : 220)} ${base - 200} L${lx + (lx > 200 ? -220 : 220)} ${base - 130} Z" fill="${P[7]}" opacity="0.18"/>`;
   } else {
     for (let i = 0; i < 3; i++){
       const mx = 70 + i * 120 + rnd() * 30, mh = 110 + rnd() * 30;
@@ -684,10 +685,157 @@ function constellation(rnd){
   return `<g class="twinkle" opacity="0.8"><path d="M${pts.map(p => p.map(n => n.toFixed(0)).join(' ')).join(' L')}" stroke="#F6EFD2" stroke-width="0.8" fill="none" opacity="0.5"/>${pts.map(p => `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="2.2" fill="#FFF8DC"/>`).join('')}</g>`;
 }
 
+// --- ambientazioni: mare, montagna, neve, deserto ---
+// Oltre all'epoca, il paesaggio segue l'argomento: una curiosità di navi va in mare, una
+// sull'Himalaya tra le vette, una al Polo nella neve, una sulle piramidi tra le dune.
+// Si decide dalle parole del titolo, del testo e del luogo; SCENE_SETTING_FIX corregge
+// i casi in cui le parole ingannano («navigare» in internet, lo sbarco sulla Luna…).
+const SCENE_SETTINGS = [
+  ['neve', /\b(neve|nevi|nevicat\w*|ghiaccio|ghiacci|ghiacciai\w*|iceberg|polo (sud|nord)|polare|antartid\w*|antartic\w*|artic\w*|siberia\w*|bufera|tormenta)\b/],
+  ['deserto', /\b(desert\w*|sahara|dun[ae]|cammell\w*|oasi|carovan\w*|piramid\w*|egizi\w*|egizian\w*|faraon\w*|mummi\w*|egitto|nilo|mesopotami\w*|babilon\w*|sumer\w*|mecca|giza)\b/],
+  ['mare', /\b(nave|navi|navigator\w*|naviganti|mare|mari|oceano|oceani|porto|flotta|flotte|vascell\w*|velier\w*|caravell\w*|naufrag\w*|pirat\w*|traversata|marinai|transatlantic\w*|zattera|scialupp\w*|sbarc\w*)\b/],
+  ['montagna', /\b(alpi|monte|monti|montagn\w*|vetta|vette|valico|himalaya|ande|everest|vulcano|vesuvio|etna|pirenei)\b/]
+];
+const SCENE_SETTING_FIX = {
+  'f-2': 'mare', 'f-226': 'mare', // i porti di Alessandria
+  'f-5': null, 'f-254': null, 'f-346': null, 'f-413': null, 'f-446': null,
+  'f-503': null, 'f-559': null, 'f-588': null, 'f-624': null
+};
+function sceneSetting(fact){
+  if (fact.id in SCENE_SETTING_FIX) return SCENE_SETTING_FIX[fact.id];
+  const words = `${fact.title || ''} ${fact.text || ''} ${(fact.place && fact.place.name) || ''}`.toLowerCase();
+  for (const [name, re] of SCENE_SETTINGS) if (re.test(words)) return name;
+  return null;
+}
+
+// mescola due colori #rrggbb (t = 0 il primo, 1 il secondo)
+function mixColor(a, b, t){
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+  const ch = s => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return '#' + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
+}
+
+// vette frastagliate con la neve in cima
+function mountainRange(rnd, P, base, time){
+  let s = '';
+  const snow = time === 'notte' ? mixColor(P[3], '#DDE4F0', 0.45) : time === 'tramonto' ? mixColor(P[2], '#FFFFFF', 0.4) : '#F7F9FC';
+  const peaks = 4 + Math.floor(rnd() * 2);
+  for (let i = 0; i < peaks; i++){
+    const cx = -30 + i * (460 / peaks) + rnd() * 40, h = 170 + rnd() * 120, half = 80 + rnd() * 50;
+    const top = base - h, sh = 0.28 + rnd() * 0.1; // quota della neve
+    s += `<path d="M${cx - half} ${base} L${cx - half * 0.35} ${top + h * 0.45} L${cx - half * 0.15} ${top + h * 0.3} L${cx} ${top} L${cx + half * 0.3} ${top + h * 0.38} L${cx + half * 0.5} ${top + h * 0.33} L${cx + half} ${base} Z" fill="${i % 2 ? P[3] : mixColor(P[3], P[4], 0.3)}"/>`;
+    const k = sh; // la neve segue il profilo della vetta fino a quota k
+    s += `<path d="M${cx - half * 0.15 * k / 0.3} ${top + h * k} L${cx} ${top} L${cx + half * 0.3 * k / 0.38} ${top + h * k} l-12 -10 l-10 12 l-12 -14 l-10 10 Z" fill="${snow}" opacity="0.92"/>`;
+  }
+  return s;
+}
+
+// dune lunghe e morbide, con una carovana che le attraversa
+function dunes(rnd, P, base, time){
+  const sand = mixColor(P[3], time === 'notte' ? '#6A5A7A' : '#E8BE7A', time === 'notte' ? 0.25 : 0.55);
+  const sand2 = mixColor(P[5], time === 'notte' ? '#5A4A66' : '#D9A35E', time === 'notte' ? 0.25 : 0.5);
+  let s = `<path d="${pathHills(rnd, base + 10, 60, 3)}" fill="${sand}"/>`;
+  s += `<path d="${pathHills(rnd, base + 40, 40, 2)}" fill="${sand2}" opacity="0.9"/>`;
+  const cx = 60 + rnd() * 220, cy = base + 8;
+  for (let i = 0; i < 3; i++){
+    const x = cx + i * 26;
+    s += `<path d="M${x} ${cy} v-9 c0 -6 3 -9 6 -9 c2 -5 6 -5 8 0 c3 -2 6 0 6 4 l4 -4 l2 2 l-4 6 v10 M${x + 14} ${cy} v-8" stroke="${P[6]}" stroke-width="2.2" fill="none" opacity="0.75"/>`;
+  }
+  return s;
+}
+
+// navi diverse per ogni epoca, con la linea di galleggiamento in y
+function shipSvg(era, rnd, P, x, y){
+  const c = P[6], sail = mixColor(P[2], '#FFFFFF', 0.4);
+  switch (era){
+    case 'antichita': { // trireme: scafo lungo, remi, vela quadra a righe, prua a rostro
+      let s = `<path d="M${x - 90} ${y - 18} L${x + 70} ${y - 18} L${x + 96} ${y - 8} L${x + 70} ${y} L${x - 70} ${y} Q${x - 92} ${y - 6} ${x - 100} ${y - 30} Z" fill="${c}"/>`;
+      for (let k = 0; k < 11; k++) s += `<path d="M${x - 66 + k * 13} ${y - 6} l-8 16" stroke="${c}" stroke-width="2"/>`;
+      s += `<path d="M${x} ${y - 18} v-96" stroke="${c}" stroke-width="4"/><path d="M${x - 44} ${y - 108} h88 l-6 70 h-76 Z" fill="${sail}"/>`;
+      s += `<path d="M${x - 40} ${y - 84} h80 M${x - 38} ${y - 62} h76" stroke="#9E3A2E" stroke-width="7" opacity="0.8"/>`;
+      return `<g class="bob">${s}<circle cx="${x + 74}" cy="${y - 12}" r="3" fill="${P[5]}"/></g>`;
+    }
+    case 'medioevo': { // cocca: scafo tondo, castelli a prua e poppa, un albero
+      let s = `<path d="M${x - 70} ${y - 34} Q${x - 66} ${y} ${x - 40} ${y} L${x + 46} ${y} Q${x + 72} ${y} ${x + 78} ${y - 34} Z" fill="${c}"/>`;
+      s += `<rect x="${x - 72}" y="${y - 50}" width="30" height="16" fill="${c}"/><rect x="${x + 50}" y="${y - 48}" width="26" height="14" fill="${c}"/>`;
+      s += `<path d="M${x} ${y - 34} v-120" stroke="${c}" stroke-width="4"/><path d="M${x - 40} ${y - 140} Q${x} ${y - 128} ${x + 40} ${y - 140} L${x + 44} ${y - 60} Q${x} ${y - 48} ${x - 44} ${y - 60} Z" fill="${sail}"/>`;
+      s += `<path d="M${x} ${y - 132} v74 M${x - 30} ${y - 98} h60" stroke="#9E3A2E" stroke-width="6" opacity="0.75"/>`;
+      return `<g class="bob">${s}<path class="flag" d="M${x} ${y - 154} l18 5 l-18 5 Z" fill="#B23A3A"/></g>`;
+    }
+    case 'rinascimento': { // caravella: vele latine triangolari su tre alberi
+      let s = `<path d="M${x - 80} ${y - 30} L${x - 66} ${y - 30} L${x - 50} ${y} L${x + 54} ${y} Q${x + 80} ${y - 10} ${x + 86} ${y - 30} Z" fill="${c}"/>`;
+      s += `<rect x="${x - 84}" y="${y - 44}" width="36" height="14" fill="${c}"/>`;
+      [[-46, 104], [6, 130], [52, 92]].forEach(([dx, mh], i) => {
+        s += `<path d="M${x + dx} ${y - 30} v-${mh}" stroke="${c}" stroke-width="3"/>`;
+        if (i === 1) s += `<path d="M${x + dx - 30} ${y - 30 - mh + 16} Q${x + dx} ${y - 30 - mh + 26} ${x + dx + 30} ${y - 30 - mh + 16} L${x + dx + 32} ${y - 62} Q${x + dx} ${y - 54} ${x + dx - 32} ${y - 62} Z" fill="${sail}"/><path d="M${x + dx} ${y - 30 - mh + 34} m-9 14 h18 m-9 -9 v18" stroke="#9E3A2E" stroke-width="4"/>`;
+        else s += `<path d="M${x + dx - 34} ${y - 50} L${x + dx + 14} ${y - 30 - mh + 4} L${x + dx + 4} ${y - 44} Z" fill="${sail}"/>`;
+      });
+      return `<g class="bob">${s}<path class="flag" d="M${x + 6} ${y - 160} l18 5 l-18 5 Z" fill="#B23A3A"/></g>`;
+    }
+    case 'contemporanea': { // piroscafo con due ciminiere che fumano
+      let s = `<path d="M${x - 110} ${y - 30} L${x + 104} ${y - 30} L${x + 88} ${y} L${x - 96} ${y} Z" fill="${c}"/>`;
+      s += `<rect x="${x - 70}" y="${y - 50}" width="130" height="20" fill="${P[5]}"/><rect x="${x - 50}" y="${y - 64}" width="88" height="14" fill="${P[5]}"/>`;
+      for (let k = 0; k < 9; k++) s += `<circle cx="${x - 62 + k * 14}" cy="${y - 40}" r="2.5" fill="${P[7]}" opacity="0.7"/>`;
+      [-30, 14].forEach((dx, i) => {
+        s += `<path d="M${x + dx - 9} ${y - 64} L${x + dx - 7} ${y - 100} h16 L${x + dx + 9} ${y - 64} Z" fill="${c}"/><path d="M${x + dx - 7} ${y - 94} h16" stroke="#B23A3A" stroke-width="6"/>`;
+        for (let k = 0; k < 2; k++) s += `<circle class="smoke" style="animation-delay:${(i * 0.8 + k * 1.6).toFixed(1)}s" cx="${x + dx + k * 8}" cy="${y - 112 - k * 12}" r="${8 + k * 4}" fill="${P[2]}" opacity="0.35"/>`;
+      });
+      return `<g class="bob">${s}</g>`;
+    }
+    default: return null; // l'età moderna ha già il veliero del porto
+  }
+}
+
+// il mare al posto del monumento: acqua, onde, una nave dell'epoca e una costa lontana
+function seaMid(rnd, P, base, era, time){
+  if (era === 'moderna') return null;
+  const water = mixColor(P[3], P[0], 0.35);
+  let s = `<path d="M-10 ${base - 6} Q60 ${base - 70} 130 ${base - 30} Q170 ${base - 10} 200 ${base - 6} Z" fill="${P[4]}" opacity="0.8" transform="translate(${rnd() < 0.5 ? 0 : 210} 0)"/>`;
+  s += `<rect x="0" y="${base - 6}" width="400" height="90" fill="${water}"/>`;
+  s += `<rect x="0" y="${base - 6}" width="400" height="3" fill="${P[2]}" opacity="0.35"/>`;
+  for (let i = 0; i < 8; i++) s += `<path class="wave" style="animation-delay:-${(rnd() * 3).toFixed(1)}s" d="M${(rnd() * 360).toFixed(0)} ${base + 4 + i * 9} q10 -4 20 0 t20 0" stroke="${P[2]}" stroke-width="1.5" fill="none" opacity="0.5"/>`;
+  // riflesso dell'astro sull'acqua
+  if (time !== 'giorno') s += `<rect x="${140 + rnd() * 120}" y="${base}" width="40" height="60" fill="${P[2]}" opacity="0.12"/>`;
+  return s + shipSvg(era, rnd, P, 130 + rnd() * 130, base + 10);
+}
+
+// un paesaggio innevato: abeti, terreno bianco e fiocchi che scendono
+function snowPines(rnd, P, ground){
+  let s = '';
+  for (let i = 0; i < 5; i++){
+    const x = rnd() < 0.5 ? 10 + rnd() * 110 : 260 + rnd() * 130, h = 50 + rnd() * 60;
+    s += `<path d="M${x} ${ground - h} L${x - h * 0.32} ${ground - 4} H${x + h * 0.32} Z" fill="${mixColor(P[6], '#2E5A4A', 0.35)}"/><path d="M${x} ${ground - h} l-${(h * 0.12).toFixed(1)} ${(h * 0.35).toFixed(1)} h${(h * 0.24).toFixed(1)} Z" fill="#F7F9FC" opacity="0.85"/>`;
+  }
+  return s;
+}
+function snowfall(rnd){
+  let s = '';
+  for (let i = 0; i < 40; i++){
+    s += `<circle class="snowflake" style="animation-delay:-${(rnd() * 8).toFixed(1)}s;animation-duration:${(6 + rnd() * 5).toFixed(1)}s" cx="${(rnd() * 400).toFixed(0)}" cy="${(rnd() * 560).toFixed(0)}" r="${(1 + rnd() * 1.8).toFixed(1)}" fill="#FFFFFF" opacity="${(0.5 + rnd() * 0.5).toFixed(2)}"/>`;
+  }
+  return `<g class="l-snow">${s}</g>`;
+}
+
+// qualcosa nel cielo, ogni tanto: una mongolfiera nell'età moderna, un aereo nel Novecento
+function skyExtra(era, rnd, P, time){
+  if (time === 'notte') return '';
+  if (era === 'moderna' && rnd() < 0.3){
+    const x = 70 + rnd() * 260, y = 130 + rnd() * 90;
+    return `<g class="bob" opacity="0.9"><path d="M${x} ${y + 34} C${x - 40} ${y + 6} ${x - 34} ${y - 40} ${x} ${y - 40} C${x + 34} ${y - 40} ${x + 40} ${y + 6} ${x} ${y + 34} Z" fill="#B5533A"/><path d="M${x} ${y - 40} C${x - 14} ${y - 20} ${x - 12} ${y + 14} ${x} ${y + 34} C${x + 12} ${y + 14} ${x + 14} ${y - 20} ${x} ${y - 40}" fill="#E2B04A"/><path d="M${x - 6} ${y + 34} l-2 14 M${x + 6} ${y + 34} l2 14" stroke="${P[6]}" stroke-width="1.2"/><rect x="${x - 9}" y="${y + 48}" width="18" height="10" fill="${P[6]}"/></g>`;
+  }
+  if (era === 'contemporanea' && rnd() < 0.35){
+    const x = 60 + rnd() * 220, y = 90 + rnd() * 90;
+    return `<g class="drift" style="animation-duration:60s" opacity="0.85"><path d="M${x - 260} ${y + 1} H${x - 26}" stroke="#FFFFFF" stroke-width="2.5" opacity="0.5"/><path d="M${x - 26} ${y} h46 q8 0 8 3 q0 3 -8 3 h-46 Z M${x - 4} ${y + 2} l-14 16 h6 l18 -16 Z M${x - 4} ${y + 2} l-10 -10 h5 l14 10 Z M${x - 26} ${y} l-6 -10 h5 l8 10 Z" fill="${P[6]}"/></g>`;
+  }
+  return '';
+}
+
 function sceneSvg(fact, opts = {}){
   const rnd = seededRandom(hashString(fact.id || fact.title || 'x'));
   const era = SCENE_PALETTES[fact.era] ? fact.era : 'moderna';
-  const time = opts.time || SCENE_TIMES[Math.floor(rnd() * 3)];
+  let time = opts.time || SCENE_TIMES[Math.floor(rnd() * 3)];
+  // col tema chiaro niente cieli notturni: stonerebbero con la carta chiara sotto
+  if (!opts.time && time === 'notte' && document.documentElement.dataset.theme === 'light') time = 'giorno';
   const P = SCENE_PALETTES[era][time];
   const uid = 's' + (++sceneCounter);
   const theme = (fact.themes && fact.themes[0]) || null;
@@ -722,13 +870,24 @@ function sceneSvg(fact, opts = {}){
     }
   }
 
-  const far = `<path d="${pathHills(rnd, horizon - 40, 90, 5)}" fill="${P[3]}"/>`;
+  // l'ambientazione usa un suo numero casuale, così il resto della scena non cambia
+  const setting = sceneSetting(fact);
+  const rs = seededRandom(hashString(fact.id || fact.title || 'x') ^ 0x5f3759df);
+  sky += skyExtra(era, rs, P, time);
+  let far = `<path d="${pathHills(rnd, horizon - 40, 90, 5)}" fill="${P[3]}"/>`;
+  if (setting === 'montagna' || setting === 'neve') far = mountainRange(rs, P, horizon + 10, time);
   const landmarks = { antichita: landmarkAntichita, medioevo: landmarkMedioevo, rinascimento: landmarkRinascimento, moderna: landmarkModerna, contemporanea: landmarkContemporanea };
-  const mid = landmarks[era](rnd, P, horizon, time);
+  let mid = landmarks[era](rnd, P, horizon, time);
+  if (setting === 'mare') mid = seaMid(rs, P, horizon, era, time) || landmarkModerna(rs, P, horizon, time, true);
+  if (setting === 'deserto') mid = dunes(rs, P, horizon - 10, time) + (era === 'antichita' ? landmarkAntichita(seededRandom(7), P, horizon) : mid);
   const ground = horizon + 50;
-  const near = `<path d="${pathHills(rnd, ground, 30, 4)}" fill="${P[6]}"/>` + themeProp(theme, rnd, P, ground + 8);
+  // il primo piano prende il colore della sabbia o della neve
+  let groundColor = P[6];
+  if (setting === 'neve') groundColor = mixColor(P[6], time === 'notte' ? '#9AA6C0' : '#E9EEF4', time === 'notte' ? 0.45 : 0.72);
+  if (setting === 'deserto') groundColor = mixColor(P[6], '#B98547', time === 'notte' ? 0.25 : 0.45);
+  const near = `<path d="${pathHills(rnd, ground, 30, 4)}" fill="${groundColor}"/>` + (setting === 'neve' ? snowPines(rs, P, ground + 14) : '') + themeProp(theme, rnd, P, ground + 8);
 
-  return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-time="${time}">
+  return `<svg class="scene-svg" viewBox="0 0 400 600" preserveAspectRatio="${opts.align || 'xMidYMid slice'}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" data-time="${time}"${setting ? ` data-setting="${setting}"` : ''}>
 <defs><linearGradient id="${uid}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[0]}"/><stop offset="0.75" stop-color="${P[1]}"/></linearGradient>
 <radialGradient id="${uid}g"><stop offset="0" stop-color="${P[2]}" stop-opacity="0.55"/><stop offset="1" stop-color="${P[2]}" stop-opacity="0"/></radialGradient>
 <linearGradient id="${uid}h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P[1]}" stop-opacity="0"/><stop offset="1" stop-color="${P[1]}" stop-opacity="0.55"/></linearGradient></defs>
@@ -736,7 +895,7 @@ function sceneSvg(fact, opts = {}){
 <g class="l-sky">${sky}${clouds}${birds}</g>
 <g class="l-far">${far}<rect y="${horizon - 120}" width="400" height="140" fill="url(#${uid}h)"/></g>
 <g class="l-mid">${mid}</g>
-<g class="l-near">${near}<rect y="${ground + 30}" width="400" height="200" fill="${P[6]}"/></g>
+<g class="l-near">${near}<rect y="${ground + 30}" width="400" height="200" fill="${groundColor}"/></g>${setting === 'neve' ? snowfall(rs) : ''}
 </svg>`;
 }
 
@@ -809,6 +968,7 @@ function buildSlide(fact, i){
       ${yearBigHtml(fact)}
       <h2 class="title" data-id="${fact.id}"></h2>
       <p class="body-text" data-id="${fact.id}"></p>
+      <button type="button" class="more-text" aria-expanded="false" hidden>Leggi tutto</button>
       <div class="src-row">
         ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
         ${listenButton(fact.id, false)}
@@ -833,6 +993,21 @@ function buildSlide(fact, i){
 }
 
 // fade-in + progress bar color, tracks whichever card is centered
+// «Leggi tutto» compare solo se il testo è davvero tagliato
+function checkClamp(slide){
+  const text = slide.querySelector('.body-text');
+  const more = slide.querySelector('.more-text');
+  if (!text || !more || more.getAttribute('aria-expanded') === 'true') return;
+  more.hidden = text.scrollHeight <= text.clientHeight + 2;
+}
+feed.addEventListener('click', (e) => {
+  const more = e.target.closest('.more-text');
+  if (!more) return;
+  const open = more.getAttribute('aria-expanded') !== 'true';
+  more.setAttribute('aria-expanded', String(open));
+  more.textContent = open ? 'Riduci' : 'Leggi tutto';
+  more.closest('.card').classList.toggle('expanded', open);
+});
 const viewObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     const el = entry.target;
@@ -842,6 +1017,7 @@ const viewObserver = new IntersectionObserver((entries) => {
     }
     if (entry.isIntersecting && entry.intersectionRatio > 0.6){
       entry.target.classList.add('in-view');
+      checkClamp(el);
       if (el.dataset.id && !readTimers.has(el)){
         readTimers.set(el, setTimeout(() => { readTimers.delete(el); markRead(el.dataset.id); }, READ_AFTER_MS));
       }
@@ -1224,7 +1400,7 @@ async function loadToday(){
   // la scheda già in cima ora può offrirne altre
   const slide = feed.querySelector('.today-slide');
   if (slide && todayFacts.length > 1 && !slide.querySelector('.today-other')){
-    slide.querySelector('.today-badge').insertAdjacentHTML('beforeend', '<button type="button" class="today-other">un altro ↻</button>');
+    slide.querySelector('.today-badge').insertAdjacentHTML('beforeend', '<button type="button" class="today-other" aria-label="Un\'altra curiosità di questi giorni" title="Un\'altra"><span aria-hidden="true">↻</span></button>');
   }
 }
 
@@ -1234,7 +1410,7 @@ function buildTodaySlide(fact){
   const badge = document.createElement('div');
   badge.className = 'today-badge';
   badge.innerHTML = `<span></span>` +
-    (todayFacts.length > 1 ? '<button type="button" class="today-other">un altro ↻</button>' : '');
+    (todayFacts.length > 1 ? '<button type="button" class="today-other" aria-label="Un\'altra curiosità di questi giorni" title="Un\'altra"><span aria-hidden="true">↻</span></button>' : '');
   badge.firstElementChild.textContent = todayNear.get(fact.id) || `Oggi nella storia · ${todayLabel}`;
   const card = slide.querySelector('.card');
   card.insertBefore(badge, card.querySelector('.head-row'));
@@ -1847,6 +2023,14 @@ function applyTheme(){
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = light ? '#F5EFE3' : '#0D0B12';
   document.querySelectorAll('.theme-pick input').forEach(r => { r.checked = r.value === choice; });
+  // le scene già disegnate si ridisegnano con il cielo giusto
+  if (document.documentElement.dataset.scenesTheme !== document.documentElement.dataset.theme){
+    document.documentElement.dataset.scenesTheme = document.documentElement.dataset.theme;
+    document.querySelectorAll('.slide .scene').forEach(box => {
+      const fact = box.firstElementChild && findFact(box.dataset.id);
+      if (fact) box.innerHTML = sceneSvg(fact);
+    });
+  }
 }
 function setTheme(choice){
   try {
@@ -2451,7 +2635,7 @@ function openFavs(){
   feed.inert = true;
   progressTrackEl.inert = true;
   // il tasto "indietro" di Android/del browser chiude il pannello invece di uscire dall'app
-  history.pushState({ favs: true }, '');
+  pushPanelState({ favs: true });
   closeFavsBtn.focus({ preventScroll: true });
 }
 
@@ -2468,6 +2652,77 @@ function closeFavs(fromPopState){
 
 openFavsBtn.addEventListener('click', openFavs);
 closeFavsBtn.addEventListener('click', () => closeFavs(false));
+
+// ---------- impostazioni: aspetto, promemoria, backup ----------
+const settingsEl = document.getElementById('settings');
+const openSettingsBtn = document.getElementById('openSettings');
+const closeSettingsBtn = document.getElementById('closeSettings');
+let settingsOpen = false;
+function openSettings(){
+  if (settingsOpen) return;
+  settingsOpen = true;
+  renderReminder();
+  document.getElementById('settingsBody').scrollTop = 0;
+  settingsEl.classList.add('open');
+  settingsEl.setAttribute('aria-hidden', 'false');
+  feed.inert = true;
+  progressTrackEl.inert = true;
+  pushPanelState({ settings: true });
+  closeSettingsBtn.focus({ preventScroll: true });
+}
+function closeSettings(fromPopState){
+  if (!settingsOpen) return;
+  settingsOpen = false;
+  settingsEl.classList.remove('open');
+  settingsEl.setAttribute('aria-hidden', 'true');
+  feed.inert = false;
+  progressTrackEl.inert = false;
+  if (!fromPopState && history.state && history.state.settings) popOwnState();
+  openSettingsBtn.focus({ preventScroll: true });
+}
+openSettingsBtn.addEventListener('click', openSettings);
+closeSettingsBtn.addEventListener('click', () => closeSettings(false));
+// ---------- barra in basso ----------
+// Scopri (il feed), Esplora, Giochi, Passaporto, Raccolta. Resta visibile sopra i pannelli:
+// toccandone un'altra voce si passa direttamente da un pannello all'altro, senza
+// accumulare passi nella cronologia (il tasto indietro chiude e torna al feed).
+const tabbar = document.getElementById('tabbar');
+let panelSwitch = false;
+function pushPanelState(state){
+  if (panelSwitch) history.replaceState(state, '');
+  else history.pushState(state, '');
+}
+function openPanels(){
+  return [
+    ['openFavs', favsOpen, closeFavs], ['openPassport', passportOpen, closePassport],
+    ['openExplore', exploreOpen, closeExplore], ['openSettings', settingsOpen, closeSettings], ['openSearch', searchOpen, closeSearch],
+  ].filter(p => p[1]);
+}
+tabbar.addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn || btn.id === 'openQuiz') return; // il gioco si apre sopra il pannello, e chiudendolo ci si torna
+  const open = openPanels();
+  if (btn.id === 'navHome'){
+    if (open.length) open.forEach(p => p[2](false));
+    else feed.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    return;
+  }
+  if (open.some(p => p[0] === btn.id)){ e.stopImmediatePropagation(); return; } // già aperto
+  if (!open.length) return;
+  open.forEach(p => p[2](true));
+  panelSwitch = true;
+  setTimeout(() => { panelSwitch = false; });
+}, true);
+// la voce accesa segue il pannello aperto
+function updateTabbar(){
+  const current = (openPanels()[0] || ['navHome'])[0];
+  tabbar.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.id === current) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+}
+new MutationObserver(updateTabbar).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-hidden'] });
+
 // Ogni pannello aggiunge un passo alla cronologia, così il tasto indietro lo chiude.
 // Quando lo si chiude in altro modo quel passo si toglie con history.back(): il popstate
 // che ne segue va ignorato, altrimenti chiuderebbe anche il pannello sottostante.
@@ -2478,7 +2733,7 @@ window.addEventListener('popstate', () => {
   if (closeShareSheet(true)) return; // il tasto indietro chiude prima il menu di condivisione
   if (closeJourney(true)) return;    // poi il viaggio, tornando dove si era
   if (closeQuiz(true)) return;       // poi il gioco
-  closeFavs(true); closeSearch(true); closePassport(true); closeExplore(true);
+  closeFavs(true); closeSearch(true); closePassport(true); closeExplore(true); closeSettings(true);
 });
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
@@ -2490,6 +2745,7 @@ document.addEventListener('keydown', (e) => {
   if (searchOpen) closeSearch(false);
   if (passportOpen) closePassport(false);
   if (exploreOpen) closeExplore(false);
+  if (settingsOpen) closeSettings(false);
 });
 
 // elenchi di schede (raccolta e ricerca): un tocco sul testo lo apre per intero
@@ -2786,11 +3042,11 @@ function renderPassport(){
     </ul>
     ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${travelIcon}<span>${escapeHtml(sug.label)}</span></button>` : ''}
     <section class="pp-quiz">
-      <h3 class="pp-h">Indovina l'anno</h3>
+      <h3 class="pp-h">Giochi</h3>
       <p>${quizStats.games
         ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}${quizStats.whereBest ? ` · Dove è successo?: record ${quizStats.whereBest.toLocaleString('it-IT')}` : ''}`
-        : 'Sai quando è successo? Cinque curiosità, una per epoca: trascina il segnalino sulla linea del tempo.'}</p>
-      <button type="button" class="tool-btn pp-play">${quizStats.daily && quizStats.daily.date === dateKey(new Date()) ? 'Gioca una partita libera' : 'Gioca la sfida di oggi'}</button>
+        : 'Indovina l\'anno, Metti in ordine e Dove è successo?: tre giochi, ognuno con una sfida nuova ogni giorno.'}</p>
+      <button type="button" class="tool-btn pp-play">Apri i giochi</button>
     </section>
     <h3 class="pp-h">Epoche<small>${eraKeys.filter(k => p.eras[k]).length}/${eraKeys.length}</small></h3>
     <ul class="pp-stamps">${eraKeys.map((k, i) => stampHtml(k, ERA_LABELS[k], p.eras[k] || 0, ERA_COLORS[k])).join('')}</ul>
@@ -2819,7 +3075,7 @@ function openPassport(){
   passportEl.setAttribute('aria-hidden', 'false');
   feed.inert = true;
   progressTrackEl.inert = true;
-  history.pushState({ passport: true }, '');
+  pushPanelState({ passport: true });
   closePassportBtn.focus({ preventScroll: true });
 }
 function closePassport(fromPopState){
@@ -3202,7 +3458,8 @@ function renderQuiz(){
   qProgress.innerHTML = quiz.rounds.length
     ? quiz.rounds.map((r, i) => `<i class="${i < quiz.index || (i === quiz.index && phase !== 'guess') ? 'done' : ''}"></i>`).join('')
     : '';
-  qWhere.textContent = quiz.challenge ? (quiz.phase === 'intro' ? 'Sfida di un amico' : CHALLENGE_GAMES[quiz.challenge.kind] + ' · sfida di un amico')
+  qWhere.textContent = quiz.phase === 'intro' && !quiz.challenge ? 'Giochi'
+    : quiz.challenge ? (quiz.phase === 'intro' ? 'Sfida di un amico' : CHALLENGE_GAMES[quiz.challenge.kind] + ' · sfida di un amico')
     : quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
     : quiz.mode === 'where' ? 'Dove è successo? · ' + (quiz.whereDaily ? 'sfida di oggi' : 'partita libera')
     : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
@@ -3220,43 +3477,70 @@ function renderQuiz(){
   else renderQuizEnd();
 }
 
+// i disegnini delle tre schede dei giochi
+const GAME_ART = {
+  year: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><path d="M10 38h44" class="g-line"/><path d="M14 34v8M24 35v6M34 35v6M44 35v6M50 34v8" class="g-tick"/><path d="M36 20h-8l4 8z" class="g-acc"/><path d="M32 28v10" class="g-line"/><text x="32" y="17" class="g-txt">?</text></svg>',
+  order: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><rect x="14" y="13" width="30" height="11" rx="3" class="g-card1"/><rect x="18" y="27" width="30" height="11" rx="3" class="g-card2"/><rect x="22" y="41" width="30" height="11" rx="3" class="g-acc"/><text x="19.5" y="21.5" class="g-num">1</text><text x="23.5" y="35.5" class="g-num">2</text><text x="27.5" y="49.5" class="g-num g-num-d">3</text></svg>',
+  where: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><path d="M12 30c6-8 14-9 18-5s10 2 14-3 8 0 9 6c-4 5-10 4-14 9s-12 8-18 3-12-3-9-10z" class="g-land"/><path d="M38 14c-5 0-8 3.6-8 8 0 6 8 13 8 13s8-7 8-13c0-4.4-3-8-8-8z" class="g-acc"/><circle cx="38" cy="22" r="3" class="g-dot"/></svg>',
+};
+function gameStatus(done, score, marks, rounds){
+  return done
+    ? `Sfida di oggi completata: <b>${score.toLocaleString('it-IT')}</b> punti su ${(rounds * 1000).toLocaleString('it-IT')} <span class="g-marks">${marks.map(quizMark).join('')}</span>`
+    : 'La sfida di oggi ti aspetta';
+}
 function renderQuizIntro(){
   if (quiz.challenge) return renderChallengeIntro();
   const today = dateKey(new Date());
-  const done = quizStats.daily && quizStats.daily.date === today;
-  const record = quizStats.best ? `<p class="q-note">Il tuo record: ${quizStats.best.toLocaleString('it-IT')} punti${quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : ''}</p>` : '';
-  qStage.innerHTML = `<div class="j-step">
-    <p class="j-kicker">Indovina l'anno</p>
-    <h2 class="j-title">${done ? 'Sfida di oggi completata' : 'La sfida di oggi'}</h2>
-    ${done
-      ? `<p class="q-lead">Oggi hai fatto <b>${quizStats.daily.score.toLocaleString('it-IT')}</b> punti su ${(QUIZ_ROUNDS * 1000).toLocaleString('it-IT')} ${quizStats.daily.marks.map(quizMark).join('')}<br>Domani arriva una sfida nuova: intanto puoi giocare libero.</p>`
-      : `<p class="q-lead">Cinque curiosità, una per epoca, con le date coperte. Leggile, poi trascina il segnalino sulla linea del tempo fino all'anno in cui è successo. Più ti avvicini, più punti: fino a 1000 per curiosità.</p>`}
-    ${record}
-    ${quizTopicSelect()}
-    <div class="o-invite">
-      <p><b>Metti in ordine</b> · quattro curiosità da mettere in fila, dalla più antica alla più recente.${orderDailyDone()
-        ? ` Oggi: <b>${quizStats.orderDaily.score.toLocaleString('it-IT')}</b> punti ${quizStats.orderDaily.marks.map(quizMark).join('')}`
-        : ''}${quizStats.orderBest ? ` Record: ${quizStats.orderBest.toLocaleString('it-IT')} punti.` : ''}</p>
-      <div class="o-invite-row">${orderDailyDone()
-        ? '<button type="button" class="tool-btn" data-q="order">Gioca una partita libera</button>'
-        : '<button type="button" class="tool-btn" data-q="orderDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="order">o una partita libera</button>'}</div>
-    </div>
-    <div class="o-invite">
-      <p><b>Dove è successo?</b> · il luogo è coperto: toccalo sulla mappa. Più ti avvicini, più punti.${whereDailyDone()
-        ? ` Oggi: <b>${quizStats.whereDaily.score.toLocaleString('it-IT')}</b> punti ${quizStats.whereDaily.marks.map(quizMark).join('')}`
-        : ''}${quizStats.whereBest ? ` Record: ${quizStats.whereBest.toLocaleString('it-IT')} punti.` : ''}</p>
-      <div class="o-invite-row">${whereDailyDone()
-        ? '<button type="button" class="tool-btn" data-q="where">Gioca una partita libera</button>'
-        : '<button type="button" class="tool-btn" data-q="whereDaily">La sfida di oggi</button><button type="button" class="q-link" data-q="where">o una partita libera</button>'}</div>
-    </div>
-  </div>`;
+  const done = !!(quizStats.daily && quizStats.daily.date === today);
+  const orderDone = orderDailyDone(), whereDone = whereDailyDone();
+  const streak = quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : '';
+  const record = n => n ? `<p class="g-record">Record: ${n.toLocaleString('it-IT')} punti</p>` : '';
+  const buttons = (doneToday, dailyQ, freeQ, freeText) => doneToday
+    ? `<button type="button" class="tool-btn g-play" data-q="${freeQ}">${freeText || 'Gioca una partita libera'}</button>`
+    : `<button type="button" class="tool-btn g-play g-main" data-q="${dailyQ}">Gioca la sfida di oggi</button><button type="button" class="q-link" data-q="${freeQ}">${freeText ? freeText.replace(/^Gioca una/, 'o una') : 'o una partita libera'}</button>`;
   const review = reviewLabel();
-  qDock.innerHTML = (done
-    ? `<div class="q-row"><button type="button" class="j-next q-main" data-q="free">${freeLabel(true)}</button></div>`
-    : `<div class="q-row"><button type="button" class="j-next q-main" data-q="daily">Inizia la sfida</button></div>
-       <button type="button" class="q-link" data-q="free">${freeLabel(false)}</button>`) +
-    (review ? `<button type="button" class="q-link q-review-link" data-q="review">${review}</button>` : '');
-  qDock.querySelector('.q-main').focus({ preventScroll: true });
+  qStage.innerHTML = `<div class="j-step g-step">
+    <p class="j-kicker">Giochi</p>
+    <h2 class="j-title g-h">Tre giochi, una sfida nuova ogni giorno</h2>
+    <p class="g-lead">La sfida di oggi è uguale per tutti e si gioca una volta; dopo si gioca liberi quanto si vuole.</p>
+    <ul class="g-list">
+      <li class="g-card${done ? ' g-done' : ''}" data-game="year" style="--g-c:var(--gold-2)">
+        <span class="g-art">${GAME_ART.year}</span>
+        <div class="g-body">
+          <h3 class="g-name">Indovina l'anno</h3>
+          <p class="g-desc">Cinque curiosità con la data coperta: trascina il segnalino sulla linea del tempo.</p>
+          <p class="g-status">${gameStatus(done, done && quizStats.daily.score, done ? quizStats.daily.marks : [], QUIZ_ROUNDS)}${streak}</p>
+          ${record(quizStats.best)}
+          <div class="g-row">${buttons(done, 'daily', 'free', freeLabel(true))}</div>
+          ${quizTopicSelect()}
+          ${review ? `<button type="button" class="q-link q-review-link" data-q="review">${review}</button>` : ''}
+        </div>
+      </li>
+      <li class="g-card${orderDone ? ' g-done' : ''}" data-game="order" style="--g-c:${ERA_COLORS.medioevo}">
+        <span class="g-art">${GAME_ART.order}</span>
+        <div class="g-body">
+          <h3 class="g-name">Metti in ordine</h3>
+          <p class="g-desc">Quattro curiosità alla volta da mettere in fila, dalla più antica alla più recente.</p>
+          <p class="g-status">${gameStatus(orderDone, orderDone && quizStats.orderDaily.score, orderDone ? quizStats.orderDaily.marks : [], ORDER_ROUNDS)}</p>
+          ${record(quizStats.orderBest)}
+          <div class="g-row">${buttons(orderDone, 'orderDaily', 'order')}</div>
+        </div>
+      </li>
+      <li class="g-card${whereDone ? ' g-done' : ''}" data-game="where" style="--g-c:${ERA_COLORS.moderna}">
+        <span class="g-art">${GAME_ART.where}</span>
+        <div class="g-body">
+          <h3 class="g-name">Dove è successo?</h3>
+          <p class="g-desc">Il luogo è coperto: toccalo sulla mappa. Più ti avvicini, più punti.</p>
+          <p class="g-status">${gameStatus(whereDone, whereDone && quizStats.whereDaily.score, whereDone ? quizStats.whereDaily.marks : [], WHERE_ROUNDS)}</p>
+          ${record(quizStats.whereBest)}
+          <div class="g-row">${buttons(whereDone, 'whereDaily', 'where')}</div>
+        </div>
+      </li>
+    </ul>
+  </div>`;
+  qDock.replaceChildren();
+  qStage.scrollTop = 0;
+  qStage.querySelector('.g-play').focus({ preventScroll: true });
 }
 
 function renderQuizGuess(round){
@@ -3430,11 +3714,11 @@ function updateOrderPicks(){
 qStage.addEventListener('change', (e) => {
   if (e.target.id !== 'qTopic') return;
   quizTopic = e.target.value;
-  const free = qDock.querySelector('[data-q="free"]');
-  if (free) free.textContent = freeLabel(free.classList.contains('q-main'));
+  const free = qStage.querySelector('.g-card [data-q="free"]') || qDock.querySelector('[data-q="free"]');
+  if (free) free.textContent = free.classList.contains('q-link') && free.closest('.g-row') ? freeLabel(true).replace(/^Gioca una/, 'o una') : freeLabel(free.classList.contains('q-main') || free.classList.contains('g-play'));
 });
 qStage.addEventListener('click', (e) => {
-  const invite = quiz && e.target.closest('.o-invite [data-q]');
+  const invite = quiz && e.target.closest('.o-invite [data-q], .g-card [data-q]');
   if (invite){ startQuiz(invite.dataset.q); return; }
   const card = e.target.closest('.o-card');
   if (!card || !quiz || quiz.mode !== 'order' || quiz.phase !== 'guess') return;
@@ -4130,7 +4414,7 @@ function openExplore(tab){
   exploreEl.setAttribute('aria-hidden', 'false');
   feed.inert = true;
   progressTrackEl.inert = true;
-  history.pushState({ explore: true }, '');
+  pushPanelState({ explore: true });
   setExploreTab(tab || exploreTab);
   if (exploreTab === 'tl'){
     // si parte dalla curiosità in vista nel feed, se c'è
@@ -4581,7 +4865,7 @@ function openSearch(){
   searchEl.setAttribute('aria-hidden', 'false');
   feed.inert = true;
   progressTrackEl.inert = true;
-  history.pushState({ search: true }, '');
+  pushPanelState({ search: true });
   searchInput.focus({ preventScroll: true });
 }
 function closeSearch(fromPopState){

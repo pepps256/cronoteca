@@ -189,3 +189,35 @@ test('saltando il viaggio il segnalino arriva subito all\'anno della curiosità'
   });
   expect(Math.abs(where.at - where.want)).toBeLessThan(1);
 });
+
+test('il paesaggio segue l\'argomento: mare, montagna, neve, deserto', async ({ page }) => {
+  await openApp(page);
+  const r = await page.evaluate(() => {
+    const byTitle = t => ALL_SEEDS.find(f => f.title === t);
+    const setting = t => { const f = byTitle(t); return f ? sceneSetting(f) : 'manca'; };
+    const bad = [];
+    // ogni ambientazione, in ogni epoca e a ogni ora, dà una scena valida
+    for (const s of ['mare', 'montagna', 'neve', 'deserto']){
+      for (const era of ['antichita', 'medioevo', 'rinascimento', 'moderna', 'contemporanea']){
+        for (const time of SCENE_TIMES){
+          const svg = sceneSvg({ id: `prova-${s}-${era}`, era, title: s, text: s === 'mare' ? 'le navi' : s === 'montagna' ? 'le Alpi' : s === 'neve' ? 'la neve' : 'il deserto', themes: ['vita'] }, { time });
+          const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+          if (doc.querySelector('parsererror') || /NaN|undefined/.test(svg) || !svg.includes(`data-setting="${s}"`)) bad.push(`${s} ${era} ${time}`);
+        }
+      }
+    }
+    return {
+      bad,
+      fixMissing: Object.keys(SCENE_SETTING_FIX).filter(id => !ALL_SEEDS.some(f => f.id === id)),
+      pirati: setting('Cesare e i pirati'), alpi: setting('Elefanti sulle Alpi'),
+      polo: setting('La corsa al Polo Sud'), piramidi: setting('Operai, non schiavi'),
+      internet: setting('Una rete che sostituì i cataloghi cartacei'),
+      plain: sceneSvg(ALL_SEEDS.find(f => !sceneSetting(f))).includes('data-setting')
+    };
+  });
+  expect(r.bad).toEqual([]);
+  expect(r.fixMissing).toEqual([]);
+  expect([r.pirati, r.alpi, r.polo, r.piramidi]).toEqual(['mare', 'montagna', 'neve', 'deserto']);
+  expect(r.internet).toBeNull(); // «navigare» in rete non è il mare
+  expect(r.plain).toBe(false);
+});

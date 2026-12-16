@@ -50,3 +50,25 @@ test('se facts.json non si carica e Wikipedia non risponde lo dice', async ({ pa
   await page.goto('/');
   await expect(page.locator('.card .title')).toHaveText('Archivio non disponibile');
 });
+
+test('«Leggi tutto» apre il testo tagliato sulla scheda, e «Riduci» lo richiude', async ({ page }) => {
+  await openApp(page);
+  // una curiosità lunga in cima, per essere sicuri che il testo sia tagliato
+  const slide = page.locator('#feed .slide.in-view').first();
+  await expect(slide).toBeVisible();
+  await page.evaluate(() => {
+    const s = document.querySelector('#feed .slide.in-view');
+    s.querySelector('.body-text').textContent = 'Un testo molto lungo. '.repeat(30);
+    checkClamp(s);
+  });
+  const more = slide.locator('.more-text');
+  await expect(more).toBeVisible();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  const closed = await slide.locator('.body-text').evaluate(el => el.clientHeight);
+  await more.click();
+  await expect(more).toHaveText('Riduci');
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  expect(await slide.locator('.body-text').evaluate(el => el.clientHeight)).toBeGreaterThan(closed);
+  await more.click();
+  await expect(more).toHaveText('Leggi tutto');
+});
