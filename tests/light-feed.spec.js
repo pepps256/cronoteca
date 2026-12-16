@@ -26,7 +26,8 @@ test('animazioni leggere: niente lavoro nascosto sotto il viaggio e niente sfoca
   await openApp(page);
   const running = () => page.evaluate(() => [...document.querySelectorAll('#feed .slide.in-view .scene-svg *')]
     .flatMap(e => e.getAnimations()).filter(a => a.playState === 'running').length);
-  expect(await running()).toBeGreaterThan(0);
+  // la scena della prima scheda si disegna appena entra in vista: si aspetta che ci sia
+  await expect.poll(running).toBeGreaterThan(0);
   const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
   await page.evaluate(id => openJourney(id, null), id);
   // sotto il viaggio le scene del feed sono ferme, e durante il salto anche quella del viaggio
