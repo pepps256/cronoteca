@@ -5681,7 +5681,6 @@ async function addFriendCode(code){
   loadSaved();
   loadRead();
   updateCounter();
-  const todayReady = loadToday(); // in parallelo con facts.json
 
   try {
     const seeds = await loadSeedFacts();
@@ -5716,7 +5715,9 @@ async function addFriendCode(code){
   await showSharedFact();
   openFromAddress();
   showTodaySlide(); // le curiosità dell'archivio con la data di oggi non aspettano Wikipedia
-  todayReady.then(showTodaySlide);
+  // quelle di Wikipedia (circa 400 KB) si chiedono dopo il primo disegno: chieste insieme a
+  // facts.json rubavano rete alla prima scheda, che sui telefoni lenti arrivava due secondi dopo
+  requestAnimationFrame(() => setTimeout(() => loadToday().then(showTodaySlide)));
   requestAnimationFrame(() => { firstSlideShown = true; });
   // l'account (Firebase, circa 120 KB) quando il telefono è libero dopo il primo disegno:
   // scaricarlo e avviarlo subito rubava rete e processore alla prima scheda
