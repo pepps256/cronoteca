@@ -9,7 +9,7 @@
 - `sw.js` — service worker per funzionamento offline di base
 - `fonts/` — i caratteri dell'app (Fraunces, Lora, IBM Plex Mono), inclusi nella cartella così funzionano anche offline; sono sotto licenza SIL Open Font License, il testo è nei file `OFL-*.txt`
 - `icons/` — icone dell'app: `icon.svg` è il disegno originale, i PNG si rigenerano da lì con `node scripts/make_icons.js` (dopo `npm ci`)
-- `icons/og-image.png` — l'anteprima (1200×630) che compare quando si condivide un link all'app; si rigenera con `node scripts/make_og_image.js`. In `index.html` il meta `og:image` deve contenere l'indirizzo completo dell'immagine: ora punta a GitHub Pages (`https://pepps256.github.io/mia-pwa/`); se l'app è pubblicata altrove va cambiato lì
+- `icons/og-image.png` — l'anteprima (1200×630) che compare quando si condivide un link all'app; si rigenera con `node scripts/make_og_image.js`. In `index.html` il meta `og:image` deve contenere l'indirizzo completo dell'immagine: ora punta a GitHub Pages (`https://pepps256.github.io/cronoteca/`); se l'app è pubblicata altrove va cambiato lì
 - `map/world.svg` — il planisfero della mappa (terre di Natural Earth, pubblico dominio, tramite il pacchetto `world-atlas`); si rigenera con `npm i --no-save world-atlas@2 topojson-client@3` e poi `node scripts/make_world_map.js`
 - `c/` — una pagina per ogni curiosità (`c/f-123/index.html`, con l'immagine `og.jpg`) e l'archivio `c/index.html`: HTML semplice, leggibile senza l'app, per Google e per i link condivisi. Si generano da `facts.json` (vedi «Pagine delle curiosità»); lo stile è `c/page.css`
 - `sitemap.xml` e `robots.txt` — per i motori di ricerca (vedi «Farsi trovare su Google»); la sitemap la scrive `scripts/make_pages.py`
@@ -114,7 +114,7 @@ Consigliato: **GitHub Pages** (gratis per sempre, standard, niente limiti di tem
 Da lì Wikipedia dovrebbe caricarsi normalmente (niente più blocco da `file://`).
 
 ## Pagine delle curiosità
-Ogni curiosità di `facts.json` ha una sua pagina, `https://pepps256.github.io/mia-pwa/c/f-123/`: titolo, epoca, anno, luogo, testo, temi e fonte, un'immagine con la scena della scheda, i collegamenti alla curiosità prima e dopo nel tempo e un pulsante «Apri la scheda nell'app». Servono a due cose:
+Ogni curiosità di `facts.json` ha una sua pagina, `https://pepps256.github.io/cronoteca/c/f-123/`: titolo, epoca, anno, luogo, testo, temi e fonte, un'immagine con la scena della scheda, i collegamenti alla curiosità prima e dopo nel tempo e un pulsante «Apri la scheda nell'app». Servono a due cose:
 - **Google**: ogni curiosità può comparire nei risultati da sola (chi cerca «Vespasiano tassa urina» arriva alla pagina giusta). L'archivio `c/` le elenca tutte per epoca e la sitemap le contiene tutte
 - **link condivisi**: dall'app pubblicata, «Condividi» manda il link alla pagina della curiosità, così WhatsApp, Telegram e i social mostrano l'anteprima con la sua immagine e il suo titolo. Dall'anteprima o da un altro indirizzo il link resta quello dell'app (`?scheda=f-123`); le curiosità arrivate da Wikipedia non hanno pagina
 
@@ -128,16 +128,16 @@ node scripts/make_page_images.js
 Il primo riscrive pagine, archivio e sitemap (la data in sitemap cambia solo per le pagine cambiate davvero); il secondo disegna con Playwright solo le immagini delle curiosità nuove o modificate (in `c/images.json` c'è la versione già disegnata di ognuna), oppure tutte con `--all`. Un id tolto da `facts.json` fa sparire anche la sua pagina. I nomi delle epoche e dei temi sono copiati in `scripts/make_pages.py`: se cambiano in `app.js` vanno cambiati anche lì (una prova lo controlla).
 
 ## Farsi trovare su Google
-L'app è pubblicata su `https://pepps256.github.io/mia-pwa/`. Google la mostra nei risultati solo dopo averla indicizzata, e per un sito nuovo può volerci da qualche giorno a qualche settimana. Per accelerare:
+L'app è pubblicata su `https://pepps256.github.io/cronoteca/`. Google la mostra nei risultati solo dopo averla indicizzata, e per un sito nuovo può volerci da qualche giorno a qualche settimana. Per accelerare:
 
-1. Apri la [Google Search Console](https://search.google.com/search-console), «Aggiungi proprietà», scegli **Prefisso URL** e scrivi `https://pepps256.github.io/mia-pwa/`.
+1. Apri la [Google Search Console](https://search.google.com/search-console), «Aggiungi proprietà», scegli **Prefisso URL** e scrivi `https://pepps256.github.io/cronoteca/`.
 2. Verifica che il sito è tuo con il metodo **Tag HTML**: Google dà una riga `<meta name="google-site-verification" content="…">` da mettere nella `<head>` di `index.html`, accanto agli altri meta. Dopo la pubblicazione su main, torna nella Console e premi «Verifica». Il tag è già in `index.html`: va lasciato anche dopo la verifica, perché Google lo ricontrolla. (Il metodo «File HTML» funziona allo stesso modo: il file va nella cartella dell'app.)
 3. Nella Console, alla voce **Sitemap**, invia `sitemap.xml`. Poi, in «Controllo URL», incolla l'indirizzo dell'app e chiedi l'indicizzazione.
 
 Cosa c'è già nell'app:
 - `<link rel="canonical">` e `og:url` in `index.html` indicano l'indirizzo ufficiale: i link con `?id=`, `?gioco`, `?cerca` ecc. contano come la stessa pagina, invece di sembrare copie
 - `sitemap.xml` elenca l'app, l'archivio e le pagine delle curiosità; la scrive `scripts/make_pages.py`
-- `robots.txt` permette tutto e indica la sitemap. Attenzione: i motori leggono `robots.txt` solo alla radice del dominio, quindi su `pepps256.github.io/mia-pwa/` questo file viene ignorato (senza un `robots.txt` alla radice è comunque tutto permesso). Diventa utile se l'app avrà un dominio suo
+- `robots.txt` permette tutto e indica la sitemap. Attenzione: i motori leggono `robots.txt` solo alla radice del dominio, quindi su `pepps256.github.io/cronoteca/` questo file viene ignorato (senza un `robots.txt` alla radice è comunque tutto permesso). Diventa utile se l'app avrà un dominio suo
 - con un dominio proprio (per esempio `cronoteca.it`) va aggiornato l'indirizzo in `index.html` (canonical, `og:url`, `og:image`) e in `robots.txt`, poi vanno rigenerate le pagine (prendono l'indirizzo dal canonical): una prova controlla che coincidano
 
 ## Passo 2 — Installabile oggi stesso, senza store
