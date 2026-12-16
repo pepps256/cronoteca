@@ -91,7 +91,6 @@ test('un percorso porta di tappa in tappa e, completato, va nel passaporto', asy
   await card.locator('.path-go').click();
   const ids = await page.evaluate(() => findPath('tavola').ids);
   expect(await page.evaluate(() => journey.fact.id)).toBe(ids[0]);
-  await page.click('#jNext'); // salta il viaggio negli anni
   await expect(page.locator('#jStage .j-kicker')).toHaveText('Percorso «Storia a tavola» · tappa 1 di 8');
   // all'ultima tappa la prossima fermata del percorso è in evidenza, e non si ripete sotto
   await page.evaluate(() => goToStep(journey.steps.length - 1));

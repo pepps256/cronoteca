@@ -129,7 +129,7 @@ button{ font:inherit; color:inherit; }
 .slide:not(.in-view) .scene-svg *, .fav-thumb .scene-svg *{ animation-play-state:paused !important; }
 /* sotto il viaggio e il gioco il feed non si vede: le sue scene restano ferme */
 body:has(#journey:not([hidden])) #feed .scene-svg *, body:has(#quiz:not([hidden])) #feed .scene-svg *,
-body:has(#journey:not([hidden])) #quiz .scene-svg *, .journey.warping .j-scene .scene-svg *{ animation-play-state:paused !important; }
+body:has(#journey:not([hidden])) #quiz .scene-svg *{ animation-play-state:paused !important; }
 body:has(#journey:not([hidden])) .travel::after, body:has(#quiz:not([hidden])) .travel::after{ animation:none; }
 /* le scene sono solo da guardare: niente controllo del tocco su ogni disegno */
 .scene-svg{ pointer-events:none; }
@@ -381,14 +381,6 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 
 .src-row{ display:flex; align-items:center; gap:10px; min-width:0; margin-top:8px; }
 .src-row .wiki-source{ margin-top:0; min-width:0; }
-.listen-chip{
-  margin-left:auto; flex:none; display:inline-flex; align-items:center; gap:6px; cursor:pointer;
-  min-height:32px; padding:0 12px 0 10px; border-radius:16px;
-  font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:0.03em;
-  color:var(--text); background:var(--glass-solid); border:1px solid var(--faint);
-}
-.listen-chip svg{ width:15px; height:15px; flex:none; }
-.listen.active{ color:#14111A; background:var(--gold-2); border-color:var(--gold-2); }
 .foot-row{ display:flex; align-items:center; gap:10px; margin-top:16px; }
 .year{ display:none; }
 .travel{
@@ -624,8 +616,6 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .set-field select{ font:inherit; font-size:15px; padding:9px 10px; border-radius:12px; color:var(--text);
   background:var(--glass-solid); border:1px solid var(--faint); max-width:100%; }
 .set-field input[type="range"]{ width:100%; accent-color:var(--gold-2); }
-.favs-head .listen-all{ margin-left:auto; margin-right:8px; flex:none; }
-.listen-all.active{ color:#14111A; background:var(--gold-2); border-color:var(--gold-2); }
 .theme-pick input{ position:absolute; opacity:0; inset:0; margin:0; cursor:pointer; }
 .theme-pick span{
   display:inline-flex; align-items:center; min-height:34px; padding:0 12px; border-radius:17px;
@@ -763,35 +753,12 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   transition:transform 1.6s cubic-bezier(.2,.7,.2,1), opacity 0.8s ease;
 }
 .j-scene .scene-svg g{ transition:transform 1.6s cubic-bezier(.2,.7,.2,1); }
-/* niente sfocatura durante il salto: su un telefono costa troppo a ogni fotogramma */
-.journey.warping .j-scene .scene-svg{ opacity:0.22; transform:scale(1.35); }
 .j-shade{
   position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(to bottom, rgb(var(--bg-rgb) / 0.7) 0%, rgb(var(--bg-rgb) / 0.1) 22%, rgb(var(--bg-rgb) / 0.15) 40%, rgb(var(--bg-rgb) / 0.88) 70%, rgb(var(--bg-rgb) / 0.97) 100%);
   transition:background 0.6s;
 }
 .journey.dim .j-shade{ background:linear-gradient(to bottom, rgb(var(--bg-rgb) / 0.75), rgb(var(--bg-rgb) / 0.55) 30%, rgb(var(--bg-rgb) / 0.92) 60%, rgb(var(--bg-rgb) / 0.98)); }
-
-.j-warp{
-  position:absolute; inset:0; pointer-events:none; opacity:0; transition:opacity 0.6s; overflow:hidden;
-  background:radial-gradient(ellipse 80% 60% at 50% 42%, color-mix(in srgb, var(--era-c) 55%, transparent), color-mix(in srgb, var(--era-c) 18%, transparent) 55%, transparent 85%);
-}
-.journey.warping .j-warp{ opacity:1; }
-/* anelli disegnati una volta sola e poi solo ingranditi: nessuna maschera da ricalcolare */
-.j-rings{
-  position:absolute; left:50%; top:42%; width:70vmax; height:70vmax; margin:-35vmax 0 0 -35vmax;
-  animation:rings 1.2s linear infinite; will-change:transform;
-}
-.j-rings svg{ display:block; width:100%; height:100%; }
-.journey:not(.warping) .j-rings, .journey:not(.warping) .j-streaks i{ animation-play-state:paused; }
-@keyframes rings{ from{ transform:scale(1.3); } to{ transform:scale(2.1); } }
-.j-streaks{ position:absolute; inset:0; }
-.j-streaks i{
-  position:absolute; left:50%; top:42%; width:2px; height:80px; margin-left:-1px;
-  background:linear-gradient(to bottom, transparent, rgba(247,216,147,0.8));
-  transform-origin:50% 0; animation:streak 0.9s linear infinite;
-}
-@keyframes streak{ from{ transform:rotate(var(--a)) translateY(20px) scaleY(0.2); opacity:0; } 30%{ opacity:1; } to{ transform:rotate(var(--a)) translateY(60vmax) scaleY(1.4); opacity:0; } }
 
 .j-top{
   position:absolute; left:0; right:0; top:0; z-index:3;
@@ -853,30 +820,12 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .j-story .s:first-child::first-letter{ font-family:'Fraunces', serif; font-weight:700; font-size:2.1em; float:left; line-height:0.95; margin:4px 8px 0 0; color:var(--accent); }
 .j-story.cont .s:first-child::first-letter{ all:unset; }
 
-/* conto alla rovescia degli anni */
-.j-warp-step{ text-align:center; align-self:center; margin:auto 0; }
 @media (max-height: 700px){
   .j-hop-thumb{ width:44px; height:54px; }
   .j-hop{ padding:6px 10px 6px 6px; }
   .j-hop-title{ font-size:15px; }
   .j-sub{ display:none; }
 }
-.j-warp-step .j-kicker{ color:var(--text); opacity:0.8; }
-.j-counter{
-  display:block; font-family:'Fraunces', serif; font-weight:800;
-  font-size:clamp(70px, 24vw, 140px); line-height:1; letter-spacing:-0.03em;
-  font-variant-numeric:tabular-nums;
-  color:#FFF3D6; text-shadow:0 0 18px rgba(247,216,147,0.45);
-  position:relative; isolation:isolate;
-}
-/* l'alone grande sta fermo dietro al numero: le cifre cambiano a ogni fotogramma, l'alone no */
-.j-counter::before{
-  content:''; position:absolute; z-index:-1; left:50%; top:50%; width:150%; height:170%; transform:translate(-50%, -50%);
-  background:radial-gradient(closest-side, rgba(233,185,91,0.32), rgba(233,185,91,0.12) 55%, transparent);
-  pointer-events:none;
-}
-.j-counter small{ font-size:0.32em; letter-spacing:0; margin-left:6px; }
-.j-dest{ margin:10px 0 0; font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:0.08em; color:var(--muted); }
 .j-skip{ margin-top:18px; }
 
 /* tappe collegate */
@@ -1320,7 +1269,6 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 
 /* Tema chiaro: scritte nei colori delle epoche, scurite per leggerle sulla carta */
 :root[data-theme="light"] .j-year{ background:linear-gradient(180deg, #4A300C, color-mix(in srgb, var(--era-c) 70%, #2A1A10) 120%); -webkit-background-clip:text; background-clip:text; }
-:root[data-theme="light"] .j-counter{ color:#3A2A14; text-shadow:0 0 18px rgb(var(--shade) / 0.8); }
 :root[data-theme="light"] .fav-era{ color:color-mix(in srgb, var(--era, var(--gold)) 58%, #1E1408); }
 :root[data-theme="light"] .tl-y,
 :root[data-theme="light"] .tl-check,

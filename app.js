@@ -365,18 +365,6 @@ function heartIcon(filled){
     ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2 5 5.6 5 8 5 10 6.4 12 9c2-2.6 4-4 6.4-4C22 5 23.6 8.5 22 11.7 19.5 16.4 12 21 12 21z"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.5 2 5 5.6 5 8 5 10 6.4 12 9c2-2.6 4-4 6.4-4C22 5 23.6 8.5 22 11.7 19.5 16.4 12 21 12 21z"/></svg>';
 }
-const listenIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>';
-const stopIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>';
-// il pulsante «ascolta»: chip piccolo sulla scheda, tondo nel viaggio e nella raccolta
-function listenButton(id, round){
-  if (!TTS) return '';
-  if (id && id === speakingId) return round
-    ? `<button type="button" class="actionbtn listen active" data-id="${id}" aria-pressed="true" aria-label="Ferma la lettura">${stopIcon}<span>ferma</span></button>`
-    : `<button type="button" class="listen listen-chip active" data-id="${id}" aria-pressed="true">${stopIcon}<span>Ferma</span></button>`;
-  return round
-    ? `<button type="button" class="actionbtn listen" data-id="${id}" aria-pressed="false" aria-label="Ascolta">${listenIcon}<span>ascolta</span></button>`
-    : `<button type="button" class="listen listen-chip" data-id="${id}" aria-pressed="false">${listenIcon}<span>Ascolta</span></button>`;
-}
 const pinIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>';
 // il luogo sulla scheda: porta alla mappa di Esplora
 function placeChip(fact){
@@ -678,7 +666,6 @@ function buildSlide(fact, i){
       <button type="button" class="more-text" aria-expanded="false" hidden>Leggi tutto</button>
       <div class="src-row">
         ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
-        ${listenButton(fact.id, false)}
       </div>
       <div class="foot-row">
         <span class="year"></span>
@@ -1758,120 +1745,6 @@ const jPrev = document.getElementById('jPrev');
 const jNext = document.getElementById('jNext');
 const jClose = document.getElementById('jClose');
 let journey = null;
-// ---------- lettura ad alta voce ----------
-// La voce italiana del telefono (Web Speech API): funziona anche senza rete e senza servizi
-// esterni. Se il browser non la offre, il pulsante non compare.
-const TTS = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
-let speakingId = null;
-// voce e velocità si scelgono nelle Impostazioni (cronoteca-voice): { voice: nome, rate: 0.7–1.5 }
-const VOICE_KEY = 'cronoteca-voice';
-function voicePrefs(){
-  try {
-    const v = JSON.parse(localStorage.getItem(VOICE_KEY) || '{}');
-    const rate = Number(v.rate);
-    return { voice: typeof v.voice === 'string' ? v.voice : '', rate: rate >= 0.7 && rate <= 1.5 ? rate : 1 };
-  } catch (e) { return { voice: '', rate: 1 }; }
-}
-function setVoicePrefs(prefs){
-  try { localStorage.setItem(VOICE_KEY, JSON.stringify(prefs)); } catch (e) {}
-}
-function italianVoices(){
-  const re = EN ? /^en(-|_|$)/i : /^it(-|_|$)/i;
-  return (window.speechSynthesis.getVoices() || []).filter(v => re.test(v.lang));
-}
-function italianVoice(){
-  const voices = italianVoices();
-  const chosen = voicePrefs().voice;
-  return (chosen && voices.find(v => v.name === chosen)) || voices.find(v => v.localService) || voices[0] || null;
-}
-function updateListenButtons(root = document){
-  root.querySelectorAll('.listen[data-id]').forEach(btn => {
-    const on = btn.dataset.id === speakingId;
-    btn.setAttribute('aria-pressed', String(on));
-    btn.classList.toggle('active', on);
-    const label = on ? 'Ferma la lettura' : 'Ascolta';
-    if (btn.classList.contains('actionbtn')) btn.setAttribute('aria-label', label);
-    const svg = btn.querySelector('svg');
-    if (svg) svg.outerHTML = on ? stopIcon : listenIcon;
-    const span = btn.querySelector('span');
-    if (span) span.textContent = on ? (btn.classList.contains('actionbtn') ? 'ferma' : 'Ferma') : (btn.classList.contains('actionbtn') ? 'ascolta' : 'Ascolta');
-  });
-}
-// «Ascolta tutte» nella raccolta: le curiosità da leggere dopo quella in corso, una dopo l'altra
-let speakQueue = [];
-function stopSpeaking(){
-  if (!TTS) return;
-  speakingId = null;
-  speakQueue = [];
-  window.speechSynthesis.cancel();
-  updateListenButtons();
-  updateListenAll();
-}
-function utterance(text){
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = EN ? 'en-GB' : 'it-IT';
-  const voice = italianVoice();
-  if (voice) u.voice = voice;
-  u.rate = 0.98 * voicePrefs().rate;
-  return u;
-}
-function speakFact(id, keepQueue){
-  if (!TTS) return;
-  if (speakingId === id && !keepQueue){ stopSpeaking(); return; }
-  const fact = findFact(id);
-  if (!fact) return;
-  if (!keepQueue){ speakQueue = []; listenAllOn = false; }
-  else {
-    // nella raccolta la curiosità letta resta in vista
-    const li = favsList.querySelector(`.fav[data-id="${CSS.escape(id)}"]`);
-    if (li && favsOpen) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }
-  window.speechSynthesis.cancel();
-  const u = utterance(`${fact.title}. ${fact.text}`);
-  let finished = false;
-  const done = (e) => {
-    if (finished || speakingId !== id) return;
-    finished = true;
-    // la prossima della coda, se la lettura è finita da sola (non fermata né interrotta)
-    const next = e && e.type === 'end' ? speakQueue.shift() : null;
-    speakingId = null;
-    if (next){ speakFact(next, true); return; }
-    speakQueue = [];
-    updateListenButtons();
-    updateListenAll();
-  };
-  u.onend = done;
-  u.onerror = done;
-  speakingId = id;
-  updateListenButtons();
-  updateListenAll();
-  window.speechSynthesis.speak(u);
-}
-function speakAll(ids){
-  if (!TTS || !ids.length) return;
-  speakQueue = ids.slice(1);
-  speakFact(ids[0], true);
-}
-// il pulsante della raccolta: acceso finché la lettura in corso viene dalla coda o è una della raccolta
-const listenAllBtn = document.getElementById('listenAll');
-let listenAllOn = false;
-function updateListenAll(){
-  if (!listenAllBtn) return;
-  if (!speakingId) listenAllOn = false;
-  listenAllBtn.classList.toggle('active', listenAllOn);
-  listenAllBtn.setAttribute('aria-pressed', String(listenAllOn));
-  listenAllBtn.querySelector('span').textContent = listenAllOn ? 'Ferma' : 'Ascolta tutte';
-}
-if (TTS){
-  // le voci arrivano dopo il caricamento su alcuni browser: chiederle subito le prepara
-  window.speechSynthesis.getVoices();
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stopSpeaking(); });
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('.listen[data-id]');
-    if (btn){ e.stopPropagation(); speakFact(btn.dataset.id); }
-  }, true);
-}
-
 // ---------- tema chiaro / scuro ----------
 const THEME_KEY = 'cronoteca-theme';
 const LIGHT_QUERY = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
@@ -1955,47 +1828,6 @@ document.querySelector('.lang-pick').addEventListener('change', (e) => {
   url.searchParams.delete('lang');
   location.replace(url.toString());
 });
-
-const voiceSec = document.getElementById('voiceSec');
-const voicePick = document.getElementById('voicePick');
-const ratePick = document.getElementById('ratePick');
-const rateOut = document.getElementById('rateOut');
-function rateLabel(rate){
-  return rate < 0.95 ? 'più lenta' : rate > 1.05 ? 'più veloce' : 'normale';
-}
-function fillVoiceSettings(){
-  if (!TTS) return;
-  voiceSec.hidden = false;
-  const prefs = voicePrefs();
-  const voices = italianVoices();
-  const current = italianVoice();
-  voicePick.innerHTML = '';
-  voices.forEach(v => {
-    const o = document.createElement('option');
-    o.value = v.name;
-    o.textContent = v.name.replace(/^(Microsoft|Google)\s+/, '').replace(/\s*\(.*\)$/, '').replace(/\s+-\s+(Italian|English).*$/i, '') + (v.localService ? '' : ' (in rete)');
-    voicePick.appendChild(o);
-  });
-  if (current) voicePick.value = current.name;
-  // con una voce sola (o nessuna) non c'è niente da scegliere
-  document.getElementById('voiceField').hidden = voices.length < 2;
-  ratePick.value = String(prefs.rate);
-  rateOut.textContent = rateLabel(prefs.rate);
-}
-if (TTS){
-  fillVoiceSettings();
-  if ('onvoiceschanged' in window.speechSynthesis) window.speechSynthesis.addEventListener('voiceschanged', fillVoiceSettings);
-  voicePick.addEventListener('change', () => setVoicePrefs({ ...voicePrefs(), voice: voicePick.value }));
-  ratePick.addEventListener('input', () => {
-    const rate = Number(ratePick.value);
-    rateOut.textContent = rateLabel(rate);
-    setVoicePrefs({ ...voicePrefs(), rate });
-  });
-  document.getElementById('voiceTry').addEventListener('click', () => {
-    stopSpeaking();
-    window.speechSynthesis.speak(utterance(tr('Benvenuto nel 1773: il tè finisce in mare, nel porto di Boston.')));
-  });
-}
 
 // ---------- promemoria quotidiano ----------
 // Niente server, quindi niente notifiche push: dove c'è (app installata, Chrome su Android) si
@@ -2089,10 +1921,6 @@ const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-
     `<i style="width:${(timelinePos(b) - timelinePos(a)).toFixed(2)}%;background:${ERA_COLORS[era]}"></i>`).join('');
   const ticks = TL_TICKS.map(([y, label]) => `<span class="j-tl-tick" style="left:${timelinePos(y).toFixed(2)}%">${label}</span>`).join('');
   jTimeline.innerHTML = `<div class="j-tl-bar">${bar}</div>${ticks}<div class="j-tl-marker" id="jMarker"><b></b></div>`;
-  const streaks = document.getElementById('jStreaks');
-  let html = '';
-  for (let i = 0; i < 28; i++) html += `<i style="--a:${(i * 360 / 28).toFixed(0)}deg;animation-delay:-${(i * 0.37 % 0.9).toFixed(2)}s"></i>`;
-  streaks.innerHTML = html;
 })();
 const jMarker = document.getElementById('jMarker');
 
@@ -2179,7 +2007,7 @@ function nextStops(fact){
 }
 
 function buildSteps(fact){
-  const steps = [{ type: 'warp' }, { type: 'arrive' }];
+  const steps = [{ type: 'arrive' }];
   const chunks = storyChunks(fact.text);
   chunks.forEach((c, i) => steps.push({ type: 'story', sentences: c, part: i, parts: chunks.length }));
   const near = nearbyFacts(fact);
@@ -2227,24 +2055,17 @@ function renderStep(dir = 1){
   jProgress.innerHTML = steps.map((_, i) => `<i class="${i <= index ? 'done' : ''}"></i>`).join('');
   jWhere.innerHTML = `<span class="era-dot"></span><span></span>`;
   jWhere.lastElementChild.textContent = `${ERA_LABELS[fact.era] || ''} · ${fact.year}`;
-  journeyEl.classList.toggle('dim', step.type !== 'warp' && step.type !== 'arrive');
-  jPrev.disabled = index <= 1;
+  journeyEl.classList.toggle('dim', step.type !== 'arrive');
+  jPrev.disabled = index <= 0;
   const last = index === steps.length - 1;
-  jNext.innerHTML = step.type === 'warp' ? 'Salta' + nextIcon
-    : last ? travelIcon + 'Torna al presente' : 'Avanti' + nextIcon;
-  jNext.setAttribute('aria-label', step.type === 'warp' ? 'Salta il viaggio' : last ? 'Torna al presente' : 'Avanti: tappa successiva');
-  setCamera(index);
+  jNext.innerHTML = last ? travelIcon + 'Torna al presente' : 'Avanti' + nextIcon;
+  jNext.setAttribute('aria-label', last ? 'Torna al presente' : 'Avanti: tappa successiva');
+  setCamera(index + 1);
 
   const el = document.createElement('div');
   el.className = 'j-step' + (dir < 0 ? ' back' : '');
   const fromYear = factYear(fact);
-  if (step.type === 'warp'){
-    el.classList.add('j-warp-step');
-    el.innerHTML = `<p class="j-kicker">Viaggio nel tempo in corso</p>
-      <span class="j-counter" id="jCounter">${yearHtml(journey.fromYear)}</span>
-      <p class="j-dest"></p>`;
-    el.querySelector('.j-dest').textContent = `Destinazione: ${ERA_LABELS[fact.era] || ''}, ${fact.year}`;
-  } else if (step.type === 'arrive'){
+  if (step.type === 'arrive'){
     const long = String(fact.year).length > 6;
     el.innerHTML = `<p class="j-kicker">${/^[\dIVXLC]/.test(String(fact.year)) ? 'Benvenuto nel' : 'Sei arrivato'}</p>
       <p class="j-year${long ? ' long' : ''}"></p>
@@ -2301,7 +2122,6 @@ function renderStep(dir = 1){
       <div class="j-actions">
         <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
         <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
-        ${listenButton(fact.id, true)}
         ${fact.wiki ? wikiLinkHtml(fact) : ''}
       </div>
       ${journey.trail.length > 1 ? '<p class="j-trail"></p>' : ''}`;
@@ -2317,51 +2137,17 @@ function renderStep(dir = 1){
   jStage.replaceChildren(el);
 }
 
-let markerAnim = null; // tenuta qui: chiederla al browser (getAnimations) ricalcolerebbe gli stili
-function runWarp(fromYear, toYear){
-  cancelAnimationFrame(journey.raf);
-  clearTimeout(journey.warpTimer);
-  journeyEl.classList.add('warping');
-  const distance = Math.abs(toYear - fromYear);
-  const duration = REDUCED_MOTION ? 300 : Math.min(2600, 1300 + Math.log10(distance + 1) * 380);
-  // animazione esplicita da… a…: non serve forzare un ricalcolo della pagina per farla partire
-  const fromPos = timelinePos(fromYear).toFixed(2) + '%';
-  const toPos = timelinePos(toYear).toFixed(2) + '%';
-  if (markerAnim) markerAnim.cancel();
-  jMarker.style.setProperty('--pos', toPos);
-  markerAnim = jMarker.animate([{ left: fromPos }, { left: toPos }], { duration, easing: 'cubic-bezier(.65,0,.35,1)' });
-  jMarker.firstElementChild.textContent = formatYearNum(toYear);
-  const start = performance.now();
-  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const frame = (now) => {
-    const t = Math.min(1, (now - start) / duration);
-    let y = Math.round(fromYear + (toYear - fromYear) * ease(t));
-    if (y === 0) y = toYear < 0 ? -1 : 1;
-    const counter = document.getElementById('jCounter');
-    const shown = t >= 1 ? toYear : y;
-    if (counter && counter.dataset.y !== String(shown)){ counter.dataset.y = shown; counter.innerHTML = yearHtml(shown); }
-    if (t < 1){ journey.raf = requestAnimationFrame(frame); return; }
-    journeyEl.classList.remove('warping');
-    journey.warpTimer = setTimeout(() => { if (journey && journey.index === 0) goToStep(1); }, REDUCED_MOTION ? 200 : 650);
-  };
-  journey.raf = requestAnimationFrame(frame);
-}
-
-function stopWarp(){
-  if (!journey) return;
-  cancelAnimationFrame(journey.raf);
-  clearTimeout(journey.warpTimer);
-  journeyEl.classList.remove('warping');
-  // la corsa del segnalino già partita non si accorcia cambiando la durata: la si porta subito alla fine
-  if (markerAnim){ markerAnim.finish(); markerAnim = null; }
+// il segnalino sulla linea del tempo va subito all'anno della curiosità
+function placeMarker(year){
+  jMarker.style.setProperty('--pos', timelinePos(year).toFixed(2) + '%');
+  jMarker.firstElementChild.textContent = formatYearNum(year);
 }
 
 function goToStep(i){
   if (!journey) return;
   const n = journey.steps.length;
   if (i >= n){ closeJourney(false); return; }
-  if (i < 1 || i === journey.index) return;
-  if (journey.index === 0) stopWarp();
+  if (i < 0 || i === journey.index) return;
   const dir = i > journey.index ? 1 : -1;
   journey.index = i;
   renderStep(dir);
@@ -2403,7 +2189,7 @@ function openJourney(id, opener, opts){
   history.pushState({ journey: true }, '');
   rememberOpened(fact.id);
   renderStep();
-  runWarp(NOW_YEAR, factYear(fact));
+  placeMarker(factYear(fact));
   const current = journey;
   // il fuoco nel fotogramma successivo (spostarlo subito obbligherebbe a ricalcolare la pagina
   // una volta in più), il resto (letture, passaporto, avvisi) dopo il primo fotogramma
@@ -2438,7 +2224,6 @@ function travelTo(id){
   const fact = findFact(id);
   if (!journey || !fact) return;
   flushJourneyOpen(journey);
-  stopWarp();
   const from = factYear(journey.fact);
   // si resta nel percorso solo andando alla sua tappa successiva
   if (journey.path){
@@ -2456,18 +2241,17 @@ function travelTo(id){
   markRead(fact.id);
   recordTrip(fact, from, journey.trail.length - 1);
   renderStep();
-  runWarp(from, factYear(fact));
+  placeMarker(factYear(fact));
   jNext.focus({ preventScroll: true });
 }
 
 function closeJourney(fromPopState){
   if (!journey) return false;
   flushJourneyOpen(journey);
-  stopWarp();
   const opener = journey.opener;
   journey = null;
   journeyEl.hidden = true;
-  journeyEl.classList.remove('warping', 'dim', 'opening');
+  journeyEl.classList.remove('dim', 'opening');
   jStage.replaceChildren();
   journeyInert.forEach(([el, was]) => { el.inert = was; });
   journeyInert.length = 0;
@@ -2480,7 +2264,6 @@ function closeJourney(fromPopState){
 
 jNext.addEventListener('click', () => {
   if (!journey) return;
-  if (journey.index === 0){ goToStep(1); return; }
   goToStep(journey.index + 1);
 });
 jPrev.addEventListener('click', () => { if (journey) goToStep(journey.index - 1); });
@@ -2509,7 +2292,7 @@ journeyEl.addEventListener('pointerup', (e) => {
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){
     if (dx < 0) jNext.click(); else jPrev.click();
   } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && quick){
-    if (e.clientX < window.innerWidth * 0.3 && journey.index > 1) jPrev.click();
+    if (e.clientX < window.innerWidth * 0.3 && journey.index > 0) jPrev.click();
     else if (journey.index < journey.steps.length - 1) jNext.click();
   }
 });
@@ -2556,7 +2339,6 @@ function buildFavItem(fact, isSaved = true){
       <button type="button" class="travel" data-id="">${travelIcon}<span>Viaggia</span></button>
       <button type="button" class="actionbtn save" data-id=""></button>
       <button type="button" class="actionbtn share" data-id="" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
-      ${listenButton('', true)}
     </div>`;
   li.querySelector('.fav-era').textContent = (ERA_LABELS[fact.era] || fact.era) +
     (fact.source === 'wikipedia' ? ' · Wikipedia' : '');
@@ -2564,7 +2346,6 @@ function buildFavItem(fact, isSaved = true){
   li.querySelector('.fav-title').textContent = fact.title;
   li.querySelector('.fav-text').innerHTML = glossHtml(fact.text);
   li.querySelectorAll('[data-id]').forEach(el => { el.dataset.id = fact.id; });
-  if (TTS && speakingId === fact.id) updateListenButtons(li); // la lettura in corso si vede anche qui
   setSaveButtonState(li.querySelector('.save'), isSaved);
   return li;
 }
@@ -2580,18 +2361,8 @@ function renderFavs(){
   facts.forEach(f => favsList.appendChild(buildFavItem(f)));
   favsEmpty.hidden = facts.length > 0;
   favsList.hidden = facts.length === 0;
-  listenAllBtn.hidden = !TTS || facts.length < 2;
   updateFavsSub();
 }
-// «Ascolta tutte»: legge la raccolta dall'alto in basso, una curiosità dopo l'altra, come un podcast
-listenAllBtn.addEventListener('click', () => {
-  if (listenAllOn){ stopSpeaking(); return; }
-  const ids = Array.from(favsList.querySelectorAll('.fav[data-id]')).map(li => li.dataset.id).filter(id => saved.has(id));
-  if (!ids.length) return;
-  listenAllOn = true;
-  speakAll(ids);
-}, true);
-
 function openFavs(){
   if (favsOpen) return;
   favsOpen = true;
