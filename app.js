@@ -353,7 +353,8 @@ function updateCounter(){
   const label = saved.size === 1 ? '1 salvata' : `${saved.size} salvate`;
   counterText.querySelector('.cnt-n').textContent = saved.size;
   counterText.querySelector('.cnt-w').textContent = saved.size === 1 ? ' salvata' : ' salvate';
-  document.getElementById('openFavs').setAttribute('aria-label', `Apri la raccolta: ${label}`);
+  counterText.classList.toggle('empty', saved.size === 0);
+  document.getElementById('openFavs').setAttribute('aria-label', `Raccolta: ${label}`);
 }
 
 // ---------- anni come numeri ----------
@@ -2478,7 +2479,7 @@ function openFavs(){
   feed.inert = true;
   progressTrackEl.inert = true;
   // il tasto "indietro" di Android/del browser chiude il pannello invece di uscire dall'app
-  history.pushState({ favs: true }, '');
+  pushPanelState({ favs: true });
   closeFavsBtn.focus({ preventScroll: true });
 }
 
@@ -2510,7 +2511,7 @@ function openSettings(){
   settingsEl.setAttribute('aria-hidden', 'false');
   feed.inert = true;
   progressTrackEl.inert = true;
-  history.pushState({ settings: true }, '');
+  pushPanelState({ settings: true });
   closeSettingsBtn.focus({ preventScroll: true });
 }
 function closeSettings(fromPopState){
@@ -2525,6 +2526,47 @@ function closeSettings(fromPopState){
 }
 openSettingsBtn.addEventListener('click', openSettings);
 closeSettingsBtn.addEventListener('click', () => closeSettings(false));
+// ---------- barra in basso ----------
+// Scopri (il feed), Esplora, Giochi, Passaporto, Raccolta. Resta visibile sopra i pannelli:
+// toccandone un'altra voce si passa direttamente da un pannello all'altro, senza
+// accumulare passi nella cronologia (il tasto indietro chiude e torna al feed).
+const tabbar = document.getElementById('tabbar');
+let panelSwitch = false;
+function pushPanelState(state){
+  if (panelSwitch) history.replaceState(state, '');
+  else history.pushState(state, '');
+}
+function openPanels(){
+  return [
+    ['openFavs', favsOpen, closeFavs], ['openPassport', passportOpen, closePassport],
+    ['openExplore', exploreOpen, closeExplore], ['openSettings', settingsOpen, closeSettings], ['openSearch', searchOpen, closeSearch],
+  ].filter(p => p[1]);
+}
+tabbar.addEventListener('click', (e) => {
+  const btn = e.target.closest('.tab-btn');
+  if (!btn || btn.id === 'openQuiz') return; // il gioco si apre sopra il pannello, e chiudendolo ci si torna
+  const open = openPanels();
+  if (btn.id === 'navHome'){
+    if (open.length) open.forEach(p => p[2](false));
+    else feed.scrollTo({ top: 0, behavior: REDUCED_MOTION ? 'auto' : 'smooth' });
+    return;
+  }
+  if (open.some(p => p[0] === btn.id)){ e.stopImmediatePropagation(); return; } // già aperto
+  if (!open.length) return;
+  open.forEach(p => p[2](true));
+  panelSwitch = true;
+  setTimeout(() => { panelSwitch = false; });
+}, true);
+// la voce accesa segue il pannello aperto
+function updateTabbar(){
+  const current = (openPanels()[0] || ['navHome'])[0];
+  tabbar.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.id === current) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+}
+new MutationObserver(updateTabbar).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['aria-hidden'] });
+
 // Ogni pannello aggiunge un passo alla cronologia, così il tasto indietro lo chiude.
 // Quando lo si chiude in altro modo quel passo si toglie con history.back(): il popstate
 // che ne segue va ignorato, altrimenti chiuderebbe anche il pannello sottostante.
@@ -2844,11 +2886,11 @@ function renderPassport(){
     </ul>
     ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${travelIcon}<span>${escapeHtml(sug.label)}</span></button>` : ''}
     <section class="pp-quiz">
-      <h3 class="pp-h">Indovina l'anno</h3>
+      <h3 class="pp-h">Giochi</h3>
       <p>${quizStats.games
         ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}${quizStats.whereBest ? ` · Dove è successo?: record ${quizStats.whereBest.toLocaleString('it-IT')}` : ''}`
-        : 'Sai quando è successo? Cinque curiosità, una per epoca: trascina il segnalino sulla linea del tempo.'}</p>
-      <button type="button" class="tool-btn pp-play">${quizStats.daily && quizStats.daily.date === dateKey(new Date()) ? 'Gioca una partita libera' : 'Gioca la sfida di oggi'}</button>
+        : 'Indovina l\'anno, Metti in ordine e Dove è successo?: tre giochi, ognuno con una sfida nuova ogni giorno.'}</p>
+      <button type="button" class="tool-btn pp-play">Apri i giochi</button>
     </section>
     <h3 class="pp-h">Epoche<small>${eraKeys.filter(k => p.eras[k]).length}/${eraKeys.length}</small></h3>
     <ul class="pp-stamps">${eraKeys.map((k, i) => stampHtml(k, ERA_LABELS[k], p.eras[k] || 0, ERA_COLORS[k])).join('')}</ul>
@@ -2877,7 +2919,7 @@ function openPassport(){
   passportEl.setAttribute('aria-hidden', 'false');
   feed.inert = true;
   progressTrackEl.inert = true;
-  history.pushState({ passport: true }, '');
+  pushPanelState({ passport: true });
   closePassportBtn.focus({ preventScroll: true });
 }
 function closePassport(fromPopState){
@@ -4216,7 +4258,7 @@ function openExplore(tab){
   exploreEl.setAttribute('aria-hidden', 'false');
   feed.inert = true;
   progressTrackEl.inert = true;
-  history.pushState({ explore: true }, '');
+  pushPanelState({ explore: true });
   setExploreTab(tab || exploreTab);
   if (exploreTab === 'tl'){
     // si parte dalla curiosità in vista nel feed, se c'è
@@ -4667,7 +4709,7 @@ function openSearch(){
   searchEl.setAttribute('aria-hidden', 'false');
   feed.inert = true;
   progressTrackEl.inert = true;
-  history.pushState({ search: true }, '');
+  pushPanelState({ search: true });
   searchInput.focus({ preventScroll: true });
 }
 function closeSearch(fromPopState){

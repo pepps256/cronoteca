@@ -44,6 +44,7 @@
   --moderna:#7FA3D9;
   --contemporanea:#E2716A;
   --safe-top:env(safe-area-inset-top);
+  --nav-h:calc(58px + var(--safe-bottom));
   --safe-bottom:env(safe-area-inset-bottom);
 }
 
@@ -242,14 +243,14 @@ button.counter{ pointer-events:auto; cursor:pointer; }
 
 /* ---------- feed ---------- */
 .feed{
-  height:100vh; height:100dvh;
+  height:calc(100vh - var(--nav-h)); height:calc(100dvh - var(--nav-h));
   overflow-y:scroll; scroll-snap-type:y mandatory;
   background:var(--bg);
   scrollbar-width:none;
 }
 .feed::-webkit-scrollbar{ display:none; }
 .slide{
-  height:100vh; height:100dvh;
+  height:calc(100vh - var(--nav-h)); height:calc(100dvh - var(--nav-h));
   scroll-snap-align:start; scroll-snap-stop:always;
   position:relative; overflow:hidden;
   /* il browser non disegna le schede fuori schermo */
@@ -484,7 +485,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 
 /* ---------- pannelli: raccolta e ricerca ---------- */
 .favs{
-  position:fixed; inset:0; z-index:40;
+  position:fixed; inset:0; bottom:var(--nav-h); z-index:40;
   display:flex; flex-direction:column;
   background:radial-gradient(circle at 15% 0%, rgba(233,185,91,0.1), transparent 45%), var(--bg);
   transform:translateY(100%);
@@ -1247,7 +1248,7 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 
 /* ---------- avviso di nuova versione ---------- */
 .update-bar{
-  position:fixed; left:50%; bottom:calc(18px + var(--safe-bottom)); z-index:45;
+  position:fixed; left:50%; bottom:calc(10px + var(--nav-h)); z-index:45;
   transform:translateX(-50%);
   width:calc(100% - 32px); max-width:420px;
   display:flex; align-items:center; gap:10px;
@@ -1284,3 +1285,33 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 :root[data-theme="light"] .stamp-ink{ color:color-mix(in srgb, var(--c) 58%, #1E1408); }
 :root[data-theme="light"] .j-hop-meta{ color:color-mix(in srgb, var(--hop-c, var(--accent)) 58%, #1E1408); }
 :root[data-theme="light"] .q-topic select{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%233A2A14' stroke-width='1.6'/%3E%3C/svg%3E"); }
+
+/* ---------- barra in basso ---------- */
+.tabbar{
+  position:fixed; left:0; right:0; bottom:0; z-index:40;
+  height:var(--nav-h); padding:0 6px var(--safe-bottom);
+  display:grid; grid-template-columns:repeat(5, 1fr);
+  background:rgb(var(--glass-rgb) / 0.92);
+  -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px);
+  border-top:1px solid var(--faint);
+}
+.tab-btn{
+  position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
+  border:0; background:none; cursor:pointer; padding:6px 0 4px; min-width:0;
+  font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:0.02em; color:var(--muted);
+}
+.tab-btn svg{ width:22px; height:22px; padding:3px 14px; box-sizing:content-box; border-radius:14px; transition:background 0.2s, color 0.2s; }
+.tab-btn[aria-current="page"]{ color:var(--text); font-weight:600; }
+.tab-btn[aria-current="page"] svg{ background:rgba(233,185,91,0.2); color:var(--accent); }
+.tab-btn:active svg{ transform:scale(0.92); }
+.tab-btn:focus-visible{ outline:2px solid var(--gold-2); outline-offset:-4px; border-radius:12px; }
+.tab-l{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+.tab-badge{
+  position:absolute; top:4px; left:calc(50% + 7px);
+  min-width:17px; height:17px; padding:0 4px; border-radius:9px; box-sizing:border-box;
+  display:flex; align-items:center; justify-content:center;
+  font-size:9.5px; font-weight:600; color:#fff; background:var(--heart);
+  box-shadow:0 0 0 2px rgb(var(--glass-rgb));
+}
+.tab-badge.empty{ display:none; }
+.tab-badge .cnt-w{ display:none; }
