@@ -104,9 +104,6 @@
       <h2 class="favs-title" id="favsTitle">La tua raccolta</h2>
       <span class="favs-sub" id="favsSub"></span>
     </div>
-    <button type="button" class="tool-btn listen-all" id="listenAll" hidden aria-pressed="false">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Ascolta tutte</span>
-    </button>
     <button type="button" class="favs-close" id="closeFavs" aria-label="Chiudi la raccolta">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
@@ -151,17 +148,6 @@
       </fieldset>
       <label class="reminder-switch"><input type="checkbox" id="readableFont"><span>Carattere più leggibile, senza grazie</span></label>
       <p class="text-preview" id="textPreview">L'imperatore Vespasiano tassò l'urina raccolta dagli orinatoi pubblici di Roma.</p>
-    </section>
-    <section class="set-sec" id="voiceSec" aria-labelledby="setVoiceH" hidden>
-      <h3 class="set-h" id="setVoiceH">Lettura ad alta voce</h3>
-      <label class="set-field" id="voiceField"><span>Voce</span><select id="voicePick"></select></label>
-      <label class="set-field"><span>Velocità <output id="rateOut" for="ratePick"></output></span>
-        <input type="range" id="ratePick" min="0.7" max="1.5" step="0.05" value="1"></label>
-      <div class="set-row">
-        <button type="button" class="tool-btn" id="voiceTry">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>Prova la voce
-        </button>
-      </div>
     </section>
     <section class="set-sec" aria-labelledby="setReminderH">
       <h3 class="set-h" id="setReminderH">Promemoria</h3>
@@ -315,7 +301,6 @@
 
 <div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="Viaggio nel tempo" tabindex="-1" hidden>
   <div class="j-scene" id="jScene"></div>
-  <div class="j-warp" aria-hidden="true"><div class="j-rings"><svg viewBox="-100 -100 200 200" fill="none" stroke="#F7D893" stroke-width="0.45"><circle r="12.5" stroke-opacity="0.12"/><circle r="21.0" stroke-opacity="0.19"/><circle r="29.5" stroke-opacity="0.19"/><circle r="38.0" stroke-opacity="0.19"/><circle r="46.5" stroke-opacity="0.19"/><circle r="55.0" stroke-opacity="0.19"/><circle r="63.5" stroke-opacity="0.17"/><circle r="72.0" stroke-opacity="0.13"/><circle r="80.5" stroke-opacity="0.08"/><circle r="89.0" stroke-opacity="0.04"/></svg></div><div class="j-streaks" id="jStreaks"></div></div>
   <div class="j-shade"></div>
   <div class="j-top">
     <div class="j-progress" id="jProgress" aria-hidden="true"></div>

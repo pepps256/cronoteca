@@ -21,9 +21,9 @@ test('«Viaggia» porta all\'anno della curiosità e la racconta a tappe', async
   await page.click(`#feed .travel[data-id="${id}"]`);
   const journey = page.locator('#journey');
   await expect(journey).toBeVisible();
-  await expect(page.locator('#jCounter')).toBeVisible();
-  // gli anni scorrono fino alla destinazione, poi si arriva da soli
-  await expect(journey.locator('.j-year')).toHaveText(fact.year, { timeout: 8000 });
+  // si arriva subito, senza l'animazione del viaggio negli anni
+  await expect(journey.locator('.j-year')).toHaveText(fact.year);
+  await expect(journey.locator('.j-warp, #jCounter')).toHaveCount(0);
   await expect(journey.locator('.j-title')).toHaveText(fact.title);
   await expect(page.locator('#jPrev')).toBeDisabled();
   // il racconto, tappa per tappa, è il testo della curiosità
@@ -40,19 +40,18 @@ test('«Viaggia» porta all\'anno della curiosità e la racconta a tappe', async
   expect(read).toContain(id);
 });
 
-test('si va avanti e indietro con le frecce, e «Salta» accorcia il viaggio', async ({ page }) => {
+test('si va avanti e indietro con le frecce', async ({ page }) => {
   await openApp(page);
   await page.locator('#feed .slide .title').first().click(); // anche il titolo fa partire il viaggio
   await expect(page.locator('#journey')).toBeVisible();
-  await expect(page.locator('#jNext')).toHaveText(/Salta/);
-  await page.click('#jNext');
   await expect(page.locator('#journey .j-year')).toBeVisible();
+  await expect(page.locator('#jNext')).toHaveText(/Avanti/);
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('#journey .j-story')).toBeVisible();
-  await expect(page.locator('#jProgress i.done')).toHaveCount(3);
+  await expect(page.locator('#jProgress i.done')).toHaveCount(2);
   await page.keyboard.press('ArrowLeft');
   await expect(page.locator('#journey .j-year')).toBeVisible();
-  await expect(page.locator('#jProgress i.done')).toHaveCount(2);
+  await expect(page.locator('#jProgress i.done')).toHaveCount(1);
 });
 
 test('dalle tappe finali si salta a un\'altra curiosità e il percorso resta segnato', async ({ page }) => {
@@ -174,13 +173,11 @@ test('gli anni scritti a parole diventano numeri', async ({ page }) => {
   expect(ys).toEqual([-44, 1551, 1916, -2500, 51, 1965, 1500]);
 });
 
-test('saltando il viaggio il segnalino arriva subito all\'anno della curiosità', async ({ page }) => {
+test('il segnalino sulla linea del tempo è subito all\'anno della curiosità', async ({ page }) => {
   await openApp(page);
   const id = await firstId(page);
   await page.click(`#feed .travel[data-id="${id}"]`);
-  await page.waitForTimeout(200);
-  await page.click('#jNext'); // «Salta»
-  await page.waitForTimeout(150);
+  await expect(page.locator('#journey .j-year')).toBeVisible();
   const where = await page.evaluate(() => {
     const m = document.getElementById('jMarker');
     const bar = m.parentElement.getBoundingClientRect();

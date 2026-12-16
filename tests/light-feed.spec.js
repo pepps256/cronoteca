@@ -30,16 +30,9 @@ test('animazioni leggere: niente lavoro nascosto sotto il viaggio e niente sfoca
   await expect.poll(running).toBeGreaterThan(0);
   const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
   await page.evaluate(id => openJourney(id, null), id);
-  // sotto il viaggio le scene del feed sono ferme, e durante il salto anche quella del viaggio
+  // sotto il viaggio le scene del feed sono ferme, e la scena del viaggio non si sfoca
   await expect.poll(running).toBe(0);
-  const warp = await page.evaluate(() => ({
-    warping: journeyEl.classList.contains('warping'),
-    sceneRunning: [...document.querySelectorAll('#journey .j-scene .scene-svg *')].flatMap(e => e.getAnimations()).filter(a => a.playState === 'running').length,
-    filter: getComputedStyle(document.querySelector('#journey .j-scene .scene-svg')).filter
-  }));
-  expect(warp.warping).toBe(true);
-  expect(warp.sceneRunning).toBe(0);
-  expect(warp.filter).toBe('none');
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#journey .j-scene .scene-svg')).filter)).toBe('none');
   await page.click('#jClose');
   await expect.poll(running).toBeGreaterThan(0);
   // i pulsanti sopra le scene non sfocano lo sfondo, e il riflesso di «Viaggia» si muove senza ricalcolare la pagina
