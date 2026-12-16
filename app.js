@@ -2944,7 +2944,82 @@ let passportOpen = false;
 
 function emptyPassport(){
   return { journeys: 0, hops: 0, years: 0, maxLeap: 0, maxChain: 0, oldest: null, since: '',
-    visited: [], eras: {}, themes: {}, done: [], paths: [] };
+    visited: [], eras: {}, themes: {}, done: [], paths: [], days: {} };
+}
+// ---------- i giorni di viaggio ----------
+// Per i traguardi a tempo e il riepilogo del mese: per ogni giorno in cui si è usata l'app,
+// t = arrivi in un viaggio, n = curiosità nuove, e = epoche visitate, g = partite,
+// c = sfide di oggi completate ('year', 'order', 'where', 'tf'). Si tengono gli ultimi DAYS_MAX giorni.
+const DAYS_MAX = 400;
+const DAILY_KINDS = ['year', 'order', 'where', 'tf'];
+function cleanDays(raw){
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  Object.keys(raw).filter(k => /^\d{4}-\d{2}-\d{2}$/.test(k)).sort().slice(-DAYS_MAX).forEach(k => {
+    const d = raw[k] || {};
+    const num = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Math.floor(Number(v)) : 0);
+    const day = { t: num(d.t), n: num(d.n), g: num(d.g),
+      e: Array.isArray(d.e) ? [...new Set(d.e.filter(x => ERA_LABELS[x]))] : [],
+      c: Array.isArray(d.c) ? [...new Set(d.c.filter(x => DAILY_KINDS.includes(x)))] : [] };
+    if (day.t || day.g || day.c.length) out[k] = day;
+  });
+  return out;
+}
+function todayKey(){ return dateKey(new Date()); }
+function dayEntry(){
+  const key = todayKey();
+  if (!passport.days[key]){
+    passport.days[key] = { t: 0, n: 0, g: 0, e: [], c: [] };
+    const keys = Object.keys(passport.days).sort();
+    keys.slice(0, Math.max(0, keys.length - DAYS_MAX)).forEach(k => delete passport.days[k]);
+  }
+  return passport.days[key];
+}
+function logTripDay(fact, isNew){
+  const d = dayEntry();
+  d.t++;
+  if (isNew) d.n++;
+  if (ERA_LABELS[fact.era] && !d.e.includes(fact.era)) d.e.push(fact.era);
+}
+function logGameDay(q){
+  const d = dayEntry();
+  d.g++;
+  const kind = q.mode === 'daily' ? 'year' : q.mode === 'order' && q.orderDaily ? 'order'
+    : q.mode === 'where' && q.whereDaily ? 'where' : q.mode === 'tf' && q.tfDaily ? 'tf' : '';
+  if (kind && !d.c.includes(kind)) d.c.push(kind);
+  persistPassport();
+}
+function dayShift(key, n){
+  const d = new Date(key + 'T12:00:00');
+  d.setDate(d.getDate() + n);
+  return dateKey(d);
+}
+// giorni di fila: il più lungo di sempre, e quello in corso (che vale anche se oggi non si è ancora giocato)
+function dayStreaks(){
+  const keys = Object.keys(passport.days).sort();
+  let best = 0, run = 0, prev = '';
+  keys.forEach(k => {
+    run = prev && dayShift(prev, 1) === k ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = k;
+  });
+  const t = todayKey();
+  const current = prev === t || prev === dayShift(t, -1) ? run : 0;
+  return { best, current };
+}
+// il massimo di epoche diverse visitate in sette giorni di fila
+function erasInAWeek(){
+  const keys = Object.keys(passport.days).sort();
+  let best = 0;
+  keys.forEach(k => {
+    const eras = new Set();
+    for (let i = 0; i < 7; i++) (passport.days[dayShift(k, i)] || { e: [] }).e.forEach(e => eras.add(e));
+    best = Math.max(best, eras.size);
+  });
+  return best;
+}
+function dailiesInADay(){
+  return Object.values(passport.days).reduce((m, d) => Math.max(m, d.c.length), 0);
 }
 let passport = emptyPassport();
 const passportVisited = new Set();
@@ -2974,6 +3049,7 @@ function cleanPassport(raw){
   p.themes = cleanCounts(raw.themes, THEME_LABELS);
   if (Array.isArray(raw.done)) p.done = raw.done.filter(id => typeof id === 'string');
   if (Array.isArray(raw.paths)) p.paths = raw.paths.filter(id => typeof id === 'string');
+  p.days = cleanDays(raw.days);
   return p;
 }
 function loadPassport(){
@@ -3033,7 +3109,13 @@ const ACHIEVEMENTS = [
   { id: 'costante', name: 'Tre giorni di fila', desc: 'Completa la sfida di oggi per tre giorni di seguito', goal: 3, value: () => quizStats.bestStreak },
   { id: 'percorso', name: 'Sulla strada giusta', desc: 'Completa un percorso a tema', goal: 1, value: p => p.paths.length },
   { id: 'percorsi', name: 'Tutti i percorsi', desc: `Completa tutti i ${PATHS.length} percorsi a tema`, goal: PATHS.length, value: p => p.paths.length },
-  { id: 'diecimila', name: 'Diecimila anni', desc: 'Percorri in tutto 10.000 anni avanti e indietro', goal: 10000, value: p => p.years, unit: 'anni' }
+  { id: 'diecimila', name: 'Diecimila anni', desc: 'Percorri in tutto 10.000 anni avanti e indietro', goal: 10000, value: p => p.years, unit: 'anni' },
+  // traguardi a tempo: vengono dai giorni di viaggio (passport.days)
+  { id: 'settimana', name: 'Sette giorni di fila', desc: 'Fai un viaggio o una partita per 7 giorni di seguito', goal: 7, value: () => dayStreaks().best, unit: 'giorni' },
+  { id: 'mese', name: 'Un mese nella storia', desc: 'Fai un viaggio o una partita per 30 giorni di seguito', goal: 30, value: () => dayStreaks().best, unit: 'giorni' },
+  { id: 'giro', name: 'Il giro del tempo', desc: 'Visita curiosità di tutte e 5 le epoche nell\'arco di una settimana', goal: 5, value: () => erasInAWeek() },
+  { id: 'poker', name: 'Poker di sfide', desc: 'Completa le quattro sfide di oggi nello stesso giorno', goal: 4, value: () => dailiesInADay() },
+  { id: 'infallibile', name: 'Infallibile', desc: 'Rispondi giusto a tutte e dieci le affermazioni di «Vero o falso?»', goal: 1, value: () => (quizStats.tfBest >= 5000 ? 1 : 0) }
 ];
 function achievementDone(a){ return a.value(passport) >= a.goal; }
 
@@ -3054,6 +3136,7 @@ function recordTrip(fact, fromYear, chain){
   }
   passport.years += leap;
   if (passport.oldest === null || toYear < passport.oldest) passport.oldest = toYear;
+  logTripDay(fact, !passportVisited.has(fact.id));
   if (!passportVisited.has(fact.id)){
     passportVisited.add(fact.id);
     const bump = (counts, key, label) => {
@@ -3123,6 +3206,12 @@ function mergePassport(raw){
   Object.keys(other.eras).forEach(k => { passport.eras[k] = Math.max(passport.eras[k] || 0, other.eras[k]); });
   other.paths.forEach(id => { if (!passport.paths.includes(id)) passport.paths.push(id); });
   Object.keys(other.themes).forEach(k => { passport.themes[k] = Math.max(passport.themes[k] || 0, other.themes[k]); });
+  Object.keys(other.days).forEach(k => {
+    const a = passport.days[k], b = other.days[k];
+    passport.days[k] = !a ? b : { t: Math.max(a.t, b.t), n: Math.max(a.n, b.n), g: Math.max(a.g, b.g),
+      e: [...new Set([...a.e, ...b.e])], c: [...new Set([...a.c, ...b.c])] };
+  });
+  passport.days = cleanDays(passport.days);
   ACHIEVEMENTS.forEach(a => { if (!passport.done.includes(a.id) && (other.done.includes(a.id) || achievementDone(a))) passport.done.push(a.id); });
   persistPassport();
   return (JSON.stringify(passport) + passportVisited.size) === before ? 0 : 1;
@@ -3182,6 +3271,111 @@ function passportSuggestion(){
   return { fact: list[Math.floor(Math.random() * list.length)], label: 'Parti per una curiosità mai vista' };
 }
 
+// ---------- statistiche dei giochi ----------
+// In fondo alla schermata dei giochi: per ogni gioco partite, media e record; le epoche, dalla
+// più forte alla più debole (punti medi per curiosità, da Indovina l'anno, Dove è successo? e
+// Vero o falso?); le sfide di oggi di fila e i giorni di fila in cui si è usata l'app.
+const STATS_GAMES = [
+  ['year', "Indovina l'anno", () => quizStats.games, () => quizStats.best, 1000 * 5],
+  ['order', 'Metti in ordine', () => quizStats.orderGames, () => quizStats.orderBest, 1000 * 5],
+  ['where', 'Dove è successo?', () => quizStats.whereGames, () => quizStats.whereBest, 1000 * 5],
+  ['tf', 'Vero o falso?', () => quizStats.tfGames, () => quizStats.tfBest, 500 * 10],
+];
+const STATS_MIN_ERA = 3; // curiosità giocate perché un'epoca conti tra la più forte e la più debole
+function gameStatsHtml(){
+  const played = STATS_GAMES.some(([, , games]) => games() > 0);
+  if (!played) return '';
+  const fmt = n => Math.round(n).toLocaleString('it-IT');
+  const rows = STATS_GAMES.map(([k, name, games, best, max]) => {
+    const a = quizStats.avg[k];
+    const avg = a && a[1] ? fmt(a[0] / a[1]) : '–';
+    return `<tr><th scope="row">${name}</th><td>${fmt(games())}</td><td>${avg}</td><td>${best() ? `${fmt(best())}<small> / ${fmt(max)}</small>` : '–'}</td></tr>`;
+  }).join('');
+  const eras = Object.keys(ERA_LABELS).map(k => {
+    const v = quizStats.eraPts[k];
+    return { k, n: v ? v[1] : 0, pct: v && v[1] ? Math.round(v[0] / v[1] / 10) : 0 };
+  });
+  const ranked = eras.filter(e => e.n >= STATS_MIN_ERA).sort((a, b) => b.pct - a.pct);
+  const strong = ranked.length >= 2 ? ranked[0] : null;
+  const weak = ranked.length >= 2 ? ranked[ranked.length - 1] : null;
+  const bars = eras.map(e => `<li style="--c:${ERA_COLORS[e.k]}">
+      <span class="gs-era">${ERA_LABELS[e.k]}${e === strong ? ' <b>la tua migliore</b>' : e === weak ? ' <b>da ripassare</b>' : ''}</span>
+      <span class="gs-bar" aria-hidden="true"><i style="width:${e.pct}%"></i></span>
+      <span class="gs-pct">${e.n ? e.pct + '%' : '–'}<small>${e.n ? ` · ${e.n}` : ''}</small></span>
+    </li>`).join('');
+  const days = dayStreaks();
+  const streak = quizStats.streak > 0 && quizStats.lastDaily >= dayBefore(dateKey(new Date())) ? quizStats.streak : 0;
+  return `<details class="g-stats" id="gameStats">
+    <summary>Le tue statistiche</summary>
+    <table class="gs-table">
+      <thead><tr><th scope="col">Gioco</th><th scope="col">Partite</th><th scope="col">Media</th><th scope="col">Record</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <h4 class="gs-h">Le epoche<small>punti medi per curiosità</small></h4>
+    <ul class="gs-eras">${bars}</ul>
+    <ul class="gs-streaks">
+      <li><span class="pp-num">${streak}</span><span class="pp-lbl">sfide di «Indovina l'anno» di fila${quizStats.bestStreak ? ` · record ${quizStats.bestStreak}` : ''}</span></li>
+      <li><span class="pp-num">${days.current}</span><span class="pp-lbl">giorni di fila con Cronoteca${days.best ? ` · record ${days.best}` : ''}</span></li>
+    </ul>
+  </details>`;
+}
+
+// ---------- il tuo mese nella storia ----------
+// Nel passaporto: viaggi, curiosità nuove, giorni, partite e sfide del mese, con l'epoca più
+// visitata, da condividere. Nei primi giorni del mese, se questo è ancora vuoto, si vede il mese prima.
+function monthSummary(){
+  const now = new Date();
+  let ym = dateKey(now).slice(0, 7);
+  const daysOf = m => Object.entries(passport.days).filter(([k]) => k.startsWith(m));
+  if (!daysOf(ym).length && now.getDate() <= 7){
+    const prev = new Date(now.getFullYear(), now.getMonth() - 1, 15);
+    ym = dateKey(prev).slice(0, 7);
+  }
+  const list = daysOf(ym);
+  if (!list.length) return null;
+  const sum = key => list.reduce((s, [, d]) => s + d[key], 0);
+  const eraDays = {};
+  list.forEach(([, d]) => d.e.forEach(e => { eraDays[e] = (eraDays[e] || 0) + 1; }));
+  const fav = Object.entries(eraDays).sort((a, b) => b[1] - a[1])[0];
+  const month = new Date(ym + '-15T12:00:00').toLocaleDateString('it-IT', { month: 'long' });
+  return { ym, month, days: list.length, trips: sum('t'), fresh: sum('n'), games: sum('g'),
+    dailies: list.reduce((s, [, d]) => s + d.c.length, 0), era: fav ? fav[0] : '' };
+}
+function monthSummaryHtml(){
+  const m = monthSummary();
+  if (!m) return '';
+  const stat = (n, one, many) => `<li><span class="pp-num">${formatCount(n)}</span><span class="pp-lbl">${n === 1 ? one : many}</span></li>`;
+  return `<section class="pp-month">
+    <h3 class="pp-h">Il tuo ${escapeHtml(m.month)} nella storia</h3>
+    <ul class="pp-stats">
+      ${stat(m.days, 'giorno di viaggio', 'giorni di viaggio')}
+      ${stat(m.fresh, 'curiosità nuova', 'curiosità nuove')}
+      ${stat(m.games, 'partita', 'partite')}
+      ${stat(m.dailies, 'sfida di oggi', 'sfide di oggi')}
+    </ul>
+    ${m.era ? `<p class="pp-month-era">L'epoca del mese: <b style="color:${ERA_COLORS[m.era]}">${ERA_LABELS[m.era]}</b></p>` : ''}
+    <button type="button" class="tool-btn pp-month-share">${shareIcon}Condividi il mese</button>
+  </section>`;
+}
+async function shareMonth(){
+  const m = monthSummary();
+  if (!m) return;
+  const text = `Il mio ${m.month} su Cronoteca: ${m.days} ${m.days === 1 ? 'giorno' : 'giorni'} di viaggio nel tempo, ` +
+    `${m.fresh} ${m.fresh === 1 ? 'curiosità nuova' : 'curiosità nuove'}, ${m.games} ${m.games === 1 ? 'partita' : 'partite'}` +
+    `${m.era ? ` e un debole per ${ERA_LABELS[m.era].toLowerCase().replace(/^età/, "l'età")}` : ''}.`;
+  const url = location.origin + location.pathname;
+  if (navigator.share){
+    try { await navigator.share({ text, url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(text + '\n' + url);
+    showToast('Riepilogo copiato: incollalo dove vuoi');
+  } catch (e) {
+    showToast('Non riesco a copiare il riepilogo');
+  }
+}
+
 function renderPassport(){
   const p = passport;
   passportSub.textContent = p.since
@@ -3201,11 +3395,12 @@ function renderPassport(){
       ${stat(formatCount(p.years), 'anni percorsi in tutto')}
     </ul>
     ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${travelIcon}<span>${escapeHtml(sug.label)}</span></button>` : ''}
+    ${monthSummaryHtml()}
     <section class="pp-quiz">
       <h3 class="pp-h">Giochi</h3>
       <p>${quizStats.games
-        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}${quizStats.whereBest ? ` · Dove è successo?: record ${quizStats.whereBest.toLocaleString('it-IT')}` : ''}`
-        : 'Indovina l\'anno, Metti in ordine e Dove è successo?: tre giochi, ognuno con una sfida nuova ogni giorno.'}</p>
+        ? `${quizStats.games === 1 ? '1 partita' : quizStats.games + ' partite'} · record ${quizStats.best.toLocaleString('it-IT')} punti · ${quizStats.exact === 1 ? '1 anno centrato' : quizStats.exact + ' anni centrati'}${reviewFacts().length ? ` · ${reviewFacts().length} da ripassare` : ''}${quizStats.orderBest ? ` · Metti in ordine: record ${quizStats.orderBest.toLocaleString('it-IT')}` : ''}${quizStats.whereBest ? ` · Dove è successo?: record ${quizStats.whereBest.toLocaleString('it-IT')}` : ''}${quizStats.tfBest ? ` · Vero o falso?: record ${quizStats.tfBest.toLocaleString('it-IT')}` : ''}`
+        : 'Indovina l\'anno, Metti in ordine, Dove è successo? e Vero o falso?: quattro giochi, ognuno con una sfida nuova ogni giorno.'}</p>
       <button type="button" class="tool-btn pp-play">Apri i giochi</button>
     </section>
     <h3 class="pp-h">Epoche<small>${eraKeys.filter(k => p.eras[k]).length}/${eraKeys.length}</small></h3>
@@ -3255,6 +3450,7 @@ passportBody.addEventListener('click', (e) => {
   if (go) openJourney(go.dataset.id, go);
   const play = e.target.closest('.pp-play');
   if (play) openQuiz(play);
+  if (e.target.closest('.pp-month-share')) shareMonth();
 });
 loadPassport();
 
@@ -3313,19 +3509,36 @@ function quizTopicSelect(){
 const quizInert = [];
 
 function emptyQuizStats(){
-  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0, orderDaily: null, whereGames: 0, whereBest: 0, whereDaily: null };
+  return { games: 0, best: 0, exact: 0, streak: 0, bestStreak: 0, lastDaily: '', daily: null, review: [], orderGames: 0, orderBest: 0, orderDaily: null, whereGames: 0, whereBest: 0, whereDaily: null,
+    tfGames: 0, tfBest: 0, tfDaily: null,
+    // per le statistiche: punti di tutte le partite (per la media) e, per epoca, punti e curiosità giocate
+    avg: {}, eraPts: {} };
 }
 let quizStats = emptyQuizStats();
 function cleanQuizStats(raw){
   const q = emptyQuizStats();
   if (!raw || typeof raw !== 'object') return q;
-  ['games', 'best', 'exact', 'streak', 'bestStreak', 'orderGames', 'orderBest', 'whereGames', 'whereBest'].forEach(k => {
+  ['games', 'best', 'exact', 'streak', 'bestStreak', 'orderGames', 'orderBest', 'whereGames', 'whereBest', 'tfGames', 'tfBest'].forEach(k => {
     const n = Number(raw[k]);
     if (Number.isFinite(n) && n > 0) q[k] = Math.floor(n);
   });
   q.best = Math.min(q.best, QUIZ_ROUNDS * 1000);
   q.orderBest = Math.min(q.orderBest, ORDER_ROUNDS * 1000);
   q.whereBest = Math.min(q.whereBest, WHERE_ROUNDS * 1000);
+  q.tfBest = Math.min(q.tfBest, 10 * 500);
+  // [somma dei punti, partite] per gioco, contate da quando ci sono le statistiche
+  if (raw.avg && typeof raw.avg === 'object'){
+    ['year', 'order', 'where', 'tf'].forEach(k => {
+      const v = raw.avg[k];
+      if (Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && n >= 0) && v[0] <= v[1] * 5000) q.avg[k] = [Math.round(v[0]), Math.floor(v[1])];
+    });
+  }
+  if (raw.eraPts && typeof raw.eraPts === 'object'){
+    Object.keys(ERA_LABELS).forEach(k => {
+      const v = raw.eraPts[k];
+      if (Array.isArray(v) && v.length === 2 && v.every(n => Number.isFinite(n) && n >= 0) && v[0] <= v[1] * 1000) q.eraPts[k] = [Math.round(v[0]), Math.floor(v[1])];
+    });
+  }
   if (typeof raw.lastDaily === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.lastDaily)) q.lastDaily = raw.lastDaily;
   const cleanDaily = (d, rounds) => (d && typeof d === 'object' && typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && Number.isFinite(Number(d.score)))
     ? { date: d.date, score: Math.max(0, Math.min(rounds * 1000, Math.floor(Number(d.score)))),
@@ -3334,6 +3547,7 @@ function cleanQuizStats(raw){
   q.daily = cleanDaily(raw.daily, QUIZ_ROUNDS);
   q.orderDaily = cleanDaily(raw.orderDaily, ORDER_ROUNDS);
   q.whereDaily = cleanDaily(raw.whereDaily, WHERE_ROUNDS);
+  q.tfDaily = cleanDaily(raw.tfDaily, 10);
   if (Array.isArray(raw.review)){
     q.review = [...new Set(raw.review.filter(id => typeof id === 'string' && /^[\w-]{1,40}$/.test(id)))].slice(0, QUIZ_REVIEW_MAX);
   }
@@ -3354,11 +3568,14 @@ function mergeQuizStats(raw){
   if (!raw) return 0;
   const other = cleanQuizStats(raw);
   const before = JSON.stringify(quizStats);
-  ['games', 'best', 'exact', 'bestStreak', 'orderGames', 'orderBest', 'whereGames', 'whereBest'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
+  ['games', 'best', 'exact', 'bestStreak', 'orderGames', 'orderBest', 'whereGames', 'whereBest', 'tfGames', 'tfBest'].forEach(k => { quizStats[k] = Math.max(quizStats[k], other[k]); });
+  Object.keys(other.avg).forEach(k => { if (!quizStats.avg[k] || other.avg[k][1] > quizStats.avg[k][1]) quizStats.avg[k] = other.avg[k]; });
+  Object.keys(other.eraPts).forEach(k => { if (!quizStats.eraPts[k] || other.eraPts[k][1] > quizStats.eraPts[k][1]) quizStats.eraPts[k] = other.eraPts[k]; });
   if (other.lastDaily > quizStats.lastDaily){ quizStats.lastDaily = other.lastDaily; quizStats.streak = other.streak; }
   if (other.daily && (!quizStats.daily || other.daily.date > quizStats.daily.date)) quizStats.daily = other.daily;
   if (other.orderDaily && (!quizStats.orderDaily || other.orderDaily.date > quizStats.orderDaily.date)) quizStats.orderDaily = other.orderDaily;
   if (other.whereDaily && (!quizStats.whereDaily || other.whereDaily.date > quizStats.whereDaily.date)) quizStats.whereDaily = other.whereDaily;
+  if (other.tfDaily && (!quizStats.tfDaily || other.tfDaily.date > quizStats.tfDaily.date)) quizStats.tfDaily = other.tfDaily;
   quizStats.review = [...new Set([...quizStats.review, ...other.review])].slice(0, QUIZ_REVIEW_MAX);
   persistQuizStats();
   return JSON.stringify(quizStats) === before ? 0 : 1;
@@ -3593,6 +3810,18 @@ function startQuiz(mode){
     quiz.phase = 'guess';
     renderQuiz();
     return;
+  } else if (mode === 'tf' || mode === 'tfDaily'){
+    const daily = mode === 'tfDaily' && !tfDailyDone();
+    const picked = pickTfFacts(daily ? seededRandom(hashString('vero-' + today)) : Math.random);
+    if (!picked.length){ showToast('Non ci sono abbastanza curiosità per giocare'); return; }
+    quiz.mode = 'tf';
+    quiz.tfDaily = daily;
+    quiz.date = today;
+    quiz.rounds = picked.map(tfRound);
+    quiz.index = 0;
+    quiz.phase = 'guess';
+    renderQuiz();
+    return;
   } else facts = pickQuizFacts(rand, mode === 'free' ? quizTopic : '');
   quiz.topic = mode === 'free' ? quizTopic : '';
   quiz.mode = mode;
@@ -3623,6 +3852,7 @@ function renderQuiz(){
     : quiz.challenge ? (quiz.phase === 'intro' ? 'Sfida di un amico' : CHALLENGE_GAMES[quiz.challenge.kind] + ' · sfida di un amico')
     : quiz.mode === 'order' ? 'Metti in ordine · ' + (quiz.orderDaily ? 'sfida di oggi' : 'partita libera')
     : quiz.mode === 'where' ? 'Dove è successo? · ' + (quiz.whereDaily ? 'sfida di oggi' : 'partita libera')
+    : quiz.mode === 'tf' ? 'Vero o falso? · ' + (quiz.tfDaily ? 'sfida di oggi' : 'partita libera')
     : 'Indovina l\'anno · ' + (quiz.mode === 'daily' ? 'sfida di oggi' : quiz.mode === 'review' ? 'ripasso' : 'partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : ''));
   quizEl.classList.add('dim');
   const pool = quizPool();
@@ -3642,18 +3872,19 @@ function renderQuiz(){
 const GAME_ART = {
   year: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><path d="M10 38h44" class="g-line"/><path d="M14 34v8M24 35v6M34 35v6M44 35v6M50 34v8" class="g-tick"/><path d="M36 20h-8l4 8z" class="g-acc"/><path d="M32 28v10" class="g-line"/><text x="32" y="17" class="g-txt">?</text></svg>',
   order: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><rect x="14" y="13" width="30" height="11" rx="3" class="g-card1"/><rect x="18" y="27" width="30" height="11" rx="3" class="g-card2"/><rect x="22" y="41" width="30" height="11" rx="3" class="g-acc"/><text x="19.5" y="21.5" class="g-num">1</text><text x="23.5" y="35.5" class="g-num">2</text><text x="27.5" y="49.5" class="g-num g-num-d">3</text></svg>',
+  tf: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><rect x="11" y="20" width="19" height="24" rx="4" class="g-card1"/><rect x="34" y="20" width="19" height="24" rx="4" class="g-acc"/><path d="M16 32l3.5 3.5L25 28" class="g-line"/><path d="M39.5 27.5l8 9M47.5 27.5l-8 9" class="g-line"/></svg>',
   where: '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" class="g-bg"/><path d="M12 30c6-8 14-9 18-5s10 2 14-3 8 0 9 6c-4 5-10 4-14 9s-12 8-18 3-12-3-9-10z" class="g-land"/><path d="M38 14c-5 0-8 3.6-8 8 0 6 8 13 8 13s8-7 8-13c0-4.4-3-8-8-8z" class="g-acc"/><circle cx="38" cy="22" r="3" class="g-dot"/></svg>',
 };
-function gameStatus(done, score, marks, rounds){
+function gameStatus(done, score, marks, rounds, perRound){
   return done
-    ? `Sfida di oggi completata: <b>${score.toLocaleString('it-IT')}</b> punti su ${(rounds * 1000).toLocaleString('it-IT')} <span class="g-marks">${marks.map(quizMark).join('')}</span>`
+    ? `Sfida di oggi completata: <b>${score.toLocaleString('it-IT')}</b> punti su ${(rounds * (perRound || 1000)).toLocaleString('it-IT')} <span class="g-marks">${marks.map(quizMark).join('')}</span>`
     : 'La sfida di oggi ti aspetta';
 }
 function renderQuizIntro(){
   if (quiz.challenge) return renderChallengeIntro();
   const today = dateKey(new Date());
   const done = !!(quizStats.daily && quizStats.daily.date === today);
-  const orderDone = orderDailyDone(), whereDone = whereDailyDone();
+  const orderDone = orderDailyDone(), whereDone = whereDailyDone(), tfDone = tfDailyDone();
   const streak = quizStats.streak > 1 && quizStats.lastDaily >= dayBefore(today) ? ` · sfide di fila: ${quizStats.streak}` : '';
   const record = n => n ? `<p class="g-record">Record: ${n.toLocaleString('it-IT')} punti</p>` : '';
   const buttons = (doneToday, dailyQ, freeQ, freeText) => doneToday
@@ -3662,7 +3893,7 @@ function renderQuizIntro(){
   const review = reviewLabel();
   qStage.innerHTML = `<div class="j-step g-step">
     <p class="j-kicker">Giochi</p>
-    <h2 class="j-title g-h">Tre giochi, una sfida nuova ogni giorno</h2>
+    <h2 class="j-title g-h">Quattro giochi, una sfida nuova ogni giorno</h2>
     <p class="g-lead">La sfida di oggi è uguale per tutti e si gioca una volta; dopo si gioca liberi quanto si vuole.</p>
     <ul class="g-list">
       <li class="g-card${done ? ' g-done' : ''}" data-game="year" style="--g-c:var(--gold-2)">
@@ -3697,7 +3928,18 @@ function renderQuizIntro(){
           <div class="g-row">${buttons(whereDone, 'whereDaily', 'where')}</div>
         </div>
       </li>
+      <li class="g-card${tfDone ? ' g-done' : ''}" data-game="tf" style="--g-c:${ERA_COLORS.contemporanea}">
+        <span class="g-art">${GAME_ART.tf}</span>
+        <div class="g-body">
+          <h3 class="g-name">Vero o falso?</h3>
+          <p class="g-desc">Dieci affermazioni su secolo, luogo e «prima o dopo»: quali sono vere?</p>
+          <p class="g-status">${gameStatus(tfDone, tfDone && quizStats.tfDaily.score, tfDone ? quizStats.tfDaily.marks : [], TF_ROUNDS, TF_POINTS)}</p>
+          ${record(quizStats.tfBest)}
+          <div class="g-row">${buttons(tfDone, 'tfDaily', 'tf')}</div>
+        </div>
+      </li>
     </ul>
+    ${gameStatsHtml()}
     ${boardHtmlShell()}
   </div>`;
   qDock.replaceChildren();
@@ -3709,6 +3951,7 @@ function renderQuizIntro(){
 function renderQuizGuess(round){
   if (quiz.mode === 'order') return renderOrderGuess(round);
   if (quiz.mode === 'where') return renderWhereGuess(round);
+  if (quiz.mode === 'tf') return renderTfGuess(round);
   const fact = round.fact;
   const span = yearSpan(fact.year);
   const wide = span[1] > span[0];
@@ -3778,6 +4021,7 @@ const REVIEW_NOTES = {
 function renderQuizReveal(round){
   if (quiz.mode === 'order') return renderOrderReveal(round);
   if (quiz.mode === 'where') return renderWhereReveal(round);
+  if (quiz.mode === 'tf') return renderTfReveal(round);
   const fact = round.fact;
   const last = quiz.index === quiz.rounds.length - 1;
   qStage.innerHTML = `<div class="j-step">
@@ -3947,11 +4191,11 @@ function renderOrderEnd(){
 // Il link condiviso alla fine di una partita porta le stesse curiosità (per numero di id) e il
 // punteggio da battere: ?sfida=a12.55.301.4.9&p=3400. La lettera dice il gioco: a = Indovina
 // l'anno, o = Metti in ordine (cinque gruppi da quattro), d = Dove è successo?.
-const CHALLENGE_GAMES = { a: "Indovina l'anno", o: 'Metti in ordine', d: 'Dove è successo?' };
+const CHALLENGE_GAMES = { a: "Indovina l'anno", o: 'Metti in ordine', d: 'Dove è successo?', v: 'Vero o falso?' };
 function challengeCode(){
   if (!quiz || !quiz.rounds.length) return '';
   const num = f => (/^f-(\d+)$/.exec(f.id) || [])[1];
-  const kind = quiz.mode === 'order' ? 'o' : quiz.mode === 'where' ? 'd' : quiz.mode === 'review' ? '' : 'a';
+  const kind = quiz.mode === 'order' ? 'o' : quiz.mode === 'where' ? 'd' : quiz.mode === 'tf' ? 'v' : quiz.mode === 'review' ? '' : 'a';
   if (!kind) return '';
   const facts = kind === 'o' ? quiz.rounds.flatMap(r => r.facts) : quiz.rounds.map(r => r.fact);
   const nums = facts.map(num);
@@ -3962,11 +4206,11 @@ function challengeUrl(){
   return code ? `${location.origin}${location.pathname}?sfida=${code}&p=${quiz.total}` : '';
 }
 function parseChallenge(code, score){
-  const m = /^([aod])(\d{1,5}(?:\.\d{1,5}){0,39})$/.exec(code || '');
+  const m = /^([aodv])(\d{1,5}(?:\.\d{1,5}){0,39})$/.exec(code || '');
   if (!m) return null;
   const kind = m[1];
   const ids = m[2].split('.').map(n => 'f-' + n);
-  const ok = new Set((kind === 'd' ? wherePool() : quizPool()).map(f => f.id));
+  const ok = new Set((kind === 'd' ? wherePool() : kind === 'v' ? tfPool() : quizPool()).map(f => f.id));
   if (!ids.every(id => ok.has(id)) || new Set(ids).size !== ids.length) return null;
   const facts = ids.map(findFact);
   let rounds;
@@ -3975,11 +4219,12 @@ function parseChallenge(code, score){
     rounds = [];
     for (let i = 0; i < facts.length; i += ORDER_CARDS) rounds.push(facts.slice(i, i + ORDER_CARDS));
   } else {
-    if (facts.length > (kind === 'd' ? WHERE_ROUNDS : QUIZ_ROUNDS)) return null;
+    if (facts.length > (kind === 'd' ? WHERE_ROUNDS : kind === 'v' ? TF_ROUNDS : QUIZ_ROUNDS)) return null;
+    if (kind === 'v' && !facts.every(tfClaim)) return null;
     rounds = facts;
   }
   const n = Number(score);
-  const max = rounds.length * 1000;
+  const max = rounds.length * (kind === 'v' ? TF_POINTS : 1000);
   return { kind, rounds, score: Number.isFinite(n) && n >= 0 ? Math.min(max, Math.round(n)) : null };
 }
 function renderChallengeIntro(){
@@ -3987,6 +4232,7 @@ function renderChallengeIntro(){
   const game = CHALLENGE_GAMES[c.kind];
   const how = c.kind === 'a' ? 'trascina il segnalino sulla linea del tempo fino all\'anno giusto'
     : c.kind === 'o' ? 'metti in fila quattro curiosità alla volta, dalla più antica alla più recente'
+    : c.kind === 'v' ? 'di\' se ogni affermazione è vera o falsa'
     : 'tocca sulla mappa il punto dove è successo';
   qStage.innerHTML = `<div class="j-step">
     <p class="j-kicker">Sfida di un amico · ${escapeHtml(game)}</p>
@@ -4006,6 +4252,9 @@ function startChallenge(){
   if (c.kind === 'o'){
     quiz.mode = 'order'; quiz.orderDaily = false;
     quiz.rounds = c.rounds.map(set => ({ facts: set, fact: set[0], pick: [], pairs: 0, points: 0 }));
+  } else if (c.kind === 'v'){
+    quiz.mode = 'tf'; quiz.tfDaily = false;
+    quiz.rounds = c.rounds.map(tfRound);
   } else if (c.kind === 'd'){
     loadMapLand();
     quiz.mode = 'where'; quiz.whereDaily = false;
@@ -4266,25 +4515,225 @@ function renderWhereEnd(){
   qDock.querySelector('.q-main').focus({ preventScroll: true });
 }
 
+// ---------- «Vero o falso?» ----------
+// Dieci affermazioni su dieci curiosità: il secolo, il luogo, oppure se è successa prima o dopo
+// un'altra curiosità famosa. Metà sono vere e metà no, ma non si sa quali. L'affermazione di ogni
+// curiosità dipende solo dal suo id (così il link «sfida un amico» porta le stesse domande):
+// il secolo falso è uno o due secoli più in là, il luogo falso è lontano almeno 800 km.
+const TF_ROUNDS = 10;
+const TF_POINTS = 500;      // punti per risposta giusta: 5000 in tutto, come gli altri giochi
+const TF_PLACE_KM = 800;
+const TF_GAP = 40;          // anni minimi tra una curiosità e quella di confronto
+function tfDailyDone(){
+  return !!(quizStats.tfDaily && quizStats.tfDaily.date === dateKey(new Date()));
+}
+// curiosità con una data entro un secolo (per secolo e prima/dopo) o con un luogo (per il luogo)
+function tfPool(){
+  const ids = new Set();
+  return quizPool().concat(wherePool()).filter(f => !ids.has(f.id) && ids.add(f.id));
+}
+function centuryOf(y){ return y < 0 ? -Math.ceil(-y / 100) : Math.ceil(y / 100); }
+function centuryLabel(c){ return c < 0 ? `${toRoman(-c)} secolo a.C.` : `${toRoman(c)} secolo`; }
+// curiosità di confronto: quelle con un anno preciso
+function tfAnchors(){
+  const pool = quizPool().filter(f => { const s = yearSpan(f.year); return s && s[0] === s[1]; });
+  return pool.sort((a, b) => (a.id < b.id ? -1 : 1));
+}
+function tfClaim(fact){
+  const rand = seededRandom(hashString('vf-' + fact.id));
+  const span = yearSpan(fact.year);
+  const kinds = [];
+  // il secolo solo se la data sta tutta in un secolo
+  if (span && span[1] - span[0] <= 100 && centuryOf(span[0]) === centuryOf(span[1]) && quizPool().some(f => f.id === fact.id)) kinds.push('century', 'when');
+  if (fact.place && wherePool().some(f => f.id === fact.id)) kinds.push('place');
+  if (!kinds.length) return null;
+  const kind = kinds[Math.floor(rand() * kinds.length)];
+  const truth = rand() < 0.5;
+  if (kind === 'century'){
+    const c = centuryOf(span[0]);
+    let shown = c;
+    if (!truth){
+      const d = (rand() < 0.5 ? -1 : 1) * (rand() < 0.6 ? 1 : 2);
+      shown = c + d;
+      if (shown === 0 || (c > 0) !== (shown > 0)) shown = c - d; // niente secolo zero, e si resta dalla stessa parte di Cristo
+      if (shown === 0) shown = c + 2 * Math.sign(c);
+      if (shown > centuryOf(NOW_YEAR)) shown = c - Math.abs(d);
+    }
+    return { kind, truth: shown === c, text: `È successo nel ${centuryLabel(shown)}.`, mask: 'date' };
+  }
+  if (kind === 'place'){
+    if (truth) return { kind, truth: true, place: fact.place.name, text: `È successo qui: ${fact.place.name}.`, mask: 'place' };
+    const others = wherePool().filter(f => f.place.name !== fact.place.name && geoKm(f.place, fact.place) >= TF_PLACE_KM)
+      .map(f => f.place.name).filter((n, i, a) => a.indexOf(n) === i).sort();
+    if (!others.length) return { kind, truth: true, place: fact.place.name, text: `È successo qui: ${fact.place.name}.`, mask: 'place' };
+    const name = others[Math.floor(rand() * others.length)];
+    return { kind, truth: false, place: name, text: `È successo qui: ${name}.`, mask: 'place' };
+  }
+  // prima o dopo un'altra curiosità, lontana nel tempo almeno TF_GAP anni
+  const anchors = tfAnchors().filter(a => a.id !== fact.id &&
+    (yearSpan(a.year)[0] > span[1] + TF_GAP || yearSpan(a.year)[1] < span[0] - TF_GAP));
+  if (!anchors.length) return { kind: 'century', truth: true, text: `È successo nel ${centuryLabel(centuryOf(span[0]))}.`, mask: 'date' };
+  const anchor = anchors[Math.floor(rand() * anchors.length)];
+  const before = factYear(fact) < factYear(anchor);
+  const sayBefore = truth ? before : !before;
+  return { kind, truth, anchor: anchor.id,
+    text: `È successo ${sayBefore ? 'prima' : 'dopo'} di «${anchor.title}» (${anchor.year}).`, mask: 'date' };
+}
+function pickTfFacts(rand){
+  const pool = tfPool().sort((a, b) => (a.id < b.id ? -1 : 1));
+  const eras = Object.keys(ERA_LABELS);
+  for (let i = eras.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    [eras[i], eras[j]] = [eras[j], eras[i]];
+  }
+  const used = new Set();
+  const picked = [];
+  for (let i = 0; i < TF_ROUNDS * 4 && picked.length < TF_ROUNDS; i++){
+    let list = pool.filter(f => f.era === eras[picked.length % eras.length] && !used.has(f.id));
+    if (!list.length) list = pool.filter(f => !used.has(f.id));
+    if (!list.length) break;
+    const f = list[Math.floor(rand() * list.length)];
+    used.add(f.id);
+    if (tfClaim(f)) picked.push(f);
+  }
+  return picked;
+}
+function tfRound(fact){ return { fact, claim: tfClaim(fact), answer: null, points: 0 }; }
+function tfMaskedTitle(round){
+  return round.claim.mask === 'place' ? maskedPlaceText(round.fact.title, round.fact.place) : escapeHtml(round.fact.title);
+}
+function tfMaskedText(round){
+  return round.claim.mask === 'place' ? maskedPlaceText(round.fact.text, round.fact.place) : maskedQuizText(round.fact.text);
+}
+function renderTfGuess(round){
+  const fact = round.fact;
+  const themes = (fact.themes || []).map(t => THEME_SHORT[t] || t).join(' · ');
+  qStage.innerHTML = `<div class="j-step tf-step">
+    <p class="j-kicker">Affermazione ${quiz.index + 1} di ${quiz.rounds.length} · ${escapeHtml(ERA_LABELS[fact.era])}${themes ? ' · ' + escapeHtml(themes) : ''}</p>
+    <h2 class="j-title">${tfMaskedTitle(round)}</h2>
+    <p class="q-text q-text-guess">${tfMaskedText(round)}</p>
+    <p class="tf-claim">${escapeHtml(round.claim.text)}</p>
+  </div>`;
+  qDock.innerHTML = `<div class="q-row tf-row">
+      <button type="button" class="j-next tf-btn tf-false" data-q="tffalse">Falso</button>
+      <button type="button" class="j-next tf-btn tf-true" data-q="tftrue">Vero</button>
+    </div>`;
+  qDock.querySelector('.tf-true').focus({ preventScroll: true });
+}
+function answerTf(answer){
+  const round = quiz.rounds[quiz.index];
+  if (!round || round.answer !== null) return;
+  round.answer = answer;
+  round.points = answer === round.claim.truth ? TF_POINTS : 0;
+  markRead(round.fact.id);
+  quiz.phase = 'reveal';
+  renderQuiz();
+}
+function tfTruthText(round){
+  const f = round.fact, c = round.claim;
+  if (c.kind === 'place') return c.truth ? `Sì: ${f.place.name}.` : `No: è successo qui, ${f.place.name}, non a ${c.place}.`;
+  if (c.kind === 'century') return `La data è ${f.year}: ${c.truth ? 'proprio così' : 'era un altro secolo'}.`;
+  const a = findFact(c.anchor);
+  return `${f.year} contro ${a ? a.year : ''}: ${c.truth ? 'proprio così' : 'era il contrario'}.`;
+}
+function renderTfReveal(round){
+  const fact = round.fact;
+  const ok = round.points > 0;
+  const last = quiz.index === quiz.rounds.length - 1;
+  qStage.innerHTML = `<div class="j-step tf-step">
+    <p class="j-kicker">${ok ? 'Giusto!' : 'Sbagliato'} · ${round.claim.truth ? 'era vero' : 'era falso'} · +${round.points.toLocaleString('it-IT')} punti</p>
+    <p class="tf-claim tf-${ok ? 'ok' : 'ko'}"><span aria-hidden="true">${ok ? '✓' : '✗'}</span> ${escapeHtml(round.claim.text)}</p>
+    <p class="q-diff">${escapeHtml(tfTruthText(round))}</p>
+    <h2 class="j-title">${escapeHtml(fact.title)}</h2>
+    <p class="q-text">${escapeHtml(fact.text)}</p>
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Viaggia in questa curiosità">${travelIcon}</button>
+      <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
+    </div>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+function tfMark(points){ return points > 0 ? '🟩' : '🟥'; }
+function renderTfEnd(){
+  const total = quiz.total;
+  const right = quiz.rounds.filter(r => r.points > 0).length;
+  qStage.innerHTML = `<div class="j-step">
+    <p class="j-kicker">${quiz.tfDaily ? 'Vero o falso? · sfida di oggi' : quiz.challenge ? 'Vero o falso? · sfida di un amico' : 'Vero o falso?'}${quiz.record ? ' · nuovo record!' : ''}</p>
+    <p class="j-year q-total">${total.toLocaleString('it-IT')}</p>
+    <p class="q-of">punti su ${(quiz.rounds.length * TF_POINTS).toLocaleString('it-IT')} · ${right} ${right === 1 ? 'risposta giusta' : 'risposte giuste'} su ${quiz.rounds.length}</p>
+    ${challengeResultHtml()}
+    <ol class="q-recap">${quiz.rounds.map(r => `<li>
+      <span class="q-recap-mark" aria-hidden="true">${tfMark(r.points)}</span>
+      <span class="q-recap-title">${escapeHtml(r.fact.title)}<small>${escapeHtml(r.claim.text)} ${r.claim.truth ? 'Vero' : 'Falso'}</small></span>
+      <span class="q-recap-pts">${r.points.toLocaleString('it-IT')}</span>
+    </li>`).join('')}</ol>
+    ${quiz.tfDaily ? '<p class="q-note">Domani arriva una sfida nuova.</p>' : ''}
+  </div>`;
+  qDock.innerHTML = `<div class="q-row">
+      <button type="button" class="j-prev q-share" data-q="share" aria-label="Condividi il risultato">${shareIcon}</button>
+      <button type="button" class="j-next q-main" data-q="tf">${quiz.tfDaily ? 'Gioca una partita libera' : 'Gioca ancora'}</button>
+    </div>
+    <button type="button" class="q-link" data-q="free">oppure gioca a Indovina l'anno</button>`;
+  qDock.querySelector('.q-main').focus({ preventScroll: true });
+}
+
+function addAverage(game, total){
+  const v = quizStats.avg[game] || [0, 0];
+  quizStats.avg[game] = [v[0] + total, v[1] + 1];
+}
+// punti per epoca, per le statistiche (Metti in ordine no: ogni manche mescola le epoche)
+function addEraPoints(rounds, max){
+  rounds.forEach(r => {
+    const era = r.fact && r.fact.era;
+    if (!ERA_LABELS[era]) return;
+    const v = quizStats.eraPts[era] || [0, 0];
+    quizStats.eraPts[era] = [v[0] + Math.round(r.points * 1000 / max), v[1] + 1];
+  });
+}
 function finishQuiz(){
   const total = quiz.rounds.reduce((s, r) => s + r.points, 0);
   quiz.total = total;
+  if (quiz.mode !== 'review') logGameDay(quiz);
+  if (quiz.mode === 'tf'){
+    quizStats.tfGames++;
+    addAverage('tf', total);
+    addEraPoints(quiz.rounds, TF_POINTS);
+    quiz.record = total > quizStats.tfBest && quizStats.tfGames > 1;
+    quizStats.tfBest = Math.max(quizStats.tfBest, total);
+    if (quiz.tfDaily && !tfDailyDone()) quizStats.tfDaily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => (r.points ? 1000 : 0)) };
+    persistQuizStats();
+    checkAchievements();
+    persistPassport();
+    flushPassportNews(600);
+    quiz.phase = 'end';
+    renderQuiz();
+    return;
+  }
   if (quiz.mode === 'order'){
     quizStats.orderGames++;
+    addAverage('order', total);
     quiz.record = total > quizStats.orderBest && quizStats.orderGames > 1;
     quizStats.orderBest = Math.max(quizStats.orderBest, total);
     if (quiz.orderDaily && !orderDailyDone()) quizStats.orderDaily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
     persistQuizStats();
+    checkAchievements();
+    persistPassport();
+    flushPassportNews(600);
     quiz.phase = 'end';
     renderQuiz();
     return;
   }
   if (quiz.mode === 'where'){
     quizStats.whereGames++;
+    addAverage('where', total);
+    addEraPoints(quiz.rounds, 1000);
     quiz.record = total > quizStats.whereBest && quizStats.whereGames > 1;
     quizStats.whereBest = Math.max(quizStats.whereBest, total);
     if (quiz.whereDaily && !whereDailyDone()) quizStats.whereDaily = { date: quiz.date, score: total, marks: quiz.rounds.map(r => r.points) };
     persistQuizStats();
+    checkAchievements();
+    persistPassport();
+    flushPassportNews(600);
     quiz.phase = 'end';
     renderQuiz();
     return;
@@ -4297,6 +4746,8 @@ function finishQuiz(){
     return;
   }
   quizStats.games++;
+  addAverage('year', total);
+  addEraPoints(quiz.rounds, 1000);
   quiz.record = total > quizStats.best && quizStats.games > 1;
   quizStats.best = Math.max(quizStats.best, total);
   if (quiz.mode === 'daily' && !(quizStats.daily && quizStats.daily.date === quiz.date)){
@@ -4316,6 +4767,7 @@ function finishQuiz(){
 function renderQuizEnd(){
   if (quiz.mode === 'order') return renderOrderEnd();
   if (quiz.mode === 'where') return renderWhereEnd();
+  if (quiz.mode === 'tf') return renderTfEnd();
   const total = quiz.total;
   const daily = quiz.mode === 'daily';
   const reviewing = quiz.mode === 'review';
@@ -4350,11 +4802,13 @@ function renderQuizEnd(){
 }
 
 async function shareQuizResult(){
-  const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily) || (quiz.mode === 'where' && quiz.whereDaily)
+  const when = quiz.mode === 'daily' || (quiz.mode === 'order' && quiz.orderDaily) || (quiz.mode === 'where' && quiz.whereDaily) || (quiz.mode === 'tf' && quiz.tfDaily)
     ? 'Sfida del ' + new Date(quiz.date + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
     : quiz.challenge ? 'Sfida di un amico' + (quiz.challenge.score !== null ? ` (da battere: ${quiz.challenge.score.toLocaleString('it-IT')})` : '')
-    : quiz.mode === 'order' || quiz.mode === 'where' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
-  const text = `Cronoteca · ${quiz.mode === 'order' ? 'Metti in ordine' : quiz.mode === 'where' ? 'Dove è successo?' : 'Indovina l\'anno'}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * 1000).toLocaleString('it-IT')}\n${quiz.rounds.map(r => quizMark(r.points)).join('')}\nRiesci a fare meglio? Stesse curiosità, stesso gioco:`;
+    : quiz.mode === 'order' || quiz.mode === 'where' || quiz.mode === 'tf' ? 'Partita' : 'Partita libera' + (quiz.topic ? ' · ' + topicLabel(quiz.topic) : '');
+  const tf = quiz.mode === 'tf';
+  const game = quiz.mode === 'order' ? 'Metti in ordine' : quiz.mode === 'where' ? 'Dove è successo?' : tf ? 'Vero o falso?' : 'Indovina l\'anno';
+  const text = `Cronoteca · ${game}\n${when}: ${quiz.total.toLocaleString('it-IT')} punti su ${(quiz.rounds.length * (tf ? TF_POINTS : 1000)).toLocaleString('it-IT')}\n${quiz.rounds.map(r => (tf ? tfMark(r.points) : quizMark(r.points))).join('')}\nRiesci a fare meglio? Stesse curiosità, stesso gioco:`;
   const url = challengeUrl() || location.origin + location.pathname + '?gioco';
   if (navigator.share){
     try { await navigator.share({ text, url }); return; }
@@ -4374,7 +4828,8 @@ qDock.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-q]');
   if (!btn) return;
   const action = btn.dataset.q;
-  if (['daily', 'free', 'review', 'order', 'orderDaily', 'where', 'whereDaily'].includes(action)) startQuiz(action);
+  if (['daily', 'free', 'review', 'order', 'orderDaily', 'where', 'whereDaily', 'tf', 'tfDaily'].includes(action)) startQuiz(action);
+  else if (action === 'tftrue' || action === 'tffalse') answerTf(action === 'tftrue');
   else if (action === 'check') checkOrder();
   else if (action === 'wcheck') checkWhere();
   else if (action === 'challenge') startChallenge();
@@ -5225,7 +5680,7 @@ function cloudDirty(){
 }
 function todayScores(){
   const days = {};
-  [['year', quizStats.daily], ['order', quizStats.orderDaily], ['where', quizStats.whereDaily]].forEach(([k, d]) => {
+  [['year', quizStats.daily], ['order', quizStats.orderDaily], ['where', quizStats.whereDaily], ['tf', quizStats.tfDaily]].forEach(([k, d]) => {
     if (d && d.date){ (days[d.date] = days[d.date] || {})[k] = d.score; }
   });
   return days;
@@ -5535,14 +5990,14 @@ async function refreshBoard(){
   // i miei punteggi di oggi si vedono subito, anche prima che arrivino all'account
   const mine = todayScores()[today] || {};
   rows.forEach(r => { if (r.me) r.scores = Object.assign({}, r.scores, mine); });
-  rows.forEach(r => { r.total = ['year', 'order', 'where'].reduce((t, k) => t + (Number(r.scores[k]) || 0), 0); });
+  rows.forEach(r => { r.total = ['year', 'order', 'where', 'tf'].reduce((t, k) => t + (Number(r.scores[k]) || 0), 0); });
   rows.sort((a, b) => b.total - a.total || (a.me ? -1 : 1));
   const cell = v => Number.isFinite(Number(v)) && v !== undefined ? Number(v).toLocaleString('it-IT') : '–';
   const friends = rows.length - 1;
   box.innerHTML = `${head}
     <table class="g-table">
-      <thead><tr><th scope="col"><span class="sr-only">Posizione</span></th><th scope="col">Nome</th><th scope="col" title="Indovina l'anno">Anno</th><th scope="col" title="Metti in ordine">Ordine</th><th scope="col" title="Dove è successo?">Dove</th><th scope="col">Totale</th></tr></thead>
-      <tbody>${rows.map((r, i) => `<tr${r.me ? ' class="me"' : ''}><td>${r.total ? i + 1 : ''}</td><th scope="row">${escapeHtml(r.name)}${r.me ? ' <small>(tu)</small>' : ''}</th><td>${cell(r.scores.year)}</td><td>${cell(r.scores.order)}</td><td>${cell(r.scores.where)}</td><td><b>${r.total.toLocaleString('it-IT')}</b></td></tr>`).join('')}</tbody>
+      <thead><tr><th scope="col"><span class="sr-only">Posizione</span></th><th scope="col">Nome</th><th scope="col" title="Indovina l'anno">Anno</th><th scope="col" title="Metti in ordine">Ordine</th><th scope="col" title="Dove è successo?">Dove</th><th scope="col" title="Vero o falso?">V/F</th><th scope="col">Totale</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr${r.me ? ' class="me"' : ''}><td>${r.total ? i + 1 : ''}</td><th scope="row">${escapeHtml(r.name)}${r.me ? ' <small>(tu)</small>' : ''}</th><td>${cell(r.scores.year)}</td><td>${cell(r.scores.order)}</td><td>${cell(r.scores.where)}</td><td>${cell(r.scores.tf)}</td><td><b>${r.total.toLocaleString('it-IT')}</b></td></tr>`).join('')}</tbody>
     </table>
     ${friends ? '' : '<p class="g-board-p">Ancora nessun amico: invita qualcuno con il link o il tuo codice.</p>'}
     <div class="g-row">

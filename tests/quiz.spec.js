@@ -15,8 +15,8 @@ test('la sfida di oggi: cinque curiosità, una per epoca, uguali a ogni apertura
   await page.click('#openQuiz');
   const quizEl = page.locator('#quiz');
   await expect(quizEl).toBeVisible();
-  await expect(quizEl.locator('.j-title')).toHaveText('Tre giochi, una sfida nuova ogni giorno');
-  await expect(quizEl.locator('.g-card')).toHaveCount(3);
+  await expect(quizEl.locator('.j-title')).toHaveText('Quattro giochi, una sfida nuova ogni giorno');
+  await expect(quizEl.locator('.g-card')).toHaveCount(4);
   await expect(quizEl.locator('.g-card[data-game="year"] .g-status')).toHaveText('La sfida di oggi ti aspetta');
   await page.click('[data-q="daily"]');
   const rounds = await page.evaluate(() => quiz.rounds.map(r => ({ id: r.fact.id, era: r.fact.era, title: r.fact.title })));
