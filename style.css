@@ -1452,3 +1452,19 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .pp-month .pp-stats{ margin-bottom:10px; }
 .pp-month-era{ margin:0 0 12px; font-size:14px; color:var(--muted); }
 .pp-month .tool-btn svg{ width:13px; height:13px; }
+
+/* ---------- glossario ---------- */
+.gl{
+  font:inherit; color:inherit; background:none; border:0; padding:0; margin:0; cursor:help;
+  text-decoration:underline dotted; text-decoration-color:var(--accent); text-decoration-thickness:1.5px; text-underline-offset:3px;
+}
+.gl[aria-expanded="true"]{ background:rgb(var(--ink) / 0.12); border-radius:4px; }
+.gloss{
+  position:fixed; z-index:200; padding:12px 40px 12px 14px; border-radius:14px;
+  color:var(--pop-text); background:var(--pop-bg); box-shadow:0 12px 36px rgb(0 0 0 / 0.35);
+}
+.gloss[hidden]{ display:none; }
+.gloss-t{ margin:0 0 4px; font-family:'Fraunces', serif; font-weight:700; font-size:16px; }
+.gloss-d{ margin:0; font-size:calc(14px * var(--ts)); line-height:1.5; color:var(--pop-text); }
+.gloss-close{ position:absolute; top:6px; right:6px; width:30px; height:30px; display:grid; place-items:center; border:0; border-radius:50%; background:none; color:var(--pop-muted); cursor:pointer; }
+.gloss-close svg{ width:16px; height:16px; }

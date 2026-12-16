@@ -1927,6 +1927,95 @@ function handleCardActions(e){
 }
 feed.addEventListener('click', handleCardActions);
 
+// ---------- glossario ----------
+// Le parole meno comuni (visir, conciatori, cuneiforme…) nel racconto del viaggio e nella raccolta
+// si possono toccare: compare una spiegazione breve. Le parole stanno in glossary.json, ognuna
+// con le sue forme («crociata», «crociate», «crociati») e la spiegazione; si spiega solo la prima
+// volta che compare in un testo.
+let glossary = null;      // { re, byForm }
+let glossaryLoading = null;
+function loadGlossary(){
+  if (glossary || glossaryLoading) return glossaryLoading;
+  glossaryLoading = fetch('glossary.json').then(r => (r.ok ? r.json() : [])).then(list => {
+    const byForm = new Map();
+    list.forEach((entry, i) => (entry.f || []).forEach(form => byForm.set(form.toLowerCase(), i)));
+    const forms = [...byForm.keys()].sort((a, b) => b.length - a.length).map(f => f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    glossary = { list, byForm, re: forms.length ? new RegExp(`(?<!\\p{L})(?:${forms.join('|')})(?!\\p{L})`, 'giu') : null };
+  }).catch(() => { glossary = { list: [], byForm: new Map(), re: null }; });
+  return glossaryLoading;
+}
+function glossHtml(text, seen){
+  const s = String(text || '');
+  if (!glossary || !glossary.re) return escapeHtml(s);
+  const done = seen || new Set();
+  let html = '', at = 0, m;
+  glossary.re.lastIndex = 0;
+  while ((m = glossary.re.exec(s))){
+    const i = glossary.byForm.get(m[0].toLowerCase());
+    if (i === undefined || done.has(i)) continue;
+    done.add(i);
+    html += escapeHtml(s.slice(at, m.index)) +
+      `<button type="button" class="gl" data-gl="${i}" aria-haspopup="dialog" aria-expanded="false">${escapeHtml(m[0])}</button>`;
+    at = m.index + m[0].length;
+  }
+  return html + escapeHtml(s.slice(at));
+}
+const glossEl = document.getElementById('gloss');
+let glossFrom = null;
+function closeGloss(){
+  if (glossEl.hidden) return false;
+  glossEl.hidden = true;
+  if (glossFrom){ glossFrom.setAttribute('aria-expanded', 'false'); if (document.contains(glossFrom)) glossFrom.focus({ preventScroll: true }); }
+  glossFrom = null;
+  return true;
+}
+function openGloss(btn){
+  const entry = glossary && glossary.list[Number(btn.dataset.gl)];
+  if (!entry) return;
+  if (glossFrom === btn){ closeGloss(); return; }
+  closeGloss();
+  glossFrom = btn;
+  btn.setAttribute('aria-expanded', 'true');
+  glossEl.querySelector('.gloss-t').textContent = entry.t;
+  glossEl.querySelector('.gloss-d').textContent = entry.d;
+  glossEl.hidden = false;
+  // sotto la parola, o sopra se non c'è posto; sempre dentro lo schermo
+  const r = btn.getBoundingClientRect();
+  const w = Math.min(320, window.innerWidth - 24);
+  glossEl.style.width = w + 'px';
+  glossEl.style.left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + 'px';
+  const h = glossEl.offsetHeight;
+  const below = r.bottom + 10 + h < window.innerHeight - 12;
+  glossEl.style.top = (below ? r.bottom + 10 : Math.max(12, r.top - 10 - h)) + 'px';
+  glossEl.querySelector('.gloss-close').focus({ preventScroll: true });
+}
+// la parola toccata non apre la scheda né fa andare avanti il viaggio
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('.gl[data-gl]');
+  if (btn){ e.stopPropagation(); e.preventDefault(); openGloss(btn); return; }
+  if (!glossEl.hidden && !glossEl.contains(e.target)){ closeGloss(); }
+}, true);
+document.addEventListener('pointerdown', (e) => {
+  // un tocco fuori chiude la spiegazione, senza fare altro
+  if (!glossEl.hidden && !glossEl.contains(e.target) && !e.target.closest('.gl')){
+    e.stopPropagation();
+    glossEl.dataset.swallow = '1';
+    setTimeout(() => { delete glossEl.dataset.swallow; }, 700);
+    closeGloss();
+  }
+}, true);
+document.addEventListener('click', (e) => {
+  if (glossEl.dataset.swallow){ delete glossEl.dataset.swallow; e.stopPropagation(); e.preventDefault(); }
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && closeGloss()){ e.stopPropagation(); e.preventDefault(); }
+}, true);
+glossEl.querySelector('.gloss-close').addEventListener('click', closeGloss);
+window.addEventListener('resize', () => closeGloss());
+// il glossario arriva quando la pagina è pronta: non serve per il primo disegno
+(window.requestIdleCallback || ((f) => setTimeout(f, 1500)))(() => loadGlossary());
+document.addEventListener('scroll', () => closeGloss(), true);
+
 // ---------- viaggio nel tempo ----------
 // Toccando una curiosità si parte: gli anni scorrono all'indietro (o in avanti) fino alla
 // data, poi la curiosità si racconta a tappe sopra la sua scena. Alla fine si può
@@ -2450,11 +2539,12 @@ function renderStep(dir = 1){
   } else if (step.type === 'story'){
     el.innerHTML = `<p class="j-kicker">${step.parts > 1 ? `Il racconto · ${step.part + 1} di ${step.parts}` : 'Il racconto'}</p><p class="j-story${step.part ? ' cont' : ''}"></p>`;
     const p = el.querySelector('.j-story');
+    const glossed = new Set(); // ogni parola del glossario si spiega una volta sola per tappa
     step.sentences.forEach((t, i) => {
       const span = document.createElement('span');
       span.className = 's';
       span.style.animationDelay = (0.15 + i * 0.55) + 's';
-      span.textContent = t + ' ';
+      span.innerHTML = glossHtml(t, glossed) + ' ';
       p.appendChild(span);
     });
   } else if (step.type === 'meanwhile'){
@@ -2753,7 +2843,7 @@ function buildFavItem(fact, isSaved = true){
     (fact.source === 'wikipedia' ? ' · Wikipedia' : '');
   li.querySelector('.fav-year').textContent = fact.year;
   li.querySelector('.fav-title').textContent = fact.title;
-  li.querySelector('.fav-text').textContent = fact.text;
+  li.querySelector('.fav-text').innerHTML = glossHtml(fact.text);
   li.querySelectorAll('[data-id]').forEach(el => { el.dataset.id = fact.id; });
   if (TTS && speakingId === fact.id) updateListenButtons(li); // la lettura in corso si vede anche qui
   setSaveButtonState(li.querySelector('.save'), isSaved);
@@ -3088,7 +3178,15 @@ const PATHS = [
   { id: 'fede', title: 'Fede e potere', desc: 'Faraoni, papi, riformatori e concili: quando la religione ha cambiato la storia.',
     ids: ['f-538', 'f-216', 'f-539', 'f-283', 'f-148', 'f-540', 'f-541', 'f-542'] },
   { id: 'giorni', title: 'La vita di tutti i giorni', desc: 'Graffiti, cibo da strada, terme, forchette e semafori: la storia vista dalla strada.',
-    ids: ['f-235', 'f-501', 'f-537', 'f-75', 'f-532', 'f-534', 'f-535', 'f-536'] }
+    ids: ['f-235', 'f-501', 'f-537', 'f-75', 'f-532', 'f-534', 'f-535', 'f-536'] },
+  { id: 'donne', title: 'Donne nella storia', desc: 'Regine, scienziate, pittrici, elettrici e cosmonaute: donne che hanno lasciato il segno, da Hatshepsut a Valentina Tereškova.',
+    ids: ['f-211', 'f-209', 'f-254', 'f-267', 'f-377', 'f-383', 'f-440', 'f-468'] },
+  { id: 'italia', title: 'Inventato in Italia', desc: 'Università, occhiali, partita doppia, pila, radio, Vespa e un computer da scrivania: idee nate in Italia.',
+    ids: ['f-24', 'f-132', 'f-323', 'f-167', 'f-435', 'f-450', 'f-483', 'f-482'] },
+  { id: 'epidemie', title: 'Epidemie e contagi', desc: 'Dalla peste antonina al vaiolo sconfitto: come le malattie hanno cambiato il mondo e come abbiamo imparato a difenderci.',
+    ids: ['f-260', 'f-266', 'f-127', 'f-21', 'f-388', 'f-387', 'f-190', 'f-489'] },
+  { id: 'soldi', title: 'Soldi, banche e borse', desc: 'Tavolette per fare i conti, prime monete, banconote cinesi, fiorini, azioni e bolle: la storia del denaro.',
+    ids: ['f-206', 'f-252', 'f-275', 'f-557', 'f-316', 'f-589', 'f-79', 'f-185'] }
 ];
 function findPath(id){ return PATHS.find(p => p.id === id); }
 function pathProgress(p){ return p.ids.filter(id => passportVisited.has(id)).length; }

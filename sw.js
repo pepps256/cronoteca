@@ -13,6 +13,7 @@ const APP_SHELL = [
   './firebase-config.js',
   './manifest.json',
   './facts.json',
+  './glossary.json',
   './map/world.svg',
   './widgets/oggi-template.json',
   './icons/icon.svg',
