@@ -161,7 +161,7 @@ test('ogni curiosità ha un anno e una scena', async ({ page }) => {
   expect(problems).toEqual([]);
   // la stessa curiosità ha sempre la stessa scena
   const same = await page.evaluate(() => {
-    const strip = s => s.replace(/id="s\d+|url\(#s\d+/g, '');
+    const strip = s => s.replace(/id="s\d+|url\(#s\d+|href="#s\d+/g, '');
     return strip(sceneSvg(ALL_SEEDS[0])) === strip(sceneSvg(ALL_SEEDS[0]));
   });
   expect(same).toBe(true);
@@ -190,34 +190,27 @@ test('saltando il viaggio il segnalino arriva subito all\'anno della curiosità'
   expect(Math.abs(where.at - where.want)).toBeLessThan(1);
 });
 
-test('il paesaggio segue l\'argomento: mare, montagna, neve, deserto', async ({ page }) => {
+test('la carta è centrata sul luogo della curiosità', async ({ page }) => {
   await openApp(page);
+  await page.evaluate(() => loadMapLand());
   const r = await page.evaluate(() => {
-    const byTitle = t => ALL_SEEDS.find(f => f.title === t);
-    const setting = t => { const f = byTitle(t); return f ? sceneSetting(f) : 'manca'; };
-    const bad = [];
-    // ogni ambientazione, in ogni epoca e a ogni ora, dà una scena valida
-    for (const s of ['mare', 'montagna', 'neve', 'deserto']){
-      for (const era of ['antichita', 'medioevo', 'rinascimento', 'moderna', 'contemporanea']){
-        for (const time of SCENE_TIMES){
-          const svg = sceneSvg({ id: `prova-${s}-${era}`, era, title: s, text: s === 'mare' ? 'le navi' : s === 'montagna' ? 'le Alpi' : s === 'neve' ? 'la neve' : 'il deserto', themes: ['vita'] }, { time });
-          const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
-          if (doc.querySelector('parsererror') || /NaN|undefined/.test(svg) || !svg.includes(`data-setting="${s}"`)) bad.push(`${s} ${era} ${time}`);
-        }
-      }
-    }
+    const parse = svg => new DOMParser().parseFromString(svg, 'image/svg+xml');
+    const withPlace = ALL_SEEDS.find(f => f.place && f.place.name === 'Boston');
+    const without = ALL_SEEDS.find(f => !f.place);
+    const a = parse(sceneSvg(withPlace)), b = parse(sceneSvg(without));
     return {
-      bad,
-      fixMissing: Object.keys(SCENE_SETTING_FIX).filter(id => !ALL_SEEDS.some(f => f.id === id)),
-      pirati: setting('Cesare e i pirati'), alpi: setting('Elefanti sulle Alpi'),
-      polo: setting('La corsa al Polo Sud'), piramidi: setting('Operai, non schiavi'),
-      internet: setting('Una rete che sostituì i cataloghi cartacei'),
-      plain: sceneSvg(ALL_SEEDS.find(f => !sceneSetting(f))).includes('data-setting')
+      ok: !a.querySelector('parsererror') && !b.querySelector('parsererror'),
+      land: a.documentElement.dataset.land,
+      name: [...a.querySelectorAll('text')].map(t => t.textContent),
+      // il luogo ha il segnalino; senza luogo c'è il planisfero col nome dell'epoca
+      pin: !!a.querySelector('circle.glow-win'), noPin: !b.querySelector('circle.glow-win'),
+      era: [...b.querySelectorAll('text')].map(t => t.textContent).includes(ERA_LABELS[without.era]),
+      // le isole lontane restano fuori: la carta di Boston è molto più leggera del planisfero
+      lighter: sceneSvg(withPlace).length < sceneSvg(without).length
     };
   });
-  expect(r.bad).toEqual([]);
-  expect(r.fixMissing).toEqual([]);
-  expect([r.pirati, r.alpi, r.polo, r.piramidi]).toEqual(['mare', 'montagna', 'neve', 'deserto']);
-  expect(r.internet).toBeNull(); // «navigare» in rete non è il mare
-  expect(r.plain).toBe(false);
+  expect(r.ok).toBe(true);
+  expect(r.land).toBe('1');
+  expect(r.name).toContain('Boston');
+  expect(r.pin && r.noPin && r.era && r.lighter).toBe(true);
 });
