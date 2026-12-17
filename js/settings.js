@@ -26,12 +26,12 @@ function timelinePos(year){
 }
 // inquadrature della scena, una per tappa: la "camera" si sposta mentre si va avanti
 const CAMERA = [
-  { kx: '0%', ky: '0%', ks: 1.02, l: 0 },
-  { kx: '0%', ky: '-2%', ks: 1.08, l: 0 },
-  { kx: '-3%', ky: '-4%', ks: 1.14, l: 1 },
-  { kx: '3%', ky: '-3%', ks: 1.12, l: 2 },
-  { kx: '-2%', ky: '-6%', ks: 1.2, l: 3 },
-  { kx: '2%', ky: '-2%', ks: 1.06, l: 4 }
+  { kx: '0%', ky: '0%', ks: 1.02 },
+  { kx: '0%', ky: '-2%', ks: 1.08 },
+  { kx: '-3%', ky: '-4%', ks: 1.14 },
+  { kx: '3%', ky: '-3%', ks: 1.12 },
+  { kx: '-2%', ky: '-6%', ks: 1.2 },
+  { kx: '2%', ky: '-2%', ks: 1.06 }
 ];
 
 const journeyEl = document.getElementById('journey');
@@ -339,11 +339,6 @@ function setCamera(index){
   svg.style.setProperty('--kx', cam.kx);
   svg.style.setProperty('--ky', cam.ky);
   svg.style.setProperty('--ks', cam.ks);
-  // parallasse: i piani più vicini si spostano di più
-  [['l-far', 3], ['l-mid', 7], ['l-near', 14]].forEach(([cls, k]) => {
-    const g = svg.querySelector('.' + cls);
-    if (g) g.style.transform = `translateX(${(-cam.l * k + (index % 2 ? k : 0)).toFixed(0)}px)`;
-  });
 }
 
 function renderStep(dir = 1){
