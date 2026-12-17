@@ -20,7 +20,7 @@ class SwVersionTest(unittest.TestCase):
         self.assertNotEqual(a, sw_version.expected_name(text + '\n// altro'))
         # cambiare solo il nome no: il nome non entra nell'impronta
         self.assertEqual(a, sw_version.expected_name(sw_version.NAME_RE.sub("const CACHE_NAME = 'x';", text)))
-        self.assertIn('app.js', sw_version.shell_files(text))
+        self.assertIn('js/main.js', sw_version.shell_files(text))
 
 
 if __name__ == '__main__':

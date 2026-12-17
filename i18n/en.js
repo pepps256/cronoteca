@@ -1,8 +1,8 @@
 // Cronoteca in inglese: il motore della traduzione dell'interfaccia.
-// index.html carica questo file solo quando la lingua è l'inglese, prima di app.js.
+// index.html carica questo file solo quando la lingua è l'inglese, prima dei file di js/.
 // Sopra il dizionario (frase italiana → inglese), sotto il motore.
 //
-// app.js scrive le sue scritte in italiano; qui le si traduce quando entrano nella pagina:
+// js/*.js scrive le sue scritte in italiano; qui le si traduce quando entrano nella pagina:
 // testi e attributi (aria-label, title, placeholder, alt). Il dizionario ha le frasi italiane
 // come chiavi; {0}, {1}… stanno per parti che cambiano (numeri, nomi, anni), che a loro volta
 // si traducono se il dizionario le conosce. Le frasi assenti restano come sono.

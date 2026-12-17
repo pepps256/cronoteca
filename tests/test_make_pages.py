@@ -22,7 +22,7 @@ class MakePages(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
     def test_nomi_uguali_all_app(self):
-        with open(os.path.join(ROOT, 'app.js'), encoding='utf-8') as fh:
+        with open(os.path.join(ROOT, 'js', 'core.js'), encoding='utf-8') as fh:
             src = fh.read()
         self.assertEqual(js_object(src, 'ERA_LABELS'), make_pages.ERA_LABELS)
         self.assertEqual(js_object(src, 'ERA_COLORS'), make_pages.ERA_COLORS)
