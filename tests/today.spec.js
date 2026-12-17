@@ -49,8 +49,9 @@ test('archivio: le curiosità con la data di oggi vengono prima, anche senza Wik
   // «un altro» passa agli anniversari dei giorni vicini
   await first.locator('.today-other').click();
   const next = page.locator('#feed > .slide').first();
-  await expect(next).toHaveAttribute('data-id', 'f-175');
-  await expect(next.locator('.today-badge')).toContainText('In questi giorni · 15 luglio');
+  // a pari distanza viene prima il giorno precedente
+  await expect(next).toHaveAttribute('data-id', 'f-739');
+  await expect(next.locator('.today-badge')).toContainText('In questi giorni · 13 luglio');
 });
 
 test('archivio: con Wikipedia, prima l\'archivio e poi Wikipedia', async ({ page, wiki }) => {
@@ -64,6 +65,12 @@ test('archivio: con Wikipedia, prima l\'archivio e poi Wikipedia', async ({ page
 
 test('archivio: senza anniversari oggi, quelli dei giorni vicini (anche a cavallo di capodanno)', async ({ page, wiki }) => {
   await fixDate(page, wiki, '2026-12-30');
+  // l'archivio ha una curiosità per ogni giorno: qui si tolgono le date dal 29 al 31 dicembre
+  await page.route(/facts\.json/, async route => {
+    const res = await route.fetch();
+    const facts = (await res.json()).map(f => /^12-(29|30|31)$/.test(f.day || '') ? { ...f, day: undefined } : f);
+    await route.fulfill({ response: res, json: facts });
+  });
   await openApp(page);
   const first = page.locator('#feed > .slide').first();
   await expect(first).toHaveClass(/today-slide/);
