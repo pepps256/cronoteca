@@ -27,6 +27,7 @@ test('nella scheda le date delle curiosità collegate si leggono con i colori di
 });
 
 test('feed, menu e pannelli', async ({ page }) => {
+  test.slow(); // axe gira una dozzina di volte: su CI supera i 30 secondi
   await openApp(page);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);
   await page.waitForTimeout(600); // le schede entrano con una dissolvenza

@@ -14,8 +14,8 @@ test('scorrendo a lungo le scene lontane si tolgono e tornano quando si risale',
   }
   await page.evaluate(() => { feed.scrollTop = feed.scrollHeight; });
   await expect.poll(() => page.locator('#feed .scene .scene-svg').count()).toBeLessThan(20);
-  // la scheda in vista ha la sua scena
-  await expect(page.locator('#feed .slide.in-view .scene-svg')).toHaveCount(1);
+  // la scheda in vista ha la sua scena (in fondo può caricarsene un'altra accanto, quindi almeno una)
+  await expect.poll(() => page.locator('#feed .slide.in-view .scene-svg').count()).toBeGreaterThan(0);
   await expect(page.locator(`#feed .slide[data-id="${firstId}"] .scene-svg`)).toHaveCount(0);
   // risalendo in cima la prima scena si ridisegna
   await page.evaluate(() => { feed.scrollTop = 0; });
