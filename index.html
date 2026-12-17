@@ -33,8 +33,8 @@
 (function(){ var c = ''; try { c = localStorage.getItem('cronoteca-theme') || ''; } catch (e) {}
   var light = c === 'light' || (c !== 'dark' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
   document.documentElement.dataset.theme = light ? 'light' : 'dark';
-  // le curiosità si chiedono subito, insieme a stile e codice, invece di aspettare che app.js
-  // sia scaricato ed eseguito: app.js usa questa richiesta se c'è (vedi loadSeedFacts)
+  // le curiosità si chiedono subito, insieme a stile e codice, invece di aspettare che il codice
+  // (js/) sia scaricato ed eseguito: js/core.js usa questa richiesta se c'è (vedi loadSeedFacts)
   // lingua: quella scelta nelle Impostazioni (o con ?lang=en nel link); la prima volta l'italiano
   // se il browser lo conosce, altrimenti l'inglese. I motori di ricerca vedono sempre l'italiano.
   var lang = 'it';
@@ -47,7 +47,7 @@
       if (!it) lang = 'en';
     } } catch (e) {}
   document.documentElement.lang = lang;
-  // in inglese il dizionario dell'interfaccia arriva prima di app.js (gli script defer partono in ordine)
+  // in inglese il dizionario dell'interfaccia arriva prima dei file di js/ (gli script defer partono in ordine)
   if (lang === 'en') document.write('<script src="i18n/en.js" defer><\/script>');
   try { if (window.fetch) { window.__factsLang = lang; window.__factsRequest = fetch(lang === 'en' ? 'facts.en.json' : 'facts.json', { cache: 'no-cache' }); } } catch (e) {}
   // dimensione del testo e carattere più leggibile (Impostazioni > Aspetto)
@@ -352,6 +352,14 @@
 <div class="toast" id="toast" role="status" aria-live="polite">Copiato negli appunti</div>
 
 <script src="firebase-config.js" defer></script>
-<script src="app.js" defer></script>
+<script src="js/core.js" defer></script>
+<script src="js/feed.js" defer></script>
+<script src="js/share.js" defer></script>
+<script src="js/settings.js" defer></script>
+<script src="js/passport.js" defer></script>
+<script src="js/games.js" defer></script>
+<script src="js/explore.js" defer></script>
+<script src="js/account.js" defer></script>
+<script src="js/main.js" defer></script>
 </body>
 </html>

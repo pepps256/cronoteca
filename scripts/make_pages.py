@@ -24,7 +24,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 from check_facts import year_span  # noqa: E402
 
-# tenere allineati con ERA_COLORS, ERA_LABELS e THEME_LABELS in app.js (una prova lo verifica)
+# tenere allineati con ERA_COLORS, ERA_LABELS e THEME_LABELS in js/core.js (una prova lo verifica)
 ERA_COLORS = {'antichita': '#E08A4E', 'medioevo': '#8FB37A', 'rinascimento': '#E3B64C',
               'moderna': '#7FA3D9', 'contemporanea': '#E2716A'}
 ERA_LABELS = {'antichita': 'Antichità', 'medioevo': 'Medioevo', 'rinascimento': 'Rinascimento',
@@ -50,7 +50,7 @@ def site_url():
 
 
 def fact_year(f):
-    """Come factYear in app.js: l'anno usato per mettere in fila le curiosità."""
+    """Come factYear in js/core.js: l'anno usato per mettere in fila le curiosità."""
     span = year_span(str(f.get('year', '')))
     if span:
         y = math.floor((span[0] + span[1]) / 2 + 0.5)  # come Math.round in JavaScript

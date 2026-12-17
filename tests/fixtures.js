@@ -34,6 +34,8 @@ const test = base.test.extend({
       });
     }
     await use();
+    // una prova che finisce mentre facts.json sta ancora arrivando non deve far fallire la successiva
+    if (!keepDays) await page.unrouteAll({ behavior: 'ignoreErrors' });
   }, { auto: true }],
 
   // Le prove non usano mai il progetto Firebase vero: per default l'app gira senza account

@@ -48,7 +48,7 @@
   --safe-bottom:env(safe-area-inset-bottom);
 }
 
-/* Tema chiaro: lo sceglie app.js mettendo data-theme="light" su <html>
+/* Tema chiaro: lo sceglie js/feed.js mettendo data-theme="light" su <html>
    (segue l'impostazione del telefono, oppure la scelta fatta nei Preferiti) */
 :root[data-theme="light"]{
   --ink:38 30 44;
