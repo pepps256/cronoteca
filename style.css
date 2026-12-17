@@ -737,6 +737,11 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 .search-unread input{ width:16px; height:16px; margin:0; accent-color:var(--gold-2); cursor:pointer; }
 .search-recent-head{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px 0; }
 .search-recent-head[hidden]{ display:none; }
+.search-ideas{ padding:14px 18px 0; }
+.search-ideas[hidden]{ display:none; }
+.search-ideas .si-random{ margin-top:10px; }
+.si-k{ margin:16px 0 8px; font-size:13.5px; color:var(--muted); }
+.si-list{ margin:0; }
 .search-recent-h{ margin:0; font-family:'Fraunces', serif; font-weight:650; font-size:17px; color:var(--text); }
 
 /* ---------- viaggio nel tempo ---------- */

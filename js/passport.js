@@ -432,7 +432,8 @@ function monthSummary(){
 function monthSummaryHtml(){
   const m = monthSummary();
   if (!m) return '';
-  const stat = (n, one, many) => `<li><span class="pp-num">${formatCount(n)}</span><span class="pp-lbl">${n === 1 ? one : many}</span></li>`;
+  // i contatori a zero non si mostrano: il mese racconta quello che si è fatto
+  const stat = (n, one, many) => n ? `<li><span class="pp-num">${formatCount(n)}</span><span class="pp-lbl">${n === 1 ? one : many}</span></li>` : '';
   return `<section class="pp-month">
     <h3 class="pp-h">Il tuo ${escapeHtml(m.month)} nella storia</h3>
     <ul class="pp-stats">
@@ -490,8 +491,8 @@ function renderPassport(){
       : `<ul class="pp-stats">
       ${stat(formatCount(passportVisited.size), passportVisited.size === 1 ? 'curiosità visitata' : 'curiosità visitate')}
       ${stat(formatCount(stamps), stamps === 1 ? 'timbro' : 'timbri')}
-      ${stat(formatCount(p.paths.length), p.paths.length === 1 ? 'percorso completato' : 'percorsi completati')}
-      ${stat(formatCount(streak), streak === 1 ? 'giorno di fila' : 'giorni di fila')}
+      ${p.paths.length ? stat(formatCount(p.paths.length), p.paths.length === 1 ? 'percorso completato' : 'percorsi completati') : ''}
+      ${streak ? stat(formatCount(streak), streak === 1 ? 'giorno di fila' : 'giorni di fila') : ''}
     </ul>`}
     ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${openIcon}<span>${escapeHtml(fresh ? 'Apri la tua prima curiosità' : sug.label)}</span></button>` : ''}
     ${monthSummaryHtml()}

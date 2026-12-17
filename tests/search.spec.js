@@ -100,3 +100,35 @@ test('la ricerca vuota mostra le curiosità aperte di recente, che si possono ca
   await expect(page.locator('#searchList .fav')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('cronoteca-history-v1'))).toBeNull();
 });
+
+test('la ricerca vuota propone luoghi, temi e una curiosità a caso', async ({ page }) => {
+  await openApp(page);
+  await page.click('#openSearch');
+  const ideas = page.locator('#searchIdeas');
+  await expect(ideas).toBeVisible();
+  // il primo luogo è quello con più curiosità, e toccandolo lo si cerca
+  const top = await page.evaluate(() => {
+    const n = {};
+    searchPool().forEach(f => { if (f.place) n[f.place.name] = (n[f.place.name] || 0) + 1; });
+    return Object.entries(n).sort((a, b) => b[1] - a[1])[0][0];
+  });
+  const first = ideas.locator('[data-q]').first();
+  await expect(first).toHaveAttribute('data-q', top);
+  await first.click();
+  await expect(page.locator('#searchInput')).toHaveValue(top);
+  await expect(ideas).toBeHidden();
+  await expect(page.locator('#searchList .fav').first()).toBeVisible();
+  // svuotando il campo le idee tornano; un tema diventa il filtro
+  await page.fill('#searchInput', '');
+  await expect(ideas).toBeVisible();
+  await ideas.locator('.si-theme[data-theme="cibo"]').click();
+  await expect(page.locator('#searchTheme')).toHaveValue('cibo');
+  await expect(ideas).toBeHidden();
+  const themes = await page.locator('#searchList .fav').evaluateAll(els => els.map(e => findFact(e.dataset.id).themes));
+  expect(themes.length).toBeGreaterThan(0);
+  for (const t of themes) expect(t).toContain('cibo');
+  // «Una curiosità a caso» apre una scheda
+  await page.selectOption('#searchTheme', '');
+  await ideas.locator('.si-random').click();
+  await expect(page.locator('#journey .j-title')).toBeVisible();
+});

@@ -588,6 +588,7 @@ const searchEra = document.getElementById('searchEra');
 const searchTheme = document.getElementById('searchTheme');
 const searchUnread = document.getElementById('searchUnread');
 const searchRecentHead = document.getElementById('searchRecentHead');
+const searchIdeas = document.getElementById('searchIdeas');
 Object.entries(ERA_LABELS).forEach(([k, v]) => searchEra.add(new Option(v, k)));
 Object.entries(THEME_LABELS).forEach(([k, v]) => searchTheme.add(new Option(v, k)));
 function searchFiltersOn(){
@@ -627,14 +628,62 @@ document.getElementById('searchRecentClear').addEventListener('click', () => {
   searchInput.focus({ preventScroll: true });
 });
 
+// ---------- idee per la ricerca vuota ----------
+// Prima di scrivere: i luoghi con più curiosità, i temi e una curiosità a caso (tra quelle non
+// ancora lette, se ce ne sono), così la pagina non è mai vuota.
+const SEARCH_IDEA_PLACES = 10;
+function topPlaces(pool){
+  const by = new Map();
+  pool.forEach(f => {
+    if (!f.place) return;
+    const p = by.get(f.place.name) || { name: f.place.name, n: 0, eras: {} };
+    p.n++;
+    p.eras[f.era] = (p.eras[f.era] || 0) + 1;
+    by.set(f.place.name, p);
+  });
+  return [...by.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name)).slice(0, SEARCH_IDEA_PLACES)
+    .map(p => Object.assign(p, { era: Object.entries(p.eras).sort((a, b) => b[1] - a[1])[0][0] }));
+}
+function renderSearchIdeas(pool){
+  const places = topPlaces(pool);
+  searchIdeas.innerHTML = `
+    <h2 class="search-recent-h">Qualche idea</h2>
+    <button type="button" class="tool-btn si-random">${openIcon}Una curiosità a caso</button>
+    ${places.length ? `<p class="si-k">Luoghi con più curiosità</p>
+    <ul class="map-places si-list">${places.map(p => `<li><button type="button" class="map-place" data-q="${escapeHtml(p.name)}" style="--c:${ERA_COLORS[p.era]}">${escapeHtml(p.name)} <span class="map-place-c">${p.n}</span></button></li>`).join('')}</ul>` : ''}
+    <p class="si-k">Temi</p>
+    <ul class="map-places si-list">${Object.entries(THEME_LABELS).map(([k, v]) => `<li><button type="button" class="map-place si-theme" data-theme="${k}" style="--c:var(--gold)">${escapeHtml(v)}</button></li>`).join('')}</ul>`;
+}
+searchIdeas.addEventListener('click', (e) => {
+  const place = e.target.closest('[data-q]');
+  if (place){ searchInput.value = place.dataset.q; runSearch(); return; }
+  const theme = e.target.closest('.si-theme');
+  if (theme){
+    searchTheme.value = theme.dataset.theme;
+    searchTheme.classList.add('on');
+    runSearch();
+    return;
+  }
+  const random = e.target.closest('.si-random');
+  if (random){
+    const pool = searchPool().filter(f => f.source !== 'wikipedia');
+    const fresh = pool.filter(f => !readIds.has(f.id));
+    const list = fresh.length ? fresh : pool;
+    if (list.length) openJourney(list[Math.floor(Math.random() * list.length)].id, random);
+  }
+});
+
 function runSearch(){
   const q = normalizeText(searchInput.value.trim());
   searchList.innerHTML = '';
   searchRecentHead.hidden = true;
+  searchIdeas.hidden = true;
   const pool = searchPool();
   if (!q && !searchFiltersOn()){
     const recent = loadHistory().map(id => findFact(id)).filter(Boolean);
     searchStatus.textContent = `Cerca tra ${pool.length} curiosità`;
+    renderSearchIdeas(pool);
+    searchIdeas.hidden = false;
     if (recent.length){
       searchRecentHead.hidden = false;
       recent.forEach(f => searchList.appendChild(buildFavItem(f, saved.has(f.id))));
