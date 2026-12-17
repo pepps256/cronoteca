@@ -91,9 +91,8 @@ test('un percorso porta di tappa in tappa e, completato, va nel passaporto', asy
   await card.locator('.path-go').click();
   const ids = await page.evaluate(() => findPath('tavola').ids);
   expect(await page.evaluate(() => journey.fact.id)).toBe(ids[0]);
-  await expect(page.locator('#jStage .j-kicker')).toHaveText('Percorso «Storia a tavola» · tappa 1 di 8');
-  // all'ultima tappa la prossima fermata del percorso è in evidenza, e non si ripete sotto
-  await page.evaluate(() => goToStep(journey.steps.length - 1));
+  await expect(page.locator('#jStage .j-kicker').first()).toHaveText('Percorso «Storia a tavola» · tappa 1 di 8');
+  // la prossima fermata del percorso è in evidenza, e non si ripete sotto
   const next = page.locator('.j-path-next [data-hop]');
   await expect(next).toHaveAttribute('data-hop', ids[1]);
   await expect(page.locator(`#jStage [data-hop="${ids[1]}"]`)).toHaveCount(1);
@@ -101,7 +100,6 @@ test('un percorso porta di tappa in tappa e, completato, va nel passaporto', asy
   expect(await page.evaluate(() => journey.path.index)).toBe(1);
   // tutte le altre tappe, poi si chiude
   await page.evaluate(ids => ids.slice(2).forEach(id => travelTo(id)), ids);
-  await page.evaluate(() => goToStep(journey.steps.length - 1));
   await expect(page.locator('#jStage')).toContainText('Percorso «Storia a tavola» completato!');
   await expect(page.locator('#toast')).toContainText('Percorso «Storia a tavola» completato!');
   const passport = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-passport-v1')));

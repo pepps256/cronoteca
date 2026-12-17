@@ -82,7 +82,7 @@ test('la ricerca vuota mostra le curiosità aperte di recente, che si possono ca
   const ids = await page.locator('#feed .slide[data-id]').evaluateAll(els => els.slice(0, 2).map(e => e.dataset.id));
   for (const id of ids){
     await page.click(`#feed .travel[data-id="${id}"]`);
-    await expect(page.locator('#journey .j-year')).toBeVisible({ timeout: 8000 });
+    await expect(page.locator('#journey .j-title')).toBeVisible({ timeout: 8000 });
     await page.click('#jClose');
     await expect(page.locator('#journey')).toBeHidden();
   }

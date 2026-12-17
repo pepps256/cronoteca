@@ -395,7 +395,7 @@ function updateCounter(){
 
 // ---------- anni come numeri ----------
 // Il campo year è scritto per le persone ("XVI sec.", "44 a.C.", "1914-1918"): per la linea
-// del tempo e il viaggio serve un numero (negativo prima di Cristo). Stessa logica di
+// del tempo e le curiosità collegate serve un numero (negativo prima di Cristo). Stessa logica di
 // year_span in scripts/check_facts.py; degli intervalli si prende il punto medio.
 const NOW_YEAR = new Date().getFullYear();
 const ERA_MID_YEAR = { antichita: -500, medioevo: 1000, rinascimento: 1500, moderna: 1700, contemporanea: 1950 };

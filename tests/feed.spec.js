@@ -51,7 +51,7 @@ test('se facts.json non si carica e Wikipedia non risponde lo dice', async ({ pa
   await expect(page.locator('.card .title')).toHaveText('Archivio non disponibile');
 });
 
-test('«Leggi tutto» apre il testo tagliato sulla scheda, e «Riduci» lo richiude', async ({ page }) => {
+test('«Leggi tutto» compare quando il testo è tagliato e apre la scheda intera', async ({ page }) => {
   await openApp(page);
   // una curiosità lunga in cima, per essere sicuri che il testo sia tagliato
   const slide = page.locator('#feed .slide.in-view').first();
@@ -63,12 +63,8 @@ test('«Leggi tutto» apre il testo tagliato sulla scheda, e «Riduci» lo richi
   });
   const more = slide.locator('.more-text');
   await expect(more).toBeVisible();
-  await expect(more).toHaveAttribute('aria-expanded', 'false');
-  const closed = await slide.locator('.body-text').evaluate(el => el.clientHeight);
   await more.click();
-  await expect(more).toHaveText('Riduci');
-  await expect(more).toHaveAttribute('aria-expanded', 'true');
-  expect(await slide.locator('.body-text').evaluate(el => el.clientHeight)).toBeGreaterThan(closed);
-  await more.click();
-  await expect(more).toHaveText('Leggi tutto');
+  await expect(page.locator('#journey')).toBeVisible();
+  const id = await slide.getAttribute('data-id');
+  await expect(page.locator('#journey .j-title')).toHaveText(await page.evaluate(id => findFact(id).title, id));
 });

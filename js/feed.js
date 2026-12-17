@@ -146,7 +146,8 @@ function sceneSvg(fact, opts = {}){
 </svg>`;
 }
 
-const travelIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v4.5h4.5"/><path d="M12 7.5V12l3 2"/></svg>';
+// il libro aperto: «Apri la scheda»
+const openIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>';
 const nextIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
 // Le scene si disegnano solo per le schede vicine a quella che si sta guardando, e si
@@ -215,13 +216,13 @@ function buildSlide(fact, i){
       ${yearBigHtml(fact)}
       <h2 class="title" data-id="${fact.id}"></h2>
       <p class="body-text" data-id="${fact.id}"></p>
-      <button type="button" class="more-text" aria-expanded="false" hidden>Leggi tutto</button>
+      <button type="button" class="more-text" data-id="${fact.id}" hidden>Leggi tutto</button>
       <div class="src-row">
         ${fact.wiki ? wikiLinkHtml(fact) : fromWiki ? `<div class="wiki-source"><span class="src-k">Fonte</span> <span class="src-v">Wikipedia, CC BY-SA</span></div>` : ''}
       </div>
       <div class="foot-row">
         <span class="year"></span>
-        <button type="button" class="travel" data-id="${fact.id}">${travelIcon}<span>Viaggia<span class="travel-year"> nel ${escapeHtml(String(fact.year))}</span></span></button>
+        <button type="button" class="travel" data-id="${fact.id}">${openIcon}<span>Apri la scheda</span></button>
         <div class="actions">
           <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
           <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
@@ -243,17 +244,9 @@ function buildSlide(fact, i){
 function checkClamp(slide){
   const text = slide.querySelector('.body-text');
   const more = slide.querySelector('.more-text');
-  if (!text || !more || more.getAttribute('aria-expanded') === 'true') return;
+  if (!text || !more) return;
   more.hidden = text.scrollHeight <= text.clientHeight + 2;
 }
-feed.addEventListener('click', (e) => {
-  const more = e.target.closest('.more-text');
-  if (!more) return;
-  const open = more.getAttribute('aria-expanded') !== 'true';
-  more.setAttribute('aria-expanded', String(open));
-  more.textContent = open ? 'Riduci' : 'Leggi tutto';
-  more.closest('.card').classList.toggle('expanded', open);
-});
 const viewObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     const el = entry.target;

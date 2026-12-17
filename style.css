@@ -460,7 +460,6 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   color:var(--accent); text-decoration:underline; text-underline-offset:3px;
 }
 .more-text[hidden]{ display:none; }
-.card.expanded .body-text{ display:block; -webkit-line-clamp:unset; max-height:42vh; overflow-y:auto; }
 
 /* schede divisorie, messaggi */
 .divider-slide{ display:flex; align-items:center; justify-content:center; padding:0 22px;
@@ -701,7 +700,9 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
 }
 .pp-go svg{ width:16px; height:16px; }
 .pp-go:active{ transform:scale(0.97); }
-.pp-empty{ margin-top:0; margin-bottom:18px; font-size:14px; line-height:1.55; color:var(--muted); }
+.pp-start{ margin-bottom:14px; }
+.pp-start .pp-h{ margin-top:0; margin-bottom:6px; }
+.pp-start p{ margin:0; font-size:14.5px; line-height:1.6; color:var(--text); }
 
 .search-field{
   flex:1; min-width:0;
@@ -910,6 +911,38 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
     mask:linear-gradient(to right, transparent, #000 18%, #000 82%, transparent);
   }
 }
+
+/* ---------- scheda della curiosità ---------- */
+/* una pagina sola che scorre: la scena in alto, sotto il testo intero e le curiosità collegate */
+.fact-sheet{ overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; user-select:text; -webkit-user-select:text; touch-action:auto; }
+.fact-sheet .j-top{ position:fixed; padding-bottom:12px; background:linear-gradient(to bottom, rgb(var(--bg-rgb) / 0.82), rgb(var(--bg-rgb) / 0)); pointer-events:none; }
+.fact-sheet .j-top > *{ pointer-events:auto; }
+.fact-sheet .j-toprow{ margin-top:0; max-width:620px; margin-inline:auto; }
+.fact-sheet .j-scene{
+  position:relative; inset:auto; height:min(40vh, 340px);
+  -webkit-mask:linear-gradient(to bottom, #000 55%, transparent); mask:linear-gradient(to bottom, #000 55%, transparent);
+}
+.fact-sheet .j-scene .scene-svg{ transform:none; transition:none; }
+.fact-sheet .j-stage{
+  position:relative; inset:auto; top:auto; bottom:auto; z-index:2; display:block;
+  margin:-56px auto 0; padding:0 22px calc(36px + var(--safe-bottom));
+  overflow:visible; -webkit-mask:none; mask:none;
+}
+.j-sheet{ animation:sheetIn 0.35s ease both; }
+@keyframes sheetIn{ from{ opacity:0; transform:translateY(10px); } to{ opacity:1; transform:none; } }
+.j-sheet .year-big{ display:block; }
+.j-sheet .j-title{ margin:6px 0 10px; font-size:calc(22px * var(--ts-title)); outline:none; }
+.j-sheet .j-story{ font-size:calc(15.5px * var(--ts)); line-height:1.65; }
+.j-sheet .src-row{ margin-top:14px; }
+.j-sheet .j-actions{ margin-top:14px; }
+.j-sheet .j-place{
+  display:flex; align-items:center; gap:12px; width:100%; margin-top:18px; padding:0;
+  background:none; border:0; color:inherit; text-align:left; cursor:pointer;
+}
+.j-sec{ margin-top:26px; }
+.j-sec .j-kicker{ margin:0 0 10px; }
+.j-sec .j-sub{ margin:0; }
+
 
 /* ---------- gioco: indovina l'anno ---------- */
 .quiz{ z-index:41; --era-c:var(--gold); }
@@ -1271,6 +1304,8 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   z-index:50; pointer-events:none;
 }
 .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+/* nella scheda in alto c'è la scena con il luogo: gli avvisi vanno in basso, dove non ci sono pulsanti */
+body:has(#journey:not([hidden])) .toast{ top:auto; bottom:calc(20px + var(--safe-bottom)); }
 
 /* Tema chiaro: scritte nei colori delle epoche, scurite per leggerle sulla carta */
 :root[data-theme="light"] .j-year{ background:linear-gradient(180deg, #4A300C, color-mix(in srgb, var(--era-c) 70%, #2A1A10) 120%); -webkit-background-clip:text; background-clip:text; }

@@ -3,9 +3,9 @@
 // in ordine (core, feed, share, settings, passport, games, explore, account, main).
 
 // ---------- passaporto del viaggiatore ----------
-// Ogni viaggio nel tempo lascia un timbro: uno per epoca e uno per tema, che sale di
-// livello a 10 e 25 curiosità visitate. Si contano anche i salti fra una curiosità
-// e l'altra, gli anni percorsi e qualche traguardo. Tutto resta sul telefono.
+// Ogni curiosità visitata (aprendone la scheda) lascia un timbro: uno per epoca e uno per tema,
+// che sale di livello a 10 e 25 curiosità visitate. Si contano anche i passaggi da una scheda a
+// un'altra collegata e qualche traguardo. Tutto resta sul telefono (o nell'account).
 const PASSPORT_KEY = 'cronoteca-passport-v1';
 const PASSPORT_VISITED_MAX = 5000;
 const STAMP_LEVELS = [1, 10, 25];
@@ -20,9 +20,9 @@ function emptyPassport(){
   return { journeys: 0, hops: 0, years: 0, maxLeap: 0, maxChain: 0, oldest: null, since: '',
     visited: [], eras: {}, themes: {}, done: [], paths: [], days: {} };
 }
-// ---------- i giorni di viaggio ----------
+// ---------- i giorni nella storia ----------
 // Per i traguardi a tempo e il riepilogo del mese: per ogni giorno in cui si è usata l'app,
-// t = arrivi in un viaggio, n = curiosità nuove, e = epoche visitate, g = partite,
+// t = schede aperte, n = curiosità nuove, e = epoche visitate, g = partite,
 // c = sfide di oggi completate ('year', 'order', 'where', 'tf'). Si tengono gli ultimi DAYS_MAX giorni.
 const DAYS_MAX = 400;
 const DAILY_KINDS = ['year', 'order', 'where', 'tf'];
@@ -178,12 +178,13 @@ function pathProgress(p){ return p.ids.filter(id => passportVisited.has(id)).len
 
 // traguardi: value() dice a che punto si è, goal quanto serve
 const ACHIEVEMENTS = [
-  { id: 'primo', name: 'Primo viaggio', desc: 'Parti per il tuo primo viaggio nel tempo', goal: 1, value: p => p.journeys },
-  { id: 'abituale', name: 'Viaggiatore abituale', desc: 'Fai 10 viaggi nel tempo', goal: 10, value: p => p.journeys },
-  { id: 'catena', name: 'Di tappa in tappa', desc: 'Salta 5 volte di fila da una curiosità all\'altra in un solo viaggio', goal: 5, value: p => p.maxChain },
-  { id: 'mille', name: 'Un salto di mille anni', desc: 'Passa da una curiosità a un\'altra lontana almeno 1.000 anni', goal: 1000, value: p => p.maxLeap, unit: 'anni' },
-  { id: 'tremila', name: 'Tremila anni in un balzo', desc: 'Attraversa 3.000 anni in un solo salto', goal: 3000, value: p => p.maxLeap, unit: 'anni' },
-  { id: 'remoto', name: 'Prima del ferro', desc: 'Raggiungi un momento più antico del 1000 a.C.', goal: 1, value: p => (p.oldest !== null && p.oldest <= -1000 ? 1 : 0) },
+  // p.journeys conta le schede aperte; maxChain e maxLeap i passaggi da una scheda a una collegata
+  { id: 'primo', name: 'Prima scheda', desc: 'Apri la scheda della tua prima curiosità', goal: 1, value: p => p.journeys },
+  { id: 'abituale', name: 'Lettore abituale', desc: 'Apri 10 schede', goal: 10, value: p => p.journeys },
+  { id: 'catena', name: 'Di curiosità in curiosità', desc: 'Passa 5 volte di fila da una scheda a una curiosità collegata', goal: 5, value: p => p.maxChain },
+  { id: 'mille', name: 'Un salto di mille anni', desc: 'Da una scheda passa a una curiosità lontana almeno 1.000 anni', goal: 1000, value: p => p.maxLeap, unit: 'anni' },
+  { id: 'tremila', name: 'Tremila anni in un balzo', desc: 'Da una scheda passa a una curiosità lontana almeno 3.000 anni', goal: 3000, value: p => p.maxLeap, unit: 'anni' },
+  { id: 'remoto', name: 'Prima del ferro', desc: 'Visita una curiosità più antica del 1000 a.C.', goal: 1, value: p => (p.oldest !== null && p.oldest <= -1000 ? 1 : 0) },
   { id: 'epoche', name: 'Tutte le epoche', desc: 'Visita almeno una curiosità di ognuna delle 5 epoche', goal: 5, value: p => Object.keys(p.eras).length },
   { id: 'temi', name: 'Mille interessi', desc: 'Visita almeno una curiosità di ognuno degli 11 temi', goal: Object.keys(THEME_LABELS).length, value: p => Object.keys(p.themes).length },
   { id: 'cinquanta', name: 'Cinquanta tappe', desc: 'Visita 50 curiosità diverse', goal: 50, value: () => passportVisited.size },
@@ -192,10 +193,9 @@ const ACHIEVEMENTS = [
   { id: 'costante', name: 'Tre giorni di fila', desc: 'Completa la sfida di oggi per tre giorni di seguito', goal: 3, value: () => quizStats.bestStreak },
   { id: 'percorso', name: 'Sulla strada giusta', desc: 'Completa un percorso a tema', goal: 1, value: p => p.paths.length },
   { id: 'percorsi', name: 'Tutti i percorsi', desc: `Completa tutti i ${PATHS.length} percorsi a tema`, goal: PATHS.length, value: p => p.paths.length },
-  { id: 'diecimila', name: 'Diecimila anni', desc: 'Percorri in tutto 10.000 anni avanti e indietro', goal: 10000, value: p => p.years, unit: 'anni' },
-  // traguardi a tempo: vengono dai giorni di viaggio (passport.days)
-  { id: 'settimana', name: 'Sette giorni di fila', desc: 'Fai un viaggio o una partita per 7 giorni di seguito', goal: 7, value: () => dayStreaks().best, unit: 'giorni' },
-  { id: 'mese', name: 'Un mese nella storia', desc: 'Fai un viaggio o una partita per 30 giorni di seguito', goal: 30, value: () => dayStreaks().best, unit: 'giorni' },
+  // traguardi a tempo: vengono dai giorni nella storia (passport.days)
+  { id: 'settimana', name: 'Sette giorni di fila', desc: 'Visita una curiosità o gioca per 7 giorni di seguito', goal: 7, value: () => dayStreaks().best, unit: 'giorni' },
+  { id: 'mese', name: 'Un mese nella storia', desc: 'Visita una curiosità o gioca per 30 giorni di seguito', goal: 30, value: () => dayStreaks().best, unit: 'giorni' },
   { id: 'giro', name: 'Il giro del tempo', desc: 'Visita curiosità di tutte e 5 le epoche nell\'arco di una settimana', goal: 5, value: () => erasInAWeek() },
   { id: 'poker', name: 'Poker di sfide', desc: 'Completa le quattro sfide di oggi nello stesso giorno', goal: 4, value: () => dailiesInADay() },
   { id: 'infallibile', name: 'Infallibile', desc: 'Rispondi giusto a tutte e dieci le affermazioni di «Vero o falso?»', goal: 1, value: () => (quizStats.tfBest >= 5000 ? 1 : 0) }
@@ -205,7 +205,7 @@ function achievementDone(a){ return a.value(passport) >= a.goal; }
 
 function stampLevel(n){ return STAMP_LEVELS.filter(t => n >= t).length; }
 
-// registra un arrivo: chain è il numero di salti già fatti in questo viaggio (0 all'apertura)
+// registra un arrivo: chain è il numero di passaggi già fatti da una scheda a una collegata (0 all'apertura)
 function recordTrip(fact, fromYear, chain){
   const toYear = factYear(fact);
   const leap = Math.abs(yearsBetween(fromYear, toYear));
@@ -337,7 +337,7 @@ function stampHtml(key, label, count, color){
 }
 function formatCount(n){ return Number(n).toLocaleString(LOCALE); }
 
-// il prossimo viaggio suggerito: un'epoca mai vista, poi un tema mai visto, poi qualcosa di nuovo
+// la prossima curiosità suggerita: un'epoca mai vista, poi un tema mai visto, poi qualcosa di nuovo
 function passportSuggestion(){
   const pool = ALL_SEEDS.length ? ALL_SEEDS : FACTS;
   const fresh = pool.filter(f => !passportVisited.has(f.id));
@@ -345,17 +345,17 @@ function passportSuggestion(){
   if (eras.length){
     const era = eras[Math.floor(Math.random() * eras.length)];
     const list = fresh.filter(f => f.era === era);
-    if (list.length) return { fact: list[Math.floor(Math.random() * list.length)], label: `Parti per un'epoca mai visitata: ${ERA_LABELS[era]}` };
+    if (list.length) return { fact: list[Math.floor(Math.random() * list.length)], label: `Scopri un'epoca mai visitata: ${ERA_LABELS[era]}` };
   }
   const themes = Object.keys(THEME_LABELS).filter(t => !passport.themes[t]);
   if (themes.length){
     const t = themes[Math.floor(Math.random() * themes.length)];
     const list = fresh.filter(f => (f.themes || []).includes(t));
-    if (list.length) return { fact: list[Math.floor(Math.random() * list.length)], label: `Parti per un tema mai visitato: ${THEME_SHORT[t] || t}` };
+    if (list.length) return { fact: list[Math.floor(Math.random() * list.length)], label: `Scopri un tema mai visitato: ${THEME_SHORT[t] || t}` };
   }
   const list = fresh.length ? fresh : pool;
   if (!list.length) return null;
-  return { fact: list[Math.floor(Math.random() * list.length)], label: 'Parti per una curiosità mai vista' };
+  return { fact: list[Math.floor(Math.random() * list.length)], label: 'Scopri una curiosità mai vista' };
 }
 
 // ---------- statistiche dei giochi ----------
@@ -409,7 +409,7 @@ function gameStatsHtml(){
 }
 
 // ---------- il tuo mese nella storia ----------
-// Nel passaporto: viaggi, curiosità nuove, giorni, partite e sfide del mese, con l'epoca più
+// Nel passaporto: schede aperte, curiosità nuove, giorni, partite e sfide del mese, con l'epoca più
 // visitata, da condividere. Nei primi giorni del mese, se questo è ancora vuoto, si vede il mese prima.
 function monthSummary(){
   const now = new Date();
@@ -436,7 +436,7 @@ function monthSummaryHtml(){
   return `<section class="pp-month">
     <h3 class="pp-h">Il tuo ${escapeHtml(m.month)} nella storia</h3>
     <ul class="pp-stats">
-      ${stat(m.days, 'giorno di viaggio', 'giorni di viaggio')}
+      ${stat(m.days, 'giorno con Cronoteca', 'giorni con Cronoteca')}
       ${stat(m.fresh, 'curiosità nuova', 'curiosità nuove')}
       ${stat(m.games, 'partita', 'partite')}
       ${stat(m.dailies, 'sfida di oggi', 'sfide di oggi')}
@@ -448,10 +448,10 @@ function monthSummaryHtml(){
 async function shareMonth(){
   const m = monthSummary();
   if (!m) return;
-  const text = EN ? `My ${m.month} on Cronoteca: ${m.days} ${m.days === 1 ? 'day' : 'days'} of time travel, ` +
+  const text = EN ? `My ${m.month} on Cronoteca: ${m.days} ${m.days === 1 ? 'day' : 'days'} in history, ` +
     `${m.fresh} new ${m.fresh === 1 ? 'curiosity' : 'curiosities'}, ${m.games} ${m.games === 1 ? 'game' : 'games'}` +
     `${m.era ? ` and a soft spot for the ${ERA_LABELS[m.era]}` : ''}.` :
-    `Il mio ${m.month} su Cronoteca: ${m.days} ${m.days === 1 ? 'giorno' : 'giorni'} di viaggio nel tempo, ` +
+    `Il mio ${m.month} su Cronoteca: ${m.days} ${m.days === 1 ? 'giorno' : 'giorni'} nella storia, ` +
     `${m.fresh} ${m.fresh === 1 ? 'curiosità nuova' : 'curiosità nuove'}, ${m.games} ${m.games === 1 ? 'partita' : 'partite'}` +
     `${m.era ? ` e un debole per ${ERA_LABELS[m.era].toLowerCase().replace(/^età/, "l'età")}` : ''}.`;
   const url = location.origin + location.pathname;
@@ -469,23 +469,31 @@ async function shareMonth(){
 
 function renderPassport(){
   const p = passport;
-  passportSub.textContent = p.since
-    ? 'In viaggio dal ' + new Date(p.since + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
-    : 'Ancora nessun viaggio';
+  const fresh = passportVisited.size === 0;
+  passportSub.textContent = p.since && !fresh
+    ? 'Con Cronoteca dal ' + new Date(p.since + 'T12:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' })
+    : 'Ancora nessuna curiosità visitata';
   const stat = (n, lbl) => `<li><span class="pp-num">${n}</span><span class="pp-lbl">${lbl}</span></li>`;
   const sug = passportSuggestion();
   const eraKeys = Object.keys(ERA_LABELS);
   const themeKeys = Object.keys(THEME_LABELS);
   const goalsDone = ACHIEVEMENTS.filter(achievementDone).length;
+  const stamps = eraKeys.filter(k => p.eras[k]).length + themeKeys.filter(k => p.themes[k]).length;
+  const streak = dayStreaks().current;
   passportBody.innerHTML = `
-    ${p.journeys ? '' : '<p class="pp-empty">Tocca «Viaggia» su una curiosità: ogni viaggio nel tempo lascia un timbro qui, uno per epoca e uno per tema.</p>'}
-    <ul class="pp-stats">
-      ${stat(formatCount(p.journeys), p.journeys === 1 ? 'viaggio' : 'viaggi')}
-      ${stat(formatCount(passportVisited.size), 'curiosità visitate')}
-      ${stat(formatCount(p.maxLeap), 'anni nel salto più lungo')}
-      ${stat(formatCount(p.years), 'anni percorsi in tutto')}
-    </ul>
-    ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${travelIcon}<span>${escapeHtml(sug.label)}</span></button>` : ''}
+    ${fresh
+      // all'inizio niente numeri a zero: solo cosa si raccoglie e come
+      ? `<section class="pp-start">
+          <h3 class="pp-h">Il tuo passaporto è nuovo</h3>
+          <p>Apri la scheda di una curiosità e leggila: ogni curiosità visitata lascia un timbro per la sua epoca e uno per ogni tema, e strada facendo si sbloccano i traguardi qui sotto.</p>
+        </section>`
+      : `<ul class="pp-stats">
+      ${stat(formatCount(passportVisited.size), passportVisited.size === 1 ? 'curiosità visitata' : 'curiosità visitate')}
+      ${stat(formatCount(stamps), stamps === 1 ? 'timbro' : 'timbri')}
+      ${stat(formatCount(p.paths.length), p.paths.length === 1 ? 'percorso completato' : 'percorsi completati')}
+      ${stat(formatCount(streak), streak === 1 ? 'giorno di fila' : 'giorni di fila')}
+    </ul>`}
+    ${sug ? `<button type="button" class="pp-go" data-id="${escapeHtml(sug.fact.id)}">${openIcon}<span>${escapeHtml(fresh ? 'Apri la tua prima curiosità' : sug.label)}</span></button>` : ''}
     ${monthSummaryHtml()}
     <section class="pp-quiz">
       <h3 class="pp-h">Giochi</h3>

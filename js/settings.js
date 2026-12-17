@@ -1,20 +1,11 @@
-// js/settings.js — Viaggio nel tempo, tema chiaro/scuro, testo, promemoria, preferiti, impostazioni, barra in basso.
+// js/settings.js — Scheda della curiosità, tema chiaro/scuro, testo, promemoria, preferiti, impostazioni, barra in basso.
 // I file di js/ sono script normali che condividono le stesse variabili globali: index.html li carica
 // in ordine (core, feed, share, settings, passport, games, explore, account, main).
 
-// ---------- viaggio nel tempo ----------
-// Toccando una curiosità si parte: gli anni scorrono all'indietro (o in avanti) fino alla
-// data, poi la curiosità si racconta a tappe sopra la sua scena. Alla fine si può
-// proseguire verso altre curiosità dello stesso periodo o dello stesso tema: ogni salto
-// è un nuovo viaggio, e il percorso fatto resta segnato.
-const ERA_INTROS = {
-  antichita: 'Imperi, città-stato e grandi civiltà: la scrittura è giovane e la storia comincia a essere raccontata.',
-  medioevo: 'Castelli, monasteri e mercanti: l\'Europa si riorganizza, mentre tra Bisanzio, il mondo islamico e l\'Asia viaggiano idee e merci.',
-  rinascimento: 'Botteghe, corti e cantieri: si riscoprono gli antichi, arriva la stampa e le navi aprono nuove rotte.',
-  moderna: 'Navigatori, scienziati e rivoluzioni: il mondo si allarga, si misura e cambia le sue regole.',
-  contemporanea: 'Fabbriche, ferrovie, radio e schermi: il tempo accelera e la storia arriva fino a noi.'
-};
-localizeTable(ERA_INTROS);
+// ---------- la scheda di una curiosità ----------
+// Toccando una curiosità (il testo, la scena o «Apri la scheda») si apre la sua scheda: la scena in
+// alto e sotto il testo intero, il luogo, la fonte e le curiosità vicine nel tempo o sullo stesso
+// filo, da aprire a loro volta. Aprire la scheda segna la curiosità come visitata nel passaporto.
 // linea del tempo: scala logaritmica sugli anni trascorsi, così il Novecento non è schiacciato
 const TL_START = -3500;
 const TL_SEGMENTS = [[-3500, 476, 'antichita'], [476, 1400, 'medioevo'], [1400, 1600, 'rinascimento'], [1600, 1850, 'moderna'], [1850, NOW_YEAR, 'contemporanea']];
@@ -24,24 +15,10 @@ function timelinePos(year){
   const ago = Math.max(0, NOW_YEAR - Math.max(TL_START, Math.min(NOW_YEAR, year)));
   return (1 - Math.log10(1 + ago / 10) / span) * 100;
 }
-// inquadrature della scena, una per tappa: la "camera" si sposta mentre si va avanti
-const CAMERA = [
-  { kx: '0%', ky: '0%', ks: 1.02 },
-  { kx: '0%', ky: '-2%', ks: 1.08 },
-  { kx: '-3%', ky: '-4%', ks: 1.14 },
-  { kx: '3%', ky: '-3%', ks: 1.12 },
-  { kx: '-2%', ky: '-6%', ks: 1.2 },
-  { kx: '2%', ky: '-2%', ks: 1.06 }
-];
-
 const journeyEl = document.getElementById('journey');
 const jScene = document.getElementById('jScene');
 const jStage = document.getElementById('jStage');
-const jProgress = document.getElementById('jProgress');
 const jWhere = document.getElementById('jWhere');
-const jTimeline = document.getElementById('jTimeline');
-const jPrev = document.getElementById('jPrev');
-const jNext = document.getElementById('jNext');
 const jClose = document.getElementById('jClose');
 let journey = null;
 // ---------- tema chiaro / scuro ----------
@@ -215,39 +192,8 @@ renderReminder();
 
 const REDUCED_MOTION = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-(function buildTimeline(){
-  const bar = TL_SEGMENTS.map(([a, b, era]) =>
-    `<i style="width:${(timelinePos(b) - timelinePos(a)).toFixed(2)}%;background:${ERA_COLORS[era]}"></i>`).join('');
-  const ticks = TL_TICKS.map(([y, label]) => `<span class="j-tl-tick" style="left:${timelinePos(y).toFixed(2)}%">${label}</span>`).join('');
-  jTimeline.innerHTML = `<div class="j-tl-bar">${bar}</div>${ticks}<div class="j-tl-marker" id="jMarker"><b></b></div>`;
-})();
-const jMarker = document.getElementById('jMarker');
-
 function journeyPool(){
   return ALL_SEEDS.length ? ALL_SEEDS : FACTS.concat(SEEN_FACTS);
-}
-
-// il testo diviso in frasi, raggruppate in tappe da leggere con calma
-function storyChunks(text){
-  const parts = String(text).split(/(?<=[.!?…»"”])\s+(?=[A-ZÀ-ÖØ-Ý«"“(0-9])/);
-  const sentences = [];
-  for (const part of parts){
-    // "44 a.C. Cesare…": dopo a.C./d.C. o un'iniziale non finisce la frase
-    if (sentences.length && /(\b[ad]\.\s?C\.|\b[A-Z]\.|\b(?:c|St|Mr|Mrs|Dr|ca)\.)$/.test(sentences[sentences.length - 1])) sentences[sentences.length - 1] += ' ' + part;
-    else sentences.push(part);
-  }
-  const chunks = [];
-  for (const sentence of sentences){
-    const last = chunks[chunks.length - 1];
-    if (last && last.join(' ').length + sentence.length < 230) last.push(sentence);
-    else chunks.push([sentence]);
-  }
-  // un'ultima frase cortissima si unisce alla tappa prima
-  if (chunks.length > 1 && chunks[chunks.length - 1].join(' ').length < 70){
-    const tail = chunks.pop();
-    chunks[chunks.length - 1].push(...tail);
-  }
-  return chunks;
 }
 
 function yearsBetween(from, to){
@@ -274,11 +220,12 @@ function deltaLabel(fromFact, toFact){
   return `${amount} ${d < 0 ? 'prima' : 'dopo'}`;
 }
 
-function nearbyFacts(fact){
+// le curiosità già aperte da questa scheda non si ripropongono
+function nearbyFacts(fact, skip){
   const y = factYear(fact);
   const visited = new Set(journey ? journey.trail : []);
   return journeyPool()
-    .filter(f => f.id !== fact.id && f.title !== fact.title && !visited.has(f.id))
+    .filter(f => f.id !== fact.id && f.title !== fact.title && !visited.has(f.id) && !(skip && skip.has(f.id)))
     .map(f => ({ f, d: Math.abs(factYear(f) - y) + (hashString(f.id + fact.id) % 7) / 10 }))
     .sort((a, b) => a.d - b.d)
     .slice(0, 3)
@@ -297,22 +244,12 @@ function nextStops(fact){
     if (fy <= y && (!before || fy > factYear(before))) before = f;
     if (fy > y && (!after || fy < factYear(after))) after = f;
   }
-  // e un salto a sorpresa, lontano nel tempo
+  // e una curiosità a sorpresa, lontana nel tempo
   const others = journeyPool().filter(f => f.era !== fact.era && !visited.has(f.id));
   const distant = others.filter(f => Math.abs(factYear(f) - y) >= 400);
   const far = distant.length ? distant : others;
   const surprise = far.length ? far[hashString(fact.id + (journey ? journey.trail.length : 0)) % far.length] : null;
   return { theme, before, after, surprise };
-}
-
-function buildSteps(fact){
-  const steps = [{ type: 'arrive' }];
-  const chunks = storyChunks(fact.text);
-  chunks.forEach((c, i) => steps.push({ type: 'story', sentences: c, part: i, parts: chunks.length }));
-  const near = nearbyFacts(fact);
-  if (near.length) steps.push({ type: 'meanwhile', facts: near });
-  steps.push({ type: 'next', ...nextStops(fact) });
-  return steps;
 }
 
 function hopHtml(f, from, label){
@@ -328,129 +265,66 @@ function hopHtml(f, from, label){
   </button></li>`;
 }
 
-function yearHtml(y){
-  return y < 0 ? `${-y}<small>${EN ? 'BC' : 'a.C.'}</small>` : String(y);
-}
-
-function setCamera(index){
-  const cam = CAMERA[Math.min(index, CAMERA.length - 1)];
-  const svg = jScene.lastElementChild;
-  if (!svg) return;
-  svg.style.setProperty('--kx', cam.kx);
-  svg.style.setProperty('--ky', cam.ky);
-  svg.style.setProperty('--ks', cam.ks);
-}
-
-function renderStep(dir = 1){
-  const { fact, steps, index } = journey;
-  const step = steps[index];
-  const color = ERA_COLORS[fact.era] || '#E9B95B';
-  journeyEl.style.setProperty('--era-c', color);
-  jProgress.innerHTML = steps.map((_, i) => `<i class="${i <= index ? 'done' : ''}"></i>`).join('');
+function renderSheet(){
+  const { fact } = journey;
+  journeyEl.style.setProperty('--era-c', ERA_COLORS[fact.era] || '#E9B95B');
   jWhere.innerHTML = `<span class="era-dot"></span><span></span>`;
   jWhere.lastElementChild.textContent = `${ERA_LABELS[fact.era] || ''} · ${fact.year}`;
-  journeyEl.classList.toggle('dim', step.type !== 'arrive');
-  jPrev.disabled = index <= 0;
-  const last = index === steps.length - 1;
-  jNext.innerHTML = last ? travelIcon + 'Torna al presente' : 'Avanti' + nextIcon;
-  jNext.setAttribute('aria-label', last ? 'Torna al presente' : 'Avanti: tappa successiva');
-  setCamera(index + 1);
 
-  const el = document.createElement('div');
-  el.className = 'j-step' + (dir < 0 ? ' back' : '');
-  const fromYear = factYear(fact);
-  if (step.type === 'arrive'){
-    const long = String(fact.year).length > 6;
-    el.innerHTML = `<p class="j-kicker">${/^[\dIVXLC]/.test(String(fact.year)) ? 'Benvenuto nel' : 'Sei arrivato'}</p>
-      <p class="j-year${long ? ' long' : ''}"></p>
-      <h2 class="j-title"></h2>
-      <p class="j-intro"></p>`;
-    el.querySelector('.j-year').textContent = fact.year;
-    el.querySelector('.j-title').textContent = fact.title;
-    el.querySelector('.j-intro').textContent = ERA_INTROS[fact.era] || '';
-    const path = journey.path && findPath(journey.path.id);
-    if (path) el.querySelector('.j-kicker').textContent = `Percorso «${path.title}» · tappa ${journey.path.index + 1} di ${path.ids.length}`;
-  } else if (step.type === 'story'){
-    el.innerHTML = `<p class="j-kicker">${step.parts > 1 ? `Il racconto · ${step.part + 1} di ${step.parts}` : 'Il racconto'}</p><p class="j-story${step.part ? ' cont' : ''}"></p>`;
-    const p = el.querySelector('.j-story');
-    const glossed = new Set(); // ogni parola del glossario si spiega una volta sola per tappa
-    step.sentences.forEach((t, i) => {
-      const span = document.createElement('span');
-      span.className = 's';
-      span.style.animationDelay = (0.15 + i * 0.55) + 's';
-      span.innerHTML = glossHtml(t, glossed) + ' ';
-      p.appendChild(span);
-    });
-  } else if (step.type === 'meanwhile'){
-    const close = step.facts.every(f => Math.abs(factYear(f) - fromYear) <= 60);
-    el.innerHTML = `<p class="j-kicker">${close ? 'Intanto, nello stesso periodo' : 'Più o meno in quei tempi'}</p>
-      <p class="j-sub">Tocca una curiosità per spostarti lì: il viaggio continua.</p>
-      <ul class="j-hops">${step.facts.map(f => hopHtml(f, fact)).join('')}</ul>`;
-  } else {
-    const themeName = step.theme ? THEME_LABELS[step.theme] : ERA_LABELS[fact.era];
-    let hops = '';
-    // nel percorso la prossima tappa sta già in evidenza: non la si ripete qui sotto
-    const pathNext = journey.path && (findPath(journey.path.id) || { ids: [] }).ids[journey.path.index + 1];
-    ['before', 'after', 'surprise'].forEach(k => { if (step[k] && step[k].id === pathNext) step[k] = null; });
-    if (step.before) hops += hopHtml(step.before, fact, 'Indietro · ' + step.before.year);
-    if (step.after) hops += hopHtml(step.after, fact, 'Avanti · ' + step.after.year);
-    if (step.surprise) hops += hopHtml(step.surprise, fact, 'A sorpresa · ' + step.surprise.year);
-    const isSaved = saved.has(fact.id);
-    const path = journey.path && findPath(journey.path.id);
-    let pathBlock = '';
-    if (path){
-      const n = journey.path.index + 1;
-      const nextFact = findFact(path.ids[n]);
-      pathBlock = nextFact
-        ? `<p class="j-kicker">Percorso «${escapeHtml(path.title)}» · prossima tappa</p>
-           <ul class="j-hops j-path-next">${hopHtml(nextFact, fact, `Tappa ${n + 1} di ${path.ids.length} · ${nextFact.year}`)}</ul>
-           <p class="j-kicker j-kicker-2">Oppure esci dal percorso</p>`
-        : `<p class="j-kicker">Percorso «${escapeHtml(path.title)}» completato!</p>
-           <p class="j-sub">Hai attraversato tutte le ${path.ids.length} tappe, da ${escapeHtml(String(findFact(path.ids[0]).year))} a ${escapeHtml(String(fact.year))}.</p>
-           <p class="j-kicker j-kicker-2">Prossime fermate</p>`;
-    }
-    el.innerHTML = `${pathBlock || '<p class="j-kicker">Prossime fermate</p>'}
-      <p class="j-sub j-sub-theme"></p>
-      <ul class="j-hops">${hops}</ul>
-      ${fact.place ? `<div class="j-place">${miniMapSvg(fact.place)}<span class="j-place-t"><span class="src-k">Dove</span> ${escapeHtml(fact.place.name)}</span></div>` : ''}
-      <div class="j-actions">
-        <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
-        <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
-        ${fact.wiki ? wikiLinkHtml(fact) : ''}
-      </div>
-      ${journey.trail.length > 1 ? '<p class="j-trail"></p>' : ''}`;
-    el.querySelector('.j-sub-theme').textContent = `Sul filo «${themeName}», prima e dopo questa curiosità.`;
-    const trail = el.querySelector('.j-trail');
-    if (trail){
-      trail.innerHTML = 'Il tuo viaggio: ' + journey.trail.map(id => {
-        const f = findFact(id);
-        return f ? `<b>${escapeHtml(String(f.year))}</b>` : '';
-      }).filter(Boolean).join(' → ');
-    }
+  const path = journey.path && findPath(journey.path.id);
+  let pathHead = '', pathBlock = '';
+  const next = nextStops(fact);
+  if (path){
+    const n = journey.path.index + 1;
+    pathHead = `<p class="j-kicker">Percorso «${escapeHtml(path.title)}» · tappa ${n} di ${path.ids.length}</p>`;
+    const nextFact = findFact(path.ids[n]);
+    // la prossima tappa sta già in evidenza: non la si ripete più sotto
+    ['before', 'after', 'surprise'].forEach(k => { if (nextFact && next[k] && next[k].id === nextFact.id) next[k] = null; });
+    pathBlock = nextFact
+      ? `<section class="j-sec"><h3 class="j-kicker">Percorso «${escapeHtml(path.title)}» · prossima tappa</h3>
+         <ul class="j-hops j-path-next">${hopHtml(nextFact, fact, `Tappa ${n + 1} di ${path.ids.length} · ${nextFact.year}`)}</ul></section>`
+      : `<section class="j-sec"><h3 class="j-kicker">Percorso «${escapeHtml(path.title)}» completato!</h3>
+         <p class="j-sub">Hai attraversato tutte le ${path.ids.length} tappe, da ${escapeHtml(String(findFact(path.ids[0]).year))} a ${escapeHtml(String(fact.year))}.</p></section>`;
   }
+  // ciò che compare già sul filo del tema non si ripete tra le curiosità dello stesso periodo
+  const shown = new Set(['before', 'after', 'surprise'].map(k => next[k] && next[k].id).filter(Boolean));
+  const near = nearbyFacts(fact, shown);
+  const close = near.every(f => Math.abs(factYear(f) - factYear(fact)) <= 60);
+  let hops = '';
+  if (next.before) hops += hopHtml(next.before, fact, 'Prima · ' + next.before.year);
+  if (next.after) hops += hopHtml(next.after, fact, 'Dopo · ' + next.after.year);
+  if (next.surprise) hops += hopHtml(next.surprise, fact, 'A sorpresa · ' + next.surprise.year);
+  const themeName = next.theme ? THEME_LABELS[next.theme] : ERA_LABELS[fact.era];
+  const isSaved = saved.has(fact.id);
+
+  const el = document.createElement('article');
+  el.className = 'j-sheet';
+  el.innerHTML = `${pathHead}
+    ${yearBigHtml(fact)}
+    <h2 class="j-title" tabindex="-1"></h2>
+    <p class="j-story"></p>
+    ${fact.wiki ? `<div class="src-row">${wikiLinkHtml(fact)}</div>` : ''}
+    <div class="j-actions">
+      <button type="button" class="actionbtn save${isSaved ? ' active' : ''}" aria-pressed="${isSaved}" data-id="${fact.id}">${heartIcon(isSaved)}<span>${isSaved ? 'salvata' : 'salva'}</span></button>
+      <button type="button" class="actionbtn share" data-id="${fact.id}" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
+    </div>
+    ${fact.place ? `<button type="button" class="j-place" data-place="${escapeHtml(fact.place.name)}" aria-label="Dove ${escapeHtml(fact.place.name)}: vedi sulla mappa">${miniMapSvg(fact.place)}<span class="j-place-t"><span class="src-k">Dove</span> ${escapeHtml(fact.place.name)}</span></button>` : ''}
+    ${pathBlock}
+    ${near.length ? `<section class="j-sec"><h3 class="j-kicker">${close ? 'Intanto, nello stesso periodo' : 'Più o meno in quei tempi'}</h3>
+      <ul class="j-hops">${near.map(f => hopHtml(f, fact)).join('')}</ul></section>` : ''}
+    ${hops ? `<section class="j-sec"><h3 class="j-kicker">Sul filo «${escapeHtml(themeName)}»</h3>
+      <ul class="j-hops">${hops}</ul></section>` : ''}`;
+  el.querySelector('.year-big').textContent = fact.year;
+  el.querySelector('.j-title').textContent = fact.title;
+  el.querySelector('.j-story').innerHTML = glossHtml(fact.text);
   jStage.replaceChildren(el);
+  journeyEl.scrollTop = 0;
 }
 
-// il segnalino sulla linea del tempo va subito all'anno della curiosità
-function placeMarker(year){
-  jMarker.style.setProperty('--pos', timelinePos(year).toFixed(2) + '%');
-  jMarker.firstElementChild.textContent = formatYearNum(year);
-}
-
-function goToStep(i){
-  if (!journey) return;
-  const n = journey.steps.length;
-  if (i >= n){ closeJourney(false); return; }
-  if (i < 0 || i === journey.index) return;
-  const dir = i > journey.index ? 1 : -1;
-  journey.index = i;
-  renderStep(dir);
-}
-
+// la scena si allinea in alto: il luogo sta nel primo terzo e la striscia è più bassa dello schermo
+function sheetScene(fact){ return sceneSvg(fact, { align: 'xMidYMin slice' }); }
 function setJourneyScene(fact, markup){
-  const old = jScene.lastElementChild;
-  jScene.insertAdjacentHTML('beforeend', markup || sceneSvg(fact));
-  if (old) old.remove();
+  jScene.innerHTML = markup || sheetScene(fact);
 }
 
 const journeyInert = [];
@@ -460,21 +334,20 @@ function openJourney(id, opener, opts){
   // la posizione del pulsante si legge prima di cambiare la pagina: così non costa un ricalcolo
   const from = opener && opener.getBoundingClientRect ? opener.getBoundingClientRect() : null;
   if (journey) closeJourney(true);
-  journey = { fact, steps: [], index: 0, trail: [fact.id], fromYear: NOW_YEAR, opener: opener || document.activeElement,
+  journey = { fact, trail: [fact.id], opener: opener || document.activeElement,
     path: opts && opts.path ? { id: opts.path.id, index: opts.path.index } : null };
-  // tappe e scena preparate già al tocco del pulsante, se è lo stesso viaggio
+  // la scena preparata già al tocco del pulsante, se è la stessa curiosità
   const prep = journeyPrep && journeyPrep.id === fact.id ? journeyPrep : null;
   journeyPrep = null;
-  journey.steps = prep ? prep.steps : buildSteps(fact);
   setJourneyScene(fact, prep && prep.scene);
-  // il cerchio d'apertura parte dal pulsante toccato
+  // la scheda si apre a cerchio dal punto toccato
   if (from){
     journeyEl.style.setProperty('--ox', (from.left + from.width / 2) + 'px');
     journeyEl.style.setProperty('--oy', (from.top + from.height / 2) + 'px');
   }
   journeyEl.hidden = false;
   journeyEl.classList.add('opening');
-  // tutto il resto della pagina resta fermo sotto il viaggio
+  // tutto il resto della pagina resta fermo sotto la scheda
   journeyInert.length = 0;
   document.querySelectorAll('.topbar, #feed, #progressTrack, #favs, #search, #passport, #quiz, #explore').forEach(el => {
     journeyInert.push([el, el.inert]);
@@ -482,44 +355,41 @@ function openJourney(id, opener, opts){
   });
   history.pushState({ journey: true }, '');
   rememberOpened(fact.id);
-  renderStep();
-  placeMarker(factYear(fact));
+  renderSheet();
   const current = journey;
   // il fuoco nel fotogramma successivo (spostarlo subito obbligherebbe a ricalcolare la pagina
   // una volta in più), il resto (letture, passaporto, avvisi) dopo il primo fotogramma
-  requestAnimationFrame(() => { if (journey === current && !journeyEl.contains(document.activeElement)) jNext.focus({ preventScroll: true }); });
+  requestAnimationFrame(() => { if (journey === current && !journeyEl.contains(document.activeElement)) jClose.focus({ preventScroll: true }); });
   current.afterOpen = () => { markRead(fact.id); recordTrip(fact, NOW_YEAR, 0); };
   requestAnimationFrame(() => setTimeout(() => flushJourneyOpen(current)));
 }
-// la partenza va registrata prima di qualunque salto o della chiusura, anche se arrivano subito
+// l'apertura va registrata prima di qualunque altra scheda o della chiusura, anche se arrivano subito
 function flushJourneyOpen(j){
   if (j && j.afterOpen){ const f = j.afterOpen; j.afterOpen = null; f(); }
 }
 
-// Al tocco di un pulsante «Viaggia» si preparano tappe e scena: tra il tocco e il clic passa
-// quasi un decimo di secondo, e così all'apertura resta meno lavoro da fare tutto insieme.
+// Al tocco di una curiosità si prepara la scena: tra il tocco e il clic passa quasi un decimo
+// di secondo, e così all'apertura resta meno lavoro da fare tutto insieme.
 let journeyPrep = null;
 function prepareJourney(id){
   if (journey || (journeyPrep && journeyPrep.id === id)) return;
   const fact = findFact(id);
   if (!fact) return;
-  // le tappe dipendono dal percorso del viaggio: qui è appena cominciato
-  journey = { trail: [fact.id] };
-  try { journeyPrep = { id, steps: buildSteps(fact), scene: sceneSvg(fact) }; }
-  finally { journey = null; }
+  journeyPrep = { id, scene: sheetScene(fact) };
 }
 document.addEventListener('pointerdown', (e) => {
-  const btn = e.target.closest('#feed .travel[data-id], #feed .scene[data-id], #feed .year-big[data-id], .pp-go[data-id]');
+  const btn = e.target.closest('#feed .travel[data-id], #feed .more-text[data-id], #feed .scene[data-id], #feed .year-big[data-id], .pp-go[data-id]');
   if (btn) prepareJourney(btn.dataset.id);
 }, { passive: true });
 journeyEl.addEventListener('animationend', (e) => { if (e.target === journeyEl) journeyEl.classList.remove('opening'); });
 
+// da una scheda a un'altra collegata: anche questa è visitata, e si resta nel percorso
+// solo andando alla sua tappa successiva
 function travelTo(id){
   const fact = findFact(id);
   if (!journey || !fact) return;
   flushJourneyOpen(journey);
   const from = factYear(journey.fact);
-  // si resta nel percorso solo andando alla sua tappa successiva
   if (journey.path){
     const p = findPath(journey.path.id);
     if (p && p.ids[journey.path.index + 1] === fact.id) journey.path.index++;
@@ -528,15 +398,11 @@ function travelTo(id){
   journey.fact = fact;
   journey.trail.push(fact.id);
   rememberOpened(fact.id);
-  journey.fromYear = from;
-  journey.index = 0;
-  journey.steps = buildSteps(fact);
   setJourneyScene(fact);
   markRead(fact.id);
   recordTrip(fact, from, journey.trail.length - 1);
-  renderStep();
-  placeMarker(factYear(fact));
-  jNext.focus({ preventScroll: true });
+  renderSheet();
+  jStage.querySelector('.j-title').focus({ preventScroll: true });
 }
 
 function closeJourney(fromPopState){
@@ -545,7 +411,7 @@ function closeJourney(fromPopState){
   const opener = journey.opener;
   journey = null;
   journeyEl.hidden = true;
-  journeyEl.classList.remove('dim', 'opening');
+  journeyEl.classList.remove('opening');
   jStage.replaceChildren();
   journeyInert.forEach(([el, was]) => { el.inert = was; });
   journeyInert.length = 0;
@@ -556,52 +422,24 @@ function closeJourney(fromPopState){
   return true;
 }
 
-jNext.addEventListener('click', () => {
-  if (!journey) return;
-  goToStep(journey.index + 1);
-});
-jPrev.addEventListener('click', () => { if (journey) goToStep(journey.index - 1); });
 jClose.addEventListener('click', () => closeJourney(false));
 jStage.addEventListener('click', (e) => {
   const hop = e.target.closest('[data-hop]');
   if (hop){ travelTo(hop.dataset.hop); return; }
+  const place = e.target.closest('.place-chip, .j-place');
+  if (place){ closeJourney(false); openMapAt(place.dataset.place); return; }
   const saveBtn = e.target.closest('.save');
   if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
   const shareBtn = e.target.closest('.share');
   if (shareBtn){ openShareSheet(shareBtn.dataset.id, shareBtn); return; }
 });
-
-// tocchi e gesti: a destra avanti, a sinistra indietro, come le storie; si può anche trascinare
-let swipe = null;
-journeyEl.addEventListener('pointerdown', (e) => {
-  if (e.target.closest('button, a')) return;
-  swipe = { x: e.clientX, y: e.clientY, t: Date.now() };
-});
-journeyEl.addEventListener('pointerup', (e) => {
-  if (!swipe || !journey) return;
-  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
-  const quick = Date.now() - swipe.t < 500;
-  swipe = null;
-  if (e.target.closest('button, a')) return;
-  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)){
-    if (dx < 0) jNext.click(); else jPrev.click();
-  } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && quick){
-    if (e.clientX < window.innerWidth * 0.3 && journey.index > 0) jPrev.click();
-    else if (journey.index < journey.steps.length - 1) jNext.click();
-  }
-});
-journeyEl.addEventListener('pointercancel', () => { swipe = null; });
 journeyEl.addEventListener('keydown', (e) => {
-  if (!journey) return;
-  if (e.key === 'ArrowRight'){ e.preventDefault(); jNext.click(); }
-  else if (e.key === 'ArrowLeft'){ e.preventDefault(); jPrev.click(); }
-  else if (e.key === 'Tab'){
-    // il fuoco resta dentro il viaggio
-    const items = Array.from(journeyEl.querySelectorAll('button:not(:disabled), a[href]'));
-    const i = items.indexOf(document.activeElement);
-    if (e.shiftKey && i <= 0){ e.preventDefault(); items[items.length - 1].focus(); }
-    else if (!e.shiftKey && i === items.length - 1){ e.preventDefault(); items[0].focus(); }
-  }
+  if (!journey || e.key !== 'Tab') return;
+  // il fuoco resta dentro la scheda
+  const items = Array.from(journeyEl.querySelectorAll('button:not(:disabled), a[href]'));
+  const i = items.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0){ e.preventDefault(); items[items.length - 1].focus(); }
+  else if (!e.shiftKey && i === items.length - 1){ e.preventDefault(); items[0].focus(); }
 });
 
 // ---------- schermata preferiti ----------
@@ -624,13 +462,13 @@ function buildFavItem(fact, isSaved = true){
   li.dataset.id = fact.id;
   li.style.setProperty('--era', ERA_COLORS[fact.era] || '#E9B95B');
   li.innerHTML = `
-    <button type="button" class="fav-thumb" data-id="" aria-label="Viaggia nel tempo">${sceneSvg(fact, { labels: false })}</button>
+    <button type="button" class="fav-thumb" data-id="" aria-label="Apri la scheda">${sceneSvg(fact, { labels: false })}</button>
     <div class="fav-meta"><span class="fav-era"></span><span class="fav-year"></span></div>
     <h3 class="fav-title"></h3>
     <p class="fav-text" tabindex="0" role="button" aria-expanded="false"></p>
     ${wikiLinkHtml(fact)}
     <div class="fav-foot">
-      <button type="button" class="travel" data-id="">${travelIcon}<span>Viaggia</span></button>
+      <button type="button" class="travel" data-id="">${openIcon}<span>Apri la scheda</span></button>
       <button type="button" class="actionbtn save" data-id=""></button>
       <button type="button" class="actionbtn share" data-id="" aria-label="Condividi">${shareIcon}<span>condividi</span></button>
     </div>`;
@@ -764,7 +602,7 @@ function popOwnState(){ ownPops++; history.back(); }
 window.addEventListener('popstate', () => {
   if (ownPops > 0){ ownPops--; return; }
   if (closeShareSheet(true)) return; // il tasto indietro chiude prima il menu di condivisione
-  if (closeJourney(true)) return;    // poi il viaggio, tornando dove si era
+  if (closeJourney(true)) return;    // poi la scheda, tornando dove si era
   if (closeQuiz(true)) return;       // poi il gioco
   closeFavs(true); closeSearch(true); closePassport(true); closeExplore(true); closeSettings(true);
 });

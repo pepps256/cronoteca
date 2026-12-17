@@ -5,7 +5,7 @@
 // ---------- esplora: linea del tempo e percorsi a tema ----------
 // La linea del tempo mette in fila tutte le curiosità di facts.json, dalla più antica a oggi,
 // raggruppate per millennio, secolo o decennio; in alto una barra con un puntino per
-// curiosità si trascina per saltare a un anno. I percorsi sono viaggi già tracciati,
+// curiosità si trascina per saltare a un anno. I percorsi sono itinerari già tracciati,
 // in ordine di tempo, che seguono un filo: si completano visitando tutte le tappe.
 
 const exploreEl = document.getElementById('explore');
@@ -124,7 +124,7 @@ function pathCardHtml(p){
     <h3 class="path-title">${escapeHtml(p.title)}${complete ? ' <span class="path-badge">completato</span>' : ''}</h3>
     <p class="path-desc">${escapeHtml(p.desc)}</p>
     <p class="path-meta">${p.ids.length} tappe · ${escapeHtml(span)}${done && !complete ? ` · ${done} visitate` : ''}</p>
-    <button type="button" class="tool-btn path-go" data-path="${p.id}">${travelIcon}${label}</button>
+    <button type="button" class="tool-btn path-go" data-path="${p.id}">${openIcon}${label}</button>
   </li>`;
 }
 function renderPaths(){
@@ -157,7 +157,7 @@ function refreshExplore(){
   if (!exploreOpen) return;
   if (exploreTab === 'paths'){ renderPaths(); return; }
   if (exploreTab === 'map'){ renderMapList(); return; }
-  // dopo un viaggio la lista resta dov'era, aggiornando solo i segni di visita
+  // chiudendo una scheda la lista resta dov'era, aggiornando solo i segni di visita
   const list = document.getElementById('tlList');
   const top = list.scrollTop;
   renderTimeline();
@@ -385,7 +385,7 @@ function openMapAt(name){
   if (exploreOpen) setExploreTab('map'); else openExplore('map');
 }
 
-// la cartina piccola del viaggio: la zona intorno al luogo, con lo spillo
+// la cartina piccola della scheda: la zona intorno al luogo, con lo spillo
 function miniMapSvg(place){
   const [x, y] = mapXY(place);
   const w = 64, h = 36;
@@ -606,7 +606,7 @@ function passesFilters(f){
 }));
 
 // ---------- cronologia: le curiosità aperte di recente ----------
-// Si segna una curiosità quando parte il suo viaggio (anche con un salto da un'altra). Resta sul
+// Si segna una curiosità quando se ne apre la scheda (anche passando da un'altra collegata). Resta sul
 // telefono (cronoteca-history-v1), al massimo HISTORY_MAX, la più recente per prima.
 const HISTORY_KEY = 'cronoteca-history-v1';
 const HISTORY_MAX = 30;
