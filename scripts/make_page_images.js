@@ -31,7 +31,9 @@ const doneFile = path.join(root, 'c', 'images.json');
   if (!todo.length){ console.log('immagini già aggiornate'); return; }
 
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: W, height: H }, colorScheme: 'dark' });
+  // sempre in italiano, e da ospite: senza la finestra di benvenuto dell'account sopra la scena
+  const page = await browser.newPage({ viewport: { width: W, height: H }, colorScheme: 'dark', locale: 'it-IT' });
+  await page.addInitScript(() => localStorage.setItem('cronoteca-account-v1', JSON.stringify({ choice: 'guest' })));
   await page.route('**/*', route => {
     const url = new URL(route.request().url());
     if (url.hostname !== 'cronoteca.local') return route.abort();
