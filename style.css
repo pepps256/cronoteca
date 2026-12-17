@@ -286,6 +286,9 @@ button.counter{ pointer-events:auto; cursor:pointer; }
   transition:transform 7s cubic-bezier(.2,.7,.2,1);
 }
 .slide.in-view .scene .scene-svg{ transform:scale(1); }
+/* la scena della scheda in vista e di quella dopo stanno già su un livello a parte:
+   lo zoom lento e lo scorrimento non costringono a ridisegnare la mappa */
+.slide.in-view .scene .scene-svg, .slide.in-view + .slide .scene .scene-svg{ will-change:transform; }
 .slide .scene::after{
   content:''; position:absolute; inset:0; pointer-events:none;
   background:
@@ -751,8 +754,10 @@ a.wiki-source:hover, a.wiki-source:focus-visible{ color:var(--text); border-bott
   position:absolute; inset:-6%; width:112%; height:112%;
   transform:translate(var(--kx, 0), var(--ky, 0)) scale(var(--ks, 1));
   transition:transform 1.6s cubic-bezier(.2,.7,.2,1), opacity 0.8s ease;
+  /* la mappa si disegna una volta sola e poi la muove la scheda grafica: ridisegnarla
+     a ogni fotogramma faceva scattare i movimenti sui telefoni */
+  will-change:transform;
 }
-.j-scene .scene-svg g{ transition:transform 1.6s cubic-bezier(.2,.7,.2,1); }
 .j-shade{
   position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(to bottom, rgb(var(--bg-rgb) / 0.7) 0%, rgb(var(--bg-rgb) / 0.1) 22%, rgb(var(--bg-rgb) / 0.15) 40%, rgb(var(--bg-rgb) / 0.88) 70%, rgb(var(--bg-rgb) / 0.97) 100%);
