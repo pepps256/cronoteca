@@ -160,7 +160,8 @@ const QUIZ_MASK_I = new RegExp([
   "\\b(?:prim|second|terz|quart|quint|sest|settim|ottav|non|decim|\\w+esim)[oa]\\s+secol[oi]",
   "\\b(?:duecent|trecent|quattrocent|cinquecent|seicent|settecent|ottocent|novecent)\\w*",
   "\\banni\\s+(?:dieci|venti|trenta|quaranta|cinquanta|sessanta|settanta|ottanta|novanta)\\b",
-  "['’]\\d{2}\\b"
+  // «'68» sì, ma non le percentuali come «l'88%»
+  "['’]\\d{2}\\b(?!\\s?%)"
 ].join('|'), 'gi');
 const QUIZ_MASK_R = /\b[IVXL]+\s+(?:secol[oi]|sec\.)|\b[IVXL]{2,}\b|\b[ad]\.\s?C\./g;
 // gli stessi indizi nei testi in inglese: «in 476», «the 1920s», «16th century», «44 BC»
@@ -173,7 +174,7 @@ const QUIZ_MASK_EN = new RegExp([
   "\\b\\d{1,2}(?:st|nd|rd|th)(?:(?:[\\s-]+(?:and|or|to)[\\s-]+|[-–])\\d{1,2}(?:st|nd|rd|th))?[\\s-]+(?:centur(?:y|ies)|millenni(?:um|a))",
   "\\b(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth|twenty-first)[\\s-]+centur(?:y|ies)",
   "\\b(?:twenties|thirties|forties|fifties|sixties|seventies|eighties|nineties)\\b",
-  "['’]\\d{2}s?\\b",
+  "['’]\\d{2}s?\\b(?!\\s?%)",
   "\\b[IVXL]{2,}\\b"
 ].join('|'), 'gi');
 function maskedQuizText(text){
@@ -885,6 +886,9 @@ function pickWhereFacts(rand){
   }
   return picked;
 }
+// gli aggettivi che non somigliano al nome del luogo («fiorentino» per Firenze)
+const PLACE_ADJ = { Firenze: 'fiorentin', Florence: 'florentin', Londra: 'londines', Napoli: 'napoletan',
+  Naples: 'neapolitan', Venice: 'venetian' };
 // il testo con il nome del luogo coperto («Venezia», ma anche «veneziani»)
 function placeMaskRe(place){
   const words = place.name.split(/[\s,()'’.\-]+/).filter(w => w.length >= 4 && !WHERE_COMMON.has(w.toLowerCase()));
@@ -893,6 +897,7 @@ function placeMaskRe(place){
     const esc = w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return /[aeiou]$/i.test(w) && w.length >= 4 ? esc.slice(0, -1) + '\\p{L}{0,4}' : esc + '\\p{L}{0,3}';
   });
+  words.forEach(w => { if (PLACE_ADJ[w]) parts.push(PLACE_ADJ[w] + '\\p{L}{0,3}'); });
   return new RegExp(`(?<!\\p{L})(?:${parts.join('|')})(?!\\p{L})`, 'giu');
 }
 function maskedPlaceText(text, place){
