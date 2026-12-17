@@ -14,6 +14,18 @@ async function expectNoViolations(page, include){
 for (const scheme of ['dark', 'light']) test.describe(`tema ${scheme === 'dark' ? 'scuro' : 'chiaro'}`, () => {
 test.use({ colorScheme: scheme });
 
+test('nella scheda le date delle curiosità collegate si leggono con i colori di tutte le epoche', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => openJourney(ALL_SEEDS[0].id));
+  await page.waitForTimeout(600);
+  // le curiosità proposte cambiano da una volta all'altra: si provano qui tutti i colori delle epoche
+  const colors = await page.evaluate(() => Object.values(ERA_COLORS));
+  for (const c of colors){
+    await page.evaluate(c => document.querySelectorAll('#journey .j-hop').forEach(b => b.style.setProperty('--hop-c', c)), c);
+    await expectNoViolations(page, '#journey .j-hops');
+  }
+});
+
 test('feed, menu e pannelli', async ({ page }) => {
   await openApp(page);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);

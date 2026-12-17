@@ -1318,7 +1318,7 @@ body:has(#journey:not([hidden])) .toast{ top:auto; bottom:calc(20px + var(--safe
 :root[data-theme="light"] .tl-y,
 :root[data-theme="light"] .tl-check,
 :root[data-theme="light"] .stamp-ink{ color:color-mix(in srgb, var(--c) 58%, #1E1408); }
-:root[data-theme="light"] .j-hop-meta{ color:color-mix(in srgb, var(--hop-c, var(--accent)) 58%, #1E1408); }
+:root[data-theme="light"] .j-hop-meta{ color:color-mix(in srgb, var(--hop-c, var(--accent)) 45%, #1E1408); }
 :root[data-theme="light"] .q-topic select{ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%233A2A14' stroke-width='1.6'/%3E%3C/svg%3E"); }
 
 /* ---------- barra in basso ---------- */
