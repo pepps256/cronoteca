@@ -1,6 +1,6 @@
 const { test, expect, openApp } = require('./fixtures');
 
-// apre un viaggio e salta di curiosità in curiosità senza aspettare le animazioni
+// apre una scheda e passa di curiosità in curiosità senza aspettare le animazioni
 async function travel(page, ids){
   await page.evaluate(ids => {
     openJourney(ids[0]);
@@ -12,13 +12,15 @@ function readPassport(page){
   return page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-passport-v1')));
 }
 
-test('il passaporto vuoto invita a partire', async ({ page }) => {
+test('il passaporto vuoto invita ad aprire una curiosità, senza numeri a zero', async ({ page }) => {
   await openApp(page);
   await page.click('#openPassport');
   const panel = page.locator('#passport');
   await expect(panel).toHaveAttribute('aria-hidden', 'false');
-  await expect(page.locator('#passportSub')).toHaveText('Ancora nessun viaggio');
-  await expect(panel.locator('.pp-empty')).toBeVisible();
+  await expect(page.locator('#passportSub')).toHaveText('Ancora nessuna curiosità visitata');
+  await expect(panel.locator('.pp-start')).toBeVisible();
+  await expect(panel.locator('.pp-stats')).toHaveCount(0);
+  await expect(panel.locator('.pp-go')).toHaveText('Apri la tua prima curiosità');
   await expect(panel.locator('.stamp')).toHaveCount(5 + 11);
   await expect(panel.locator('.stamp.locked')).toHaveCount(5 + 11);
   await expect(panel.locator('.goal.done')).toHaveCount(0);
@@ -28,9 +30,9 @@ test('il passaporto vuoto invita a partire', async ({ page }) => {
   await expect(page.locator('#openPassport')).toBeFocused();
 });
 
-test('ogni viaggio lascia timbri, contatori e traguardi', async ({ page }) => {
+test('ogni curiosità visitata lascia timbri, contatori e traguardi', async ({ page }) => {
   await openApp(page);
-  // una curiosità antichissima, poi un salto nell'età contemporanea e un altro indietro
+  // una curiosità antichissima, poi una dell'età contemporanea e una del medioevo, collegate
   const ids = await page.evaluate(() => {
     const old = ALL_SEEDS.filter(f => factYear(f) <= -1500)[0];
     const recent = ALL_SEEDS.filter(f => f.era === 'contemporanea' && factYear(f) >= 1900)[0];
@@ -48,18 +50,21 @@ test('ogni viaggio lascia timbri, contatori e traguardi', async ({ page }) => {
   expect(p.done).toEqual(expect.arrayContaining(['primo', 'mille', 'tremila', 'remoto']));
   expect(p.done).not.toContain('abituale');
   // l'avviso dice cosa si è guadagnato
-  await expect(page.locator('#toast')).toContainText('Traguardi: Primo viaggio');
+  await expect(page.locator('#toast')).toContainText('Traguardi: Prima scheda');
   await expect(page.locator('#toast')).toContainText('Nuovi timbri');
 
   await page.click('#openPassport');
   const panel = page.locator('#passport');
-  await expect(page.locator('#passportSub')).toContainText('In viaggio dal');
-  await expect(panel.locator('.pp-stats .pp-num').first()).toHaveText('1');
-  await expect(panel.locator('.pp-stats .pp-num').nth(1)).toHaveText('3');
+  await expect(page.locator('#passportSub')).toContainText('Con Cronoteca dal');
+  await expect(panel.locator('.pp-start')).toHaveCount(0);
+  await expect(panel.locator('.pp-stats .pp-lbl').first()).toHaveText('curiosità visitate');
+  await expect(panel.locator('.pp-stats .pp-num').first()).toHaveText('3');
+  const stamps = 3 + Object.keys(p.themes).length;
+  await expect(panel.locator('.pp-stats .pp-num').nth(1)).toHaveText(String(stamps));
   await expect(panel.locator('.pp-stamps').first().locator('.stamp:not(.locked)')).toHaveCount(3);
   await expect(panel.locator('.goal.done')).toHaveCount(4);
 
-  // rivisitare la stessa curiosità non aggiunge timbri ma conta il viaggio
+  // rivisitare la stessa curiosità non aggiunge timbri ma conta la scheda aperta
   await page.click('#closePassport');
   await travel(page, [ids[0]]);
   const again = await readPassport(page);
@@ -74,7 +79,7 @@ test('il passaporto propone un\'epoca mai visitata e ci porta', async ({ page })
   await travel(page, [id]);
   await page.click('#openPassport');
   const go = page.locator('#passport .pp-go');
-  await expect(go).toContainText('Parti per un\'epoca mai visitata');
+  await expect(go).toContainText('Scopri un\'epoca mai visitata');
   await go.click();
   await expect(page.locator('#journey')).toBeVisible();
   const p = await readPassport(page);

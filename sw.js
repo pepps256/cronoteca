@@ -1,7 +1,7 @@
 // Il nome della cache è un'impronta dei file dell'app: lo riscrive scripts/sw_version.py (e su main
 // la GitHub Action «Versione della cache»), così a ogni rilascio il nuovo service worker si installa,
 // cancella la cache vecchia e i file aggiornati arrivano agli utenti. Non va cambiato a mano.
-const CACHE_NAME = 'cronoteca-e8dd03d775';
+const CACHE_NAME = 'cronoteca-ee30e6423d';
 // piccole informazioni che devono restare tra un rilascio e l'altro (il giorno dell'ultimo promemoria)
 const STATE_CACHE = 'cronoteca-stato';
 const REMINDER_TAG = 'cronoteca-oggi';
@@ -77,7 +77,7 @@ self.addEventListener('fetch', (event) => {
     (request.headers.get('accept') || '').includes('text/html');
   const isData = url.pathname.endsWith('.json') && !url.pathname.endsWith('manifest.json');
   // stile e codice dell'app vanno sempre insieme alla pagina: mai una pagina nuova con il codice vecchio
-  const isCode = /\/(app\.js|style\.css|firebase-config\.js|cloud\.js|i18n\/en\.js)$/.test(url.pathname);
+  const isCode = /\/(js\/[^/]+\.js|style\.css|firebase-config\.js|cloud\.js|i18n\/en\.js)$/.test(url.pathname);
 
   if (isPage || isData || isCode){
     // network-first per l'HTML, il suo CSS e JS e per facts.json: se c'è rete arrivano sempre l'ultima

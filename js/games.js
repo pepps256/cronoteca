@@ -217,7 +217,7 @@ function pickQuizFacts(rand, topic){
   return picked;
 }
 
-// anni sulla linea del tempo (stessa scala logaritmica del viaggio)
+// anni sulla linea del tempo (scala logaritmica)
 const TL_LOG_SPAN = Math.log10(1 + (NOW_YEAR - TL_START) / 10);
 function yearAtPos(p){
   const ago = 10 * (Math.pow(10, (1 - p / 100) * TL_LOG_SPAN) - 1);
@@ -606,7 +606,7 @@ function renderQuizReveal(round){
       <div class="j-tl-marker q-mark-truth" style="--pos:${truthPos.toFixed(2)}%"><b>${escapeHtml(formatYearNum(factYear(fact)))}</b></div>
     </div>
     <div class="q-row">
-      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Viaggia in questa curiosità">${travelIcon}</button>
+      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Apri la scheda di questa curiosità">${openIcon}</button>
       <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
     </div>`;
   qDock.querySelector('.q-main').focus({ preventScroll: true });
@@ -1061,7 +1061,7 @@ function renderWhereReveal(round){
   qDock.innerHTML = `
     <div class="w-map w-reveal" aria-hidden="true">${whereMapSvg(box, line + wherePinSvg(g.x, g.y, box[2], 'w-pin w-guess') + wherePinSvg(tx, ty, box[2], 'w-pin w-truth'))}</div>
     <div class="q-row">
-      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Viaggia in questa curiosità">${travelIcon}</button>
+      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Apri la scheda di questa curiosità">${openIcon}</button>
       <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
     </div>`;
   qDock.querySelector('.q-main').focus({ preventScroll: true });
@@ -1230,7 +1230,7 @@ function renderTfReveal(round){
     <p class="q-text">${escapeHtml(fact.text)}</p>
   </div>`;
   qDock.innerHTML = `<div class="q-row">
-      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Viaggia in questa curiosità">${travelIcon}</button>
+      <button type="button" class="j-prev q-travel" data-q="travel" aria-label="Apri la scheda di questa curiosità">${openIcon}</button>
       <button type="button" class="j-next q-main" data-q="next">${last ? 'Vedi il risultato' : 'Avanti'}${nextIcon}</button>
     </div>`;
   qDock.querySelector('.q-main').focus({ preventScroll: true });

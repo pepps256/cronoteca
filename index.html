@@ -254,6 +254,7 @@
     <label class="search-unread"><input type="checkbox" id="searchUnread"><span>Solo da leggere</span></label>
   </div>
   <p class="search-status" id="searchStatus" role="status" aria-live="polite"></p>
+  <div class="search-ideas" id="searchIdeas" hidden></div>
   <div class="search-recent-head" id="searchRecentHead" hidden>
     <h3 class="search-recent-h">Aperte di recente</h3>
     <button type="button" class="tool-btn" id="searchRecentClear">Cancella</button>
@@ -299,22 +300,15 @@
   </button>
 </nav>
 
-<div class="journey" id="journey" role="dialog" aria-modal="true" aria-label="Viaggio nel tempo" tabindex="-1" hidden>
-  <div class="j-scene" id="jScene"></div>
-  <div class="j-shade"></div>
+<div class="journey fact-sheet" id="journey" role="dialog" aria-modal="true" aria-label="Scheda della curiosità" tabindex="-1" hidden>
   <div class="j-top">
-    <div class="j-progress" id="jProgress" aria-hidden="true"></div>
     <div class="j-toprow">
       <span class="j-where" id="jWhere"></span>
-      <button type="button" class="j-close" id="jClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Torna al presente</button>
+      <button type="button" class="j-close" id="jClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>Chiudi</button>
     </div>
   </div>
+  <div class="j-scene" id="jScene"></div>
   <div class="j-stage" id="jStage" aria-live="polite"></div>
-  <div class="j-timeline" id="jTimeline" aria-hidden="true"></div>
-  <div class="j-nav">
-    <button type="button" class="j-prev" id="jPrev" aria-label="Tappa precedente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button type="button" class="j-next" id="jNext"></button>
-  </div>
 </div>
 
 <div class="share-sheet" id="shareSheet" hidden>

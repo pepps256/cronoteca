@@ -14,7 +14,20 @@ async function expectNoViolations(page, include){
 for (const scheme of ['dark', 'light']) test.describe(`tema ${scheme === 'dark' ? 'scuro' : 'chiaro'}`, () => {
 test.use({ colorScheme: scheme });
 
+test('nella scheda le date delle curiosità collegate si leggono con i colori di tutte le epoche', async ({ page }) => {
+  await openApp(page);
+  await page.evaluate(() => openJourney(ALL_SEEDS[0].id));
+  await page.waitForTimeout(600);
+  // le curiosità proposte cambiano da una volta all'altra: si provano qui tutti i colori delle epoche
+  const colors = await page.evaluate(() => Object.values(ERA_COLORS));
+  for (const c of colors){
+    await page.evaluate(c => document.querySelectorAll('#journey .j-hop').forEach(b => b.style.setProperty('--hop-c', c)), c);
+    await expectNoViolations(page, '#journey .j-hops');
+  }
+});
+
 test('feed, menu e pannelli', async ({ page }) => {
+  test.slow(); // axe gira una dozzina di volte: su CI supera i 30 secondi
   await openApp(page);
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(scheme);
   await page.waitForTimeout(600); // le schede entrano con una dissolvenza
@@ -38,7 +51,7 @@ test('feed, menu e pannelli', async ({ page }) => {
   }
 });
 
-test('gioco e viaggio nel tempo', async ({ page }) => {
+test('giochi e scheda della curiosità', async ({ page }) => {
   await openApp(page);
   await page.click('#openQuiz');
   await page.waitForTimeout(600);
@@ -78,19 +91,19 @@ test('gioco e viaggio nel tempo', async ({ page }) => {
 
   const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
   await page.click(`#feed .travel[data-id="${id}"]`);
-  await expect(page.locator('#journey .j-year')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#journey .j-title')).toBeVisible({ timeout: 8000 });
   await page.waitForTimeout(600);
   await expectNoViolations(page, '#journey');
-  // fino alle tappe collegate
-  for (let i = 0; i < 8 && !(await page.locator('#journey .j-hop').count()); i++) await page.click('#jNext');
-  await page.waitForTimeout(600);
+  // anche in fondo, tra le curiosità collegate
+  await page.locator('#journey .j-hop').last().scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
   await expectNoViolations(page, '#journey');
 });
 });
 
 test.describe('con «riduci animazioni»', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('il salto nel tempo è quasi immediato e le scene restano ferme', async ({ page }) => {
+  test('la scheda si apre quasi subito e le scene restano ferme', async ({ page }) => {
     await openApp(page);
     // le animazioni delle scene durano un istante e poi restano ferme
     await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#feed .slide.in-view .scene-svg *')]
@@ -98,7 +111,7 @@ test.describe('con «riduci animazioni»', () => {
     const id = await page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
     const t0 = Date.now();
     await page.click(`#feed .travel[data-id="${id}"]`);
-    await expect(page.locator('#journey .j-year')).toBeVisible();
+    await expect(page.locator('#journey .j-title')).toBeVisible();
     expect(Date.now() - t0).toBeLessThan(1500);
   });
 });

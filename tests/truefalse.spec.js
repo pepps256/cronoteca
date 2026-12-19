@@ -96,7 +96,7 @@ test('statistiche dei giochi: partite, media, record ed epoche', async ({ page }
   await expect(page.locator('.gs-eras li', { hasText: 'Età moderna' })).not.toContainText('migliore');
 });
 
-test('giorni di viaggio: traguardi a tempo e il riepilogo del mese', async ({ page, wiki }) => {
+test('giorni nella storia: traguardi a tempo e il riepilogo del mese', async ({ page, wiki }) => {
   await fixDate(page, wiki, '2026-12-16');
   // sei giorni di fila già fatti, con quattro epoche; oggi il settimo
   const days = {};
@@ -107,7 +107,7 @@ test('giorni di viaggio: traguardi a tempo e il riepilogo del mese', async ({ pa
   await openApp(page, { 'cronoteca-passport-v1': { journeys: 13, days } });
   const contemporary = await page.evaluate(() => ALL_SEEDS.find(f => f.era === 'contemporanea').id);
   await page.evaluate(id => openJourney(id), contemporary);
-  await expect(page.locator('#journey .j-year')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#journey .j-title')).toBeVisible({ timeout: 8000 });
   await page.click('#jClose');
 
   const p = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-passport-v1')));
@@ -120,6 +120,6 @@ test('giorni di viaggio: traguardi a tempo e il riepilogo del mese', async ({ pa
   await page.click('#openPassport');
   await expect(page.locator('.pp-month .pp-h')).toHaveText('Il tuo dicembre nella storia');
   await expect(page.locator('.pp-month .pp-stats li').first()).toContainText('7');
-  await expect(page.locator('.pp-month .pp-stats li').first()).toContainText('giorni di viaggio');
+  await expect(page.locator('.pp-month .pp-stats li').first()).toContainText('giorni con Cronoteca');
   await expect(page.locator('#passportBody .goal', { hasText: 'Un mese nella storia' })).toContainText('7/30 giorni');
 });

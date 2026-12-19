@@ -9,7 +9,13 @@ async function enableCloud(page, google = false){
   await page.route(/firebase-config\.js/, route => route.fulfill({ contentType: 'text/javascript',
     body: 'window.CRONOTECA_FIREBASE = { apiKey: "prova", authDomain: "prova.firebaseapp.com", projectId: "prova" };' +
       `window.CRONOTECA_GOOGLE = ${google};` }));
-  await page.route(/\/cloud\.js/, route => route.fulfill({ contentType: 'text/javascript', body: FAKE }));
+  // il finto prende il posto del file vero solo se l'app lo cerca dove sta davvero:
+  // se l'indirizzo è sbagliato la risposta resta un 404, come in produzione, e le prove falliscono
+  await page.route(/\/cloud\.js/, async route => {
+    const real = await route.fetch();
+    if (!real.ok()) return route.fulfill({ response: real });
+    return route.fulfill({ contentType: 'text/javascript', body: FAKE });
+  });
 }
 const server = page => page.evaluate(() => JSON.parse(localStorage.getItem('__fakecloud') || '{}'));
 const today = page => page.evaluate(() => dateKey(new Date()));

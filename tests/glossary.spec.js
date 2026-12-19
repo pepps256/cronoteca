@@ -13,26 +13,22 @@ test('il glossario: forme uniche, spiegazioni brevi', async () => {
   }
 });
 
-test('nel racconto del viaggio una parola difficile si tocca e si spiega, senza andare avanti', async ({ page }) => {
+test('nella scheda una parola difficile si tocca e si spiega, e la scheda resta aperta', async ({ page }) => {
   await openApp(page);
   await page.waitForFunction(() => glossary && glossary.re);
   // una curiosità con «visir» nel testo
   const id = await page.evaluate(() => ALL_SEEDS.find(f => /\bvisir\b/i.test(f.text)).id);
   await page.evaluate(id => openJourney(id), id);
-  await expect(page.locator('#journey .j-year')).toBeVisible({ timeout: 8000 });
+  await expect(page.locator('#journey .j-title')).toBeVisible({ timeout: 8000 });
   const term = page.locator('#journey .gl', { hasText: /visir/i });
-  while (!(await term.count())) await page.click('#jNext');
-  const step = await page.evaluate(() => journey.index);
   await term.click();
   await expect(page.locator('#gloss')).toBeVisible();
   await expect(page.locator('#gloss .gloss-t')).toHaveText('Visir');
   await expect(term).toHaveAttribute('aria-expanded', 'true');
-  expect(await page.evaluate(() => journey.index)).toBe(step);
   // un tocco altrove chiude la spiegazione e basta
   await page.mouse.click(300, 400);
   await expect(page.locator('#gloss')).toBeHidden();
-  expect(await page.evaluate(() => journey.index)).toBe(step);
-  // Esc chiude la spiegazione, non il viaggio
+  await expect(page.locator('#journey .j-title')).toBeVisible();
   await term.click();
   await expect(page.locator('#gloss')).toBeVisible();
   await page.keyboard.press('Escape');

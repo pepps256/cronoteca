@@ -17,7 +17,7 @@ test('con ?lang=en interfaccia e curiosità sono in inglese, e la scelta resta',
   const id = await page.locator('#feed .slide[data-id^="f-"]').first().getAttribute('data-id');
   const fact = FACTS_EN.find(f => f.id === id);
   await expect(page.locator(`#feed .slide[data-id="${id}"] .title`)).toHaveText(fact.title);
-  await expect(page.locator(`#feed .slide[data-id="${id}"] .travel`)).toContainText('Travel');
+  await expect(page.locator(`#feed .slide[data-id="${id}"] .travel`)).toContainText('Open the card');
   // la lingua scelta vale anche alle visite successive, senza parametro
   await page.goto('/');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');

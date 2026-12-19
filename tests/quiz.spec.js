@@ -124,7 +124,7 @@ test('il segnalino si trascina e i pulsanti spostano l\'anno, saltando l\'anno z
   await expect(page.locator('[data-q="next"]')).toBeVisible();
 });
 
-test('dalla risposta si parte per il viaggio e si torna al gioco; indietro chiude il gioco', async ({ page }) => {
+test('dalla risposta si apre la scheda e si torna al gioco; indietro chiude il gioco', async ({ page }) => {
   await openApp(page);
   await page.click('#openQuiz');
   await page.click('[data-q="daily"]');

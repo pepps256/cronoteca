@@ -300,7 +300,7 @@ function handleCardActions(e){
     if (searchOpen) closeSearch(false);
     openMapAt(place.dataset.place); return;
   }
-  const go = e.target.closest('.travel, .fav-thumb, .slide .scene, .slide .title, .slide .body-text, .slide .year-big');
+  const go = e.target.closest('.travel, .more-text, .fav-thumb, .slide .scene, .slide .title, .slide .body-text, .slide .year-big');
   if (go){ openJourney(go.dataset.id, go); return; }
   const saveBtn = e.target.closest('.save');
   if (saveBtn){ toggleSave(saveBtn.dataset.id); return; }
@@ -310,7 +310,7 @@ function handleCardActions(e){
 feed.addEventListener('click', handleCardActions);
 
 // ---------- glossario ----------
-// Le parole meno comuni (visir, conciatori, cuneiforme…) nel racconto del viaggio e nella raccolta
+// Le parole meno comuni (visir, conciatori, cuneiforme…) nel testo della scheda e nella raccolta
 // si possono toccare: compare una spiegazione breve. Le parole stanno in glossary.json, ognuna
 // con le sue forme («crociata», «crociate», «crociati») e la spiegazione; si spiega solo la prima
 // volta che compare in un testo.
@@ -371,7 +371,7 @@ function openGloss(btn){
   glossEl.style.top = (below ? r.bottom + 10 : Math.max(12, r.top - 10 - h)) + 'px';
   glossEl.querySelector('.gloss-close').focus({ preventScroll: true });
 }
-// la parola toccata non apre la scheda né fa andare avanti il viaggio
+// la parola toccata non apre né chiude la scheda
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('.gl[data-gl]');
   if (btn){ e.stopPropagation(); e.preventDefault(); openGloss(btn); return; }

@@ -4,76 +4,56 @@ async function firstId(page){
   return page.locator('#feed .slide[data-id]').first().getAttribute('data-id');
 }
 
-// porta il viaggio fino all'ultima tappa
-async function goToLastStep(page){
-  const n = await page.locator('#jProgress i').count();
-  for (let i = 1; i < n; i++){
-    if (await page.locator('#jProgress i.done').count() === n) break;
-    await page.click('#jNext');
-  }
-  await expect(page.locator('#jProgress i.done')).toHaveCount(n);
-}
-
-test('«Viaggia» porta all\'anno della curiosità e la racconta a tappe', async ({ page }) => {
+test('«Apri la scheda» mostra la curiosità per intero e la segna come visitata', async ({ page }) => {
   await openApp(page);
   const id = await firstId(page);
   const fact = await page.evaluate(id => findFact(id), id);
   await page.click(`#feed .travel[data-id="${id}"]`);
-  const journey = page.locator('#journey');
-  await expect(journey).toBeVisible();
-  // si arriva subito, senza l'animazione del viaggio negli anni
-  await expect(journey.locator('.j-year')).toHaveText(fact.year);
-  await expect(journey.locator('.j-warp, #jCounter')).toHaveCount(0);
-  await expect(journey.locator('.j-title')).toHaveText(fact.title);
-  await expect(page.locator('#jPrev')).toBeDisabled();
-  // il racconto, tappa per tappa, è il testo della curiosità
-  const told = [];
-  for (;;){
-    await page.click('#jNext');
-    const story = journey.locator('.j-story');
-    if (!(await story.count())) break;
-    told.push((await story.textContent()).trim());
-  }
-  expect(told.join(' ').replace(/\s+/g, ' ')).toBe(fact.text.replace(/\s+/g, ' '));
-  // entrare in un viaggio conta come lettura
+  const sheet = page.locator('#journey');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.year-big')).toHaveText(fact.year);
+  await expect(sheet.locator('.j-title')).toHaveText(fact.title);
+  // il testo intero, tutto insieme: niente tappe, niente «Avanti»
+  expect((await sheet.locator('.j-story').textContent()).replace(/\s+/g, ' ').trim()).toBe(fact.text.replace(/\s+/g, ' '));
+  await expect(page.locator('#jNext, #jPrev, #jProgress, #jTimeline')).toHaveCount(0);
+  // aprire la scheda conta come lettura e come visita nel passaporto
+  await expect.poll(() => page.evaluate(id => passportVisited.has(id), id)).toBe(true);
   const read = await page.evaluate(() => JSON.parse(localStorage.getItem('cronoteca-read-v1')));
   expect(read).toContain(id);
 });
 
-test('si va avanti e indietro con le frecce', async ({ page }) => {
+test('anche il titolo e «Leggi tutto» aprono la scheda', async ({ page }) => {
   await openApp(page);
-  await page.locator('#feed .slide .title').first().click(); // anche il titolo fa partire il viaggio
+  await page.locator('#feed .slide .title').first().click();
+  await expect(page.locator('#journey .j-title')).toBeVisible();
+  await page.click('#jClose');
+  await expect(page.locator('#journey')).toBeHidden();
+  const more = page.locator('#feed .more-text');
+  await more.first().evaluate(b => { b.hidden = false; });
+  const id = await more.first().getAttribute('data-id');
+  await more.first().click();
   await expect(page.locator('#journey')).toBeVisible();
-  await expect(page.locator('#journey .j-year')).toBeVisible();
-  await expect(page.locator('#jNext')).toHaveText(/Avanti/);
-  await page.keyboard.press('ArrowRight');
-  await expect(page.locator('#journey .j-story')).toBeVisible();
-  await expect(page.locator('#jProgress i.done')).toHaveCount(2);
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('#journey .j-year')).toBeVisible();
-  await expect(page.locator('#jProgress i.done')).toHaveCount(1);
+  await expect(page.locator('#journey .j-title')).toHaveText(await page.evaluate(id => findFact(id).title, id));
 });
 
-test('dalle tappe finali si salta a un\'altra curiosità e il percorso resta segnato', async ({ page }) => {
+test('dalla scheda si passa a una curiosità collegata e quelle già viste non tornano', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const id = await firstId(page);
   await page.click(`#feed .travel[data-id="${id}"]`);
-  await expect(page.locator('#journey .j-year')).toBeVisible();
-  await goToLastStep(page);
-  await expect(page.locator('#journey .j-kicker')).toHaveText('Prossime fermate');
+  await expect(page.locator('#journey .j-title')).toBeVisible();
   const hop = page.locator('#journey [data-hop]').first();
   const target = await hop.getAttribute('data-hop');
   const fact = await page.evaluate(id => findFact(id), target);
   await hop.click();
   await expect(page.locator('#journey .j-title')).toHaveText(fact.title);
   await expect(page.locator('#jWhere')).toContainText(fact.year);
-  await goToLastStep(page);
-  await expect(page.locator('#journey .j-trail')).toContainText('Il tuo viaggio');
-  // le tappe proposte non riportano dove si è già stati
+  await expect.poll(() => page.evaluate(id => passportVisited.has(id), target)).toBe(true);
   const hops = await page.locator('#journey [data-hop]').evaluateAll(els => els.map(e => e.dataset.hop));
   expect(hops).not.toContain(id);
   expect(hops).not.toContain(target);
+  // e nessuna curiosità compare due volte nella stessa scheda
+  expect(new Set(hops).size).toBe(hops.length);
 });
 
 test('«Intanto» propone curiosità vicine nel tempo', async ({ page }) => {
@@ -81,28 +61,26 @@ test('«Intanto» propone curiosità vicine nel tempo', async ({ page }) => {
   await openApp(page);
   // una curiosità del 1912: le proposte devono stare intorno a quell'anno
   await page.evaluate(() => openJourney('f-85'));
-  await expect(page.locator('#journey .j-year')).toHaveText('1912');
-  while (!(await page.locator('#journey .j-hops').count())) await page.click('#jNext');
-  await expect(page.locator('#journey .j-kicker')).toHaveText(/Intanto|Più o meno/);
-  const years = await page.locator('#journey [data-hop]').evaluateAll(els =>
+  await expect(page.locator('#journey .year-big')).toHaveText('1912');
+  const sec = page.locator('#journey .j-sec').filter({ has: page.locator('.j-kicker', { hasText: /Intanto|Più o meno/ }) });
+  const years = await sec.locator('[data-hop]').evaluateAll(els =>
     els.map(e => factYear(findFact(e.dataset.hop))));
   expect(years).toHaveLength(3);
   for (const y of years) expect(Math.abs(y - 1912)).toBeLessThan(40);
 });
 
-test('si salva e si condivide anche dal viaggio', async ({ page }) => {
+test('si salva e si condivide anche dalla scheda', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const id = await firstId(page);
   await page.click(`#feed .travel[data-id="${id}"]`);
-  await expect(page.locator('#journey .j-year')).toBeVisible();
-  await goToLastStep(page);
+  await expect(page.locator('#journey .j-title')).toBeVisible();
   await page.click('#journey .save');
   await expect(page.locator('#counterText')).toHaveText('1 salvata');
   await expect(page.locator(`#feed .save[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
   await page.click('#journey .share');
   await expect(page.locator('#shareSheet')).toBeVisible();
-  // il tasto indietro chiude prima il menu, poi il viaggio
+  // il tasto indietro chiude prima il menu, poi la scheda
   await page.goBack();
   await expect(page.locator('#shareSheet')).toBeHidden();
   await expect(page.locator('#journey')).toBeVisible();
@@ -110,7 +88,7 @@ test('si salva e si condivide anche dal viaggio', async ({ page }) => {
   await expect(page.locator('#journey')).toBeHidden();
 });
 
-test('il viaggio si chiude con «Torna al presente», Esc e il tasto indietro', async ({ page }) => {
+test('la scheda si chiude con «Chiudi», Esc e il tasto indietro', async ({ page }) => {
   await openApp(page);
   const id = await firstId(page);
   const btn = page.locator(`#feed .travel[data-id="${id}"]`);
@@ -128,7 +106,7 @@ test('il viaggio si chiude con «Torna al presente», Esc e il tasto indietro', 
   await expect(page.locator('#feed')).not.toHaveAttribute('inert');
 });
 
-test('dalla raccolta: chiudendo il viaggio la raccolta resta aperta', async ({ page }) => {
+test('dalla raccolta: chiudendo la scheda la raccolta resta aperta', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const id = await firstId(page);
@@ -171,20 +149,6 @@ test('gli anni scritti a parole diventano numeri', async ({ page }) => {
   const ys = await page.evaluate(() => ['44 a.C.', 'XVI sec.', '1914-1918', 'III millennio a.C.', 'I sec. d.C.', 'Guerra Fredda', '1500 circa']
     .map(year => factYear({ year, era: 'moderna' })));
   expect(ys).toEqual([-44, 1551, 1916, -2500, 51, 1965, 1500]);
-});
-
-test('il segnalino sulla linea del tempo è subito all\'anno della curiosità', async ({ page }) => {
-  await openApp(page);
-  const id = await firstId(page);
-  await page.click(`#feed .travel[data-id="${id}"]`);
-  await expect(page.locator('#journey .j-year')).toBeVisible();
-  const where = await page.evaluate(() => {
-    const m = document.getElementById('jMarker');
-    const bar = m.parentElement.getBoundingClientRect();
-    const r = m.getBoundingClientRect();
-    return { at: (r.left + r.width / 2 - bar.left) / bar.width * 100, want: parseFloat(m.style.getPropertyValue('--pos')) };
-  });
-  expect(Math.abs(where.at - where.want)).toBeLessThan(1);
 });
 
 test('la carta è centrata sul luogo della curiosità', async ({ page }) => {

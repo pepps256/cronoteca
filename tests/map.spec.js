@@ -85,12 +85,12 @@ test('nella mappa si cambia zona, si sceglie un luogo e si parte per il viaggio'
   await expect(page.locator('#journey')).toBeVisible();
 });
 
-test('il viaggio mostra dove è successo, e la ricerca trova anche i luoghi', async ({ page }) => {
+test('la scheda mostra dove è successo, e la ricerca trova anche i luoghi', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openApp(page);
   const fact = FACTS.find(f => f.id === 'f-1');
   await page.evaluate(() => openJourney('f-1'));
-  while (!(await page.locator('#journey .j-actions').count())) await page.click('#jNext');
+  await expect(page.locator('#journey .j-actions')).toBeVisible();
   await expect(page.locator('#journey .j-place-t')).toHaveText(`Dove ${fact.place.name}`);
   await expect(page.locator('#journey .j-mini .land')).toHaveAttribute('d', /^M/);
   await page.click('#jClose');

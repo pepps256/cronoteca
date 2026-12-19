@@ -112,7 +112,8 @@ async function onCloudUser(u){
 function initCloud(){
   if (!CLOUD_CONFIG) return;
   accountSec.hidden = false;
-  cloudReady = import('./cloud.js').then(m => {
+  // cloud.js sta accanto a index.html, non in js/: un import('./cloud.js') qui cercherebbe js/cloud.js
+  cloudReady = import(new URL('cloud.js', document.baseURI).href).then(m => {
     cloud = m.createCloud(CLOUD_CONFIG);
     cloud.onUser(u => { onCloudUser(u); });
     return cloud;
